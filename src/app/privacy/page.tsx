@@ -41,6 +41,15 @@ export default function Privacy() {
       <p>
         <Notice name="services" />
       </p>
+      <h2 id="analytics">
+        <Notice name="analytics" />
+      </h2>
+      <p>
+        <Notice name="counts" />
+      </p>
+      <p>
+        <Notice name="preferences" />
+      </p>
       <h2>
         <Notice name="removal" />
       </h2>
@@ -52,6 +61,9 @@ export default function Privacy() {
       </h2>
       <p>
         <Notice name="usage" />
+      </p>
+      <p>
+        <Notice name="participation" />
       </p>
       <h2 id="support">
         <Notice name="help" />

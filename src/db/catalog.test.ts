@@ -19,7 +19,7 @@ it("pins the target, fills gaps once and preserves retired designs and owner dat
     ).rows;
     const home = async () =>
       (await manage(db, { action: "home" }, new Map(), async () => false)).body;
-    expect(await home()).toMatchObject({ themes: [], available: [] });
+    expect(await home()).toMatchObject({ themes: [] });
     await db.execute(catalogInsert("br-other", name));
     await db.execute(catalogInsert("br-isolated", "another"));
     expect(await db.select().from(themes)).toHaveLength(0);
@@ -37,9 +37,7 @@ it("pins the target, fills gaps once and preserves retired designs and owner dat
     expect((await home()).themes?.map((t) => t.id)).toEqual(
       themeRows.map((t) => t.id),
     );
-    expect((await home()).available?.sort()).toEqual(
-      ornamentRows.map((o) => o.id).sort(),
-    );
+    expect(await home()).not.toHaveProperty("available");
     const { body, cookie } = await manage(
       db,
       {
@@ -65,13 +63,16 @@ it("pins the target, fills gaps once and preserves retired designs and owner dat
       (await manage(db, { action: "open", treeId }, owner, async () => false))
         .body.tree?.name,
     ).toBe("Isolated");
-    expect(
-      (await visit(db, invite.body.inviteCode!, "visitor"))?.available,
-    ).toHaveLength(ornamentRows.length);
+    const designs = async () =>
+      (await visit(db, invite.body.inviteCode!, "visitor"))?.available;
+    expect((await designs())?.sort()).toEqual(
+      ornamentRows.map((o) => o.id).sort(),
+    );
     await db.update(themes).set({ available: false, name: "Retired" });
     await db.update(ornaments).set({ available: false, name: "Legacy" });
     await apply();
-    expect(await home()).toMatchObject({ themes: [], available: [] });
+    expect(await home()).toMatchObject({ themes: [] });
+    expect(await designs()).toEqual([]);
     expect(
       (await db.select().from(themes)).every((t) => t.name === "Retired"),
     ).toBe(true);

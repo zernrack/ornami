@@ -2,7 +2,7 @@ import "server-only";
 import { readRequest, reply, challenge } from "@/lib/server/request";
 import type { Database } from "@/db/types";
 import type { Settings } from "../owner/runtime";
-import { allow, secret } from "../owner/security";
+import { allow, secret, sessions } from "../owner/security";
 import { guestRequest } from "./contract";
 import { contribute, visit } from "./service";
 
@@ -19,13 +19,19 @@ export async function guestResponse(
     const input = parsed.data;
     const db = await connect();
     const ip = request.headers.get("cf-connecting-ip") || "local";
-    const guest = request.headers
-      .get("cookie")
-      ?.match(/(?:^|;\s*)__Host-ornami-guest=([\w-]{43})(?:;|$)/)?.[1];
+    const cookies = request.headers.get("cookie") ?? "";
+    const guest = cookies.match(
+      /(?:^|;\s*)__Host-ornami-guest=([\w-]{43})(?:;|$)/,
+    )?.[1];
     if (input.action === "visit") {
       if (!(await allow(db, "visit:" + ip, 180))) return reply({}, 429);
       const browser = guest ?? secret();
-      const tree = await visit(db, input.code, browser);
+      const tree = await visit(
+        db,
+        input.code,
+        browser,
+        await sessions(cookies),
+      );
       if (!tree) return reply({}, 404);
       const response = reply({
         ...tree,
@@ -52,7 +58,10 @@ export async function guestResponse(
       return reply({}, 403);
     if (!(await allow(db, "send-tree:" + input.code, 100)))
       return reply({}, 429);
-    return reply({}, await contribute(db, input, guest));
+    return reply(
+      {},
+      await contribute(db, input, guest, await sessions(cookies)),
+    );
   } catch (e) {
     return reply({}, e instanceof SyntaxError ? 400 : 503);
   }

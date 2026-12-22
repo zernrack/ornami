@@ -39,17 +39,7 @@ export async function decorate(
   before: readonly Placement[],
   next: readonly Placement[],
 ) {
-  if (next.length > before.length) {
-    const { slotId, ornamentId } = next[next.length - 1];
-    const { placement } = await call({
-      action: "add",
-      treeId,
-      slotId,
-      ornamentId,
-    });
-    if (!placement) throw new RequestError(409);
-    return [...before, placement];
-  }
+  if (next.length > before.length) throw new RequestError(403);
   const removed = before.find((old) => !next.some((p) => p.id === old.id));
   if (removed)
     await call({ action: "remove", treeId, placementId: removed.id });

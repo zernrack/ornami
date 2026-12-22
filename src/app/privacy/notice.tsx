@@ -29,6 +29,19 @@ const copy = {
     "Cloudflare handles traffic and abuse checks, including network and browser signals. We use hashed rate-limit keys with 15-minute windows and periodic cleanup. Neon hosts the database. Providers may process data outside your country and retain operational records under their own policies.",
     "Pinangangasiwaan ng Cloudflare ang trapiko at pagsusuri laban sa pang-aabuso, kabilang ang mga senyas ng network at browser. Gumagamit kami ng mga naka-hash na susi para sa mga limitasyon kada 15 minuto at pana-panahong naglilinis. Nasa Neon ang database. Maaaring iproseso ng mga tagapagbigay ang datos sa ibang bansa at magtago ng tala ayon sa kanilang patakaran.",
   ],
+  analytics: ["How we measure activity", "Paano namin sinusukat ang paggamit"],
+  counts: [
+    "We count trees created, trees receiving greetings, ornaments, gifts and first openings to understand how people use Ornami. We calculate daily and overall totals from existing records. Only dates and counts appear in the report. It excludes names, message text, email addresses, invite codes and identifiers.",
+    "Binibilang namin ang mga punong ginawa, mga punong nakatanggap ng pagbati, mga palamuti, regalo at unang pagbukas upang maunawaan ang paggamit ng Ornami. Kinukuha ang pang-araw-araw at kabuuang bilang mula sa mga tala na mayroon na kami. Petsa at bilang lang ang nasa ulat. Walang pangalan, nilalaman ng pagbati, email, code ng imbitasyon o pagkakakilanlan.",
+  ],
+  preferences: [
+    "We do not use analytics cookies, record your screen or send these reports to a tracking service. Your sound preference stays in your browser until you change it or clear site data. You can mute sounds with the speaker button.",
+    "Hindi kami gumagamit ng cookies para sa estadistika, nagre-record ng screen o nagpapadala ng mga ulat sa serbisyo ng pagsubaybay. Sa browser lang naka-save ang pinili mong tunog hanggang palitan mo ito o burahin ang datos ng site. Pindutin ang speaker para patayin ang tunog.",
+  ],
+  participation: [
+    "Only guests may add ornaments and gifts to a saved tree. Owners may change the tree’s appearance and manage existing decorations. Use invitations respectfully. Do not try to identify anyone from aggregate statistics.",
+    "Mga bisita lang ang maaaring magdagdag ng palamuti at regalo sa naka-save na puno. Maaaring baguhin ng may-ari ang hitsura ng puno at ayusin ang mga palamuti. Igalang ang imbitasyon. Huwag subukang kilalanin ang sinuman mula sa mga pinagsama-samang bilang.",
+  ],
   removal: ["Removal and retention", "Pagbura at pagtatago"],
   retention: [
     "Tree data and greetings have no automatic expiry. Owners can remove ordinary hanging greetings or delete the whole tree in Tree settings. Received gifts cannot be removed individually by owners. Tree deletion removes the live tree, decorations, messages and owner record. A list of issued public codes remains without a tree association to prevent reuse. Backups may persist through the provider’s recovery window.",

@@ -63,6 +63,8 @@ test("phone creation, private handoff, settings and deliberate deletion", async 
   ).toBeFocused();
   expect(actions).not.toContain("invite");
   await expect(page.getByText("0 / 50 placed")).toBeVisible();
+  await expect(page.getByLabel("Ornament picker")).toHaveCount(0);
+  await expect(page.getByText(/Only guests can add/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );

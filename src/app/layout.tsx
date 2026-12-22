@@ -25,6 +25,17 @@ export default function RootLayout({
             >
               <Text copy="Privacy, terms and abuse reports" />
             </a>
+            <p className="flex flex-wrap items-center justify-center gap-x-2 pb-2 text-muted-foreground">
+              <span className="font-heading font-semibold text-foreground">
+                Ornami 2026
+              </span>
+              <span aria-hidden="true" className="text-gold">
+                ✦
+              </span>
+              <span>
+                <Text copy="Made with ❤️" />
+              </span>
+            </p>
           </footer>
         </Language>
       </body>

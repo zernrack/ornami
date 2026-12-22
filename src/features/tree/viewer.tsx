@@ -54,7 +54,6 @@ export interface ViewerProps {
   glow?: Glow;
   appearance?: Appearance;
   editing?: boolean;
-  available?: readonly Placement["ornamentId"][];
   capture?: import("./capture").Capture;
   reveal?: { targets: RevealTarget[]; select: (id: string) => void };
   previewOnly?: boolean;

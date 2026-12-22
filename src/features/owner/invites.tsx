@@ -51,7 +51,7 @@ export function Invites({
         </h2>
         <p className={small}>
           {tr(
-            "Anyone with the link or code can see your tree and leave an ornament. Keep your recovery code private.",
+            "Guests can use your link or invite code to decorate your tree. Keep your recovery code private.",
           )}
         </p>
         {code ? (

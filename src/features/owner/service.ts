@@ -3,13 +3,9 @@ import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { greetingOperation } from "../reveal/service";
 import { removablePlacement } from "../tree/persistence/commands";
 import { newCode } from "../guest/service";
-import { owners, trees, placements, ornaments, greetings } from "@/db/schema";
+import { owners, trees, placements, greetings } from "@/db/schema";
 import type { Database } from "@/db/types";
-import {
-  availableOrnaments,
-  availableThemes,
-  restoreTree,
-} from "../tree/persistence/queries";
+import { availableThemes, restoreTree } from "../tree/persistence/queries";
 import { treeThemes } from "../tree/themes";
 import {
   treeInput,
@@ -118,10 +114,7 @@ export async function manage(
       if (!(await verify(db, input.token))) throw new Denied();
       return { body: {} };
     case "home": {
-      const [available, models] = await Promise.all([
-        availableThemes(db),
-        availableOrnaments(db),
-      ]);
+      const available = await availableThemes(db);
       const themes = treeThemes
         .filter((t) =>
           available.some((a) => a.id === t.id && a.visual?.profile === profile),
@@ -146,7 +139,6 @@ export async function manage(
       return {
         body: {
           themes,
-          available: models.filter((o) => o.id === o.model).map((o) => o.id),
           trees: records,
           expired: sessions.size > records.length,
         },
@@ -323,12 +315,9 @@ export async function manage(
     if (!rows.length) throw new Denied(409);
     return { body: {} };
   }
-  const model =
-    input.action === "add"
-      ? input.ornamentId
-      : tree.placements.find(
-          (p) => p.kind === "hanging" && p.id === input.placementId,
-        )?.ornamentId;
+  const model = tree.placements.find(
+    (p) => p.kind === "hanging" && p.id === input.placementId,
+  )?.ornamentId;
   if (!model || !fits(tree.config, model, input.slotId)) throw new Denied(400);
   const fields = {
     id: placements.id,
@@ -336,24 +325,6 @@ export async function manage(
     ornamentId: placements.ornamentId,
   };
   try {
-    if (input.action === "add") {
-      const rows = await returning(
-        db,
-        sql`insert into tree_ornaments(tree_id,ornament_id,slot_id)
- select ${treeId}::uuid,id,${input.slotId} from ${ornaments} where id=${model} and available and model=id and ${authorized}
- on conflict(tree_id,slot_id) do nothing returning id`,
-      );
-      if (!rows.rows.length) throw new Denied(409);
-      return {
-        body: {
-          placement: {
-            id: String(rows.rows[0].id),
-            ornamentId: model,
-            slotId: input.slotId,
-          },
-        },
-      };
-    }
     const [placement] = await db
       .update(placements)
       .set({ slotId: input.slotId })

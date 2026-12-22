@@ -423,3 +423,26 @@ test("language persists across visits without changing invite, names, draft or r
     ),
   ).toBe(true);
 });
+
+test("own invite is view only even when the tree has room for gifts", async ({
+  page,
+}) => {
+  for (const full of [false, true]) {
+    await page.route("**/api/guest", (route) =>
+      route.fulfill({
+        json: {
+          ...tree,
+          viewOnly: true,
+          placements: full
+            ? slotIds.map((slotId) => ({ slotId, ornamentId: "parol" }))
+            : [],
+        },
+      }),
+    );
+    await page.goto("/t/" + code);
+    await expect(page.getByText(/Only guests can add/)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Decorate Tree|Leave a Gift/ }),
+    ).toHaveCount(0);
+  }
+});

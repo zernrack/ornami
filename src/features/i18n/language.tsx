@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { SoundToggle } from "../sound/sound-toggle";
 import { Languages } from "lucide-react";
 import { labels, preference, revealTime, type Locale } from "./locale";
 const Context = createContext(labels("en"));
@@ -47,8 +48,8 @@ export function Language({ children }: { children: ReactNode }) {
   }, [locale]);
   return (
     <Context.Provider value={value}>
-      <div className="mx-auto flex max-w-7xl flex-wrap items-start justify-between gap-x-3 px-4 [overflow-wrap:anywhere] text-sm sm:px-10">
-        <details className="min-w-0 flex-[1_1_9rem]">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-start justify-between gap-x-1 px-4 [overflow-wrap:anywhere] text-sm sm:px-10">
+        <details className="min-w-0 flex-[1_1_7rem]">
           <summary className="cursor-pointer py-3 font-medium text-primary underline-offset-4 hover:underline">
             {value.tr("Filipino Christmas traditions")}
           </summary>
@@ -61,6 +62,7 @@ export function Language({ children }: { children: ReactNode }) {
             ))}
           </dl>
         </details>
+        <SoundToggle label={value.tr("Sound effects")} />
         <label className="flex items-center gap-1">
           <Languages size={16} aria-hidden />
           <select

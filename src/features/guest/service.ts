@@ -1,8 +1,8 @@
 import "server-only";
 import { NeonHttpDatabase } from "drizzle-orm/neon-http";
 import { limits } from "../tree/ornaments/gifts";
-import { desc, eq, sql } from "drizzle-orm";
-import { placements, trees } from "@/db/schema";
+import { desc, eq, inArray, sql } from "drizzle-orm";
+import { owners, placements, trees } from "@/db/schema";
 import type { Database } from "@/db/types";
 import { availableOrnaments } from "../tree/persistence/queries";
 import {
@@ -23,14 +23,25 @@ export function newCode() {
 const guestKey = (tree: string, visitor: string) =>
   digest("guest", tree + ":" + visitor);
 
+// Only a live owner session for this invite disqualifies a visitor.
+function ownsTree(sessions: ReadonlyMap<string, string>) {
+  if (!sessions.size) return sql<boolean>`false`;
+  return sql<boolean>`exists (select 1 from ${owners}
+    where ${owners.treeId} = ${trees.id}
+      and ${inArray(owners.sessionHash, [...sessions.values()])}
+      and ${owners.revoked} is null and ${owners.expires} > now())`;
+}
+
 export async function visit(
   db: Database,
   code: string,
   visitor: string,
+  sessions: ReadonlyMap<string, string> = new Map(),
 ): Promise<PublicTree | null> {
   const rows = await db
     .select({
       id: trees.id,
+      viewOnly: ownsTree(sessions),
       name: trees.name,
       revealAt: trees.revealAt,
       themeId: trees.themeId,
@@ -57,6 +68,7 @@ export async function visit(
   // No record IDs, sender details, guest hashes or owner data in this allowlist.
   return {
     name,
+    ...(rows[0].viewOnly ? { viewOnly: true } : {}),
     themeId: rows[0].themeId,
     revealAt: rows[0].revealAt.toISOString(),
     glow: config.glow ?? "gold",
@@ -89,6 +101,7 @@ export async function contribute(
   db: Database,
   input: Contribution,
   visitor: string,
+  sessions: ReadonlyMap<string, string> = new Map(),
 ) {
   const { code, ornamentId: model, submissionId, message, sender } = input;
   if (input.finish && !readFinish(input.finish)) return 400;
@@ -96,10 +109,15 @@ export async function contribute(
     return 400;
   const slotId = input.kind === "gift" ? null : input.slotId;
   const [tree] = await db
-    .select({ id: trees.id, config: trees.config })
+    .select({
+      id: trees.id,
+      config: trees.config,
+      viewOnly: ownsTree(sessions),
+    })
     .from(trees)
     .where(eq(trees.inviteCode, code));
   if (!tree) return 404;
+  if (tree.viewOnly) return 403;
   if (
     !configuration.safeParse(tree.config).success ||
     (slotId !== null && !fits(tree.config, model, slotId))

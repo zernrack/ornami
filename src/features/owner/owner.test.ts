@@ -5,7 +5,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { eq, sql } from "drizzle-orm";
 import { it, expect, beforeAll, afterAll, vi } from "vitest";
 import { seedCatalog } from "../../../scripts/catalog";
-import { owners, trees } from "@/db/schema";
+import { owners, trees, placements } from "@/db/schema";
 import { handle } from "./http";
 import { secret, digest } from "./security";
 import { slots } from "../tree/ornaments/anchors";
@@ -34,7 +34,9 @@ afterAll(async () => {
   await client.close();
 });
 async function run(
-  command: Command,
+  command:
+    | Command
+    | { action: "add"; treeId: string; ornamentId: string; slotId: string },
   cookie = "",
   headers: Record<string, string> = {},
   env: Settings = {},
@@ -106,7 +108,7 @@ it("scopes edits, decorations, deletion, multiple sessions and guest reads", asy
     slotId: slots[0].id,
     ornamentId: "bell",
   } as const;
-  for (const cmd of [edit, remove, add, { action: "open", treeId } as const]) {
+  for (const cmd of [edit, remove, { action: "open", treeId } as const]) {
     for (const invalid of [
       "",
       b.cookie,
@@ -115,9 +117,18 @@ it("scopes edits, decorations, deletion, multiple sessions and guest reads", asy
       expect((await run(cmd, invalid)).status).toBe(401);
   }
   expect((await run(edit, both)).status).toBe(200);
-  const placement = (await run(add, both)).body.placement;
-  expect(placement.id).toBeTruthy();
-  expect((await run(add, both)).status).toBe(409);
+  for (const cookie of ["", both, b.cookie])
+    expect((await run(add, cookie)).status).toBe(400);
+  expect(
+    (await run({ action: "open", treeId }, both)).body.tree.placements,
+  ).toEqual([]);
+  // Previously saved decorations remain editable.
+  const placement = {
+    id: crypto.randomUUID(),
+    slotId: add.slotId,
+    ornamentId: add.ornamentId,
+  };
+  await db.insert(placements).values({ ...placement, treeId });
   expect(
     (
       await run(
@@ -337,14 +348,9 @@ it("changes the theme without changing anchors or enabling unauthorized edits", 
   for (const [i, ornamentId] of (
     ["bell", "capiz-star", "bibingka", "puto-bumbong"] as const
   ).entries()) {
-    expect(
-      (
-        await run(
-          { action: "add", treeId, ornamentId, slotId: slots[i].id },
-          cookie,
-        )
-      ).status,
-    ).toBe(200);
+    await db
+      .insert(placements)
+      .values({ treeId, ornamentId, slotId: slots[i].id });
   }
   const original = await open();
   expect(original.themeId).toBe("pasko-v1");
@@ -467,6 +473,54 @@ it("isolates provider failures without logging private verification details", as
       ["ornami.mail.delivery", 403],
       ["ornami.mail.delivery", "transport"],
     ]);
+  } finally {
+    warn.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("uses the trusted production origin for both mail links and refuses local or mismatched origins", async () => {
+  const transport = vi.fn(async () => new Response(null, { status: 200 }));
+  vi.stubGlobal("fetch", transport);
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    const live = "https://ornami.xyz";
+    const env = {
+      ORNAMI_DATABASE_MODE: "production",
+      NEXT_PUBLIC_APP_URL: live + "/",
+      RESEND_API_KEY: "fixture",
+      RESEND_FROM_EMAIL: "hello@example.org",
+    };
+    for (const kind of ["verify", "recover"] as const) {
+      const token = secret();
+      expect(await resend(env, live)(email, kind, token)).toBe(true);
+      expect(transport).toHaveBeenLastCalledWith(
+        "https://api.resend.com/emails",
+        expect.objectContaining({
+          body: expect.stringContaining(live + "/trees#" + kind + "=" + token),
+        }),
+      );
+    }
+    for (const url of [
+      "http://localhost:3000",
+      "https://localhost",
+      "http://127.0.0.1",
+      "https://[::1]",
+      "http://ornami.xyz",
+      "https://ornami.xyz/path",
+    ]) {
+      expect(
+        await resend({ ...env, NEXT_PUBLIC_APP_URL: url }, new URL(url).origin)(
+          email,
+          "verify",
+          secret(),
+        ),
+      ).toBe(false);
+    }
+    expect(
+      await resend(env, "https://other.example")(email, "recover", secret()),
+    ).toBe(false);
+    expect(transport).toHaveBeenCalledTimes(2);
   } finally {
     warn.mockRestore();
     vi.unstubAllGlobals();
