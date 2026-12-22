@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { ornaments, placements, themes, trees } from "@/db/schema";
 import type { Database } from "@/db/types";
@@ -64,6 +64,7 @@ export async function moveOrnament(
   if (!z.uuid().safeParse(input.placementId).success) return fail("not_found");
   const [current] = await db.select().from(placements).where(target(input));
   if (!current) return fail("not_found");
+  if (current.kind === "gift") return fail("invalid_slot");
   if (!ornamentId.safeParse(current.ornamentId).success)
     return fail("invalid_ornament");
   if (!fits(tree.value.config, current.ornamentId, input.slotId))
@@ -89,6 +90,12 @@ export async function moveOrnament(
   }
 }
 
+// Protect both overflow gifts and guest-sent Christmas gift decorations.
+export const removablePlacement = and(
+  eq(placements.kind, "hanging"),
+  or(isNull(placements.guestKey), ne(placements.ornamentId, "gift")),
+)!;
+
 export async function removeOrnament(db: Database, input: Target) {
   if (
     !z.uuid().safeParse(input.treeId).success ||
@@ -97,7 +104,7 @@ export async function removeOrnament(db: Database, input: Target) {
     return fail("not_found");
   const [removed] = await db
     .delete(placements)
-    .where(target(input))
+    .where(and(target(input), removablePlacement))
     .returning();
   return removed ? success(removed) : fail("not_found");
 }

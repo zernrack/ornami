@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { displayCode } from "../guest/contract";
 import { ornament } from "../tree/ornaments/catalog";
+import { giftLayout, limits } from "../tree/ornaments/gifts";
 import { slots } from "../tree/ornaments/anchors";
 import { field, link, small, type FormProps } from "./forms";
 import type { ManagedTree } from "./contract";
@@ -15,6 +16,9 @@ export function Invites({
 }: { tree: ManagedTree } & Pick<FormProps, "run" | "busy">) {
   const [status, setStatus] = useState("");
   const received = tree.received ?? [];
+  const free = (tree.capacity ?? slots.length) - tree.placements.length;
+  const gifts = received.filter((r) => r.kind === "gift").length;
+  const { hidden } = giftLayout(gifts, tree.placements);
   const treeId = tree.id;
   const code = tree.inviteCode;
   function change(enabled: boolean) {
@@ -98,7 +102,7 @@ export function Invites({
       </div>
       <div className="min-w-0">
         <div className="flex items-center justify-between">
-          <h2 className="font-heading text-3xl">Received ornaments</h2>
+          <h2 className="font-heading text-3xl">Received greetings</h2>
           <button
             className={link}
             disabled={busy}
@@ -108,37 +112,57 @@ export function Invites({
           </button>
         </div>
         <p>
-          {received.length} received ·{" "}
-          {(tree.capacity ?? slots.length) - tree.placements.length} spots left
+          {received.length} received · {free} spot{free === 1 ? "" : "s"} left
         </p>
-        <p className={small}>Newest first. Greetings stay sealed.</p>
-        <ul className="divide-y">
-          {received.map(({ id, sender, at }) => {
+        <p>
+          {tree.placements.length} ornament
+          {tree.placements.length === 1 ? "" : "s"} · {gifts} overflow gift
+          {gifts === 1 ? "" : "s"} · {received.length}/{limits.greetings}{" "}
+          greetings
+        </p>
+        {hidden > 0 && <p>+{hidden} gifts beyond the 3D view</p>}
+        <p className={small}>
+          Newest first. Greetings stay sealed. Received gifts can’t be removed.
+        </p>
+        <ul className="max-h-[34rem] divide-y overflow-y-auto">
+          {received.map(({ id, sender, at, kind }) => {
             const placement = tree.placements.find((p) => p.id === id);
             return (
-              placement && (
+              (kind === "gift" || placement) && (
                 <li
                   key={id}
                   className="flex items-center justify-between gap-3 py-3"
                 >
                   <span className="[overflow-wrap:anywhere]">
-                    <strong>{ornament(placement.ornamentId).name}</strong> ·{" "}
-                    {sender || "Anonymous"}
+                    <strong>
+                      {placement
+                        ? ornament(placement.ornamentId).name
+                        : "Wrapped gift"}
+                    </strong>{" "}
+                    · {sender || "Anonymous"}
                     <br />
                     <time className={small} dateTime={at}>
                       {new Date(at).toLocaleString()}
                     </time>
                   </span>
-                  <button
-                    className={link + " text-primary"}
-                    disabled={busy}
-                    onClick={() => {
-                      if (confirm(removal))
-                        void run({ action: "remove", treeId, placementId: id });
-                    }}
-                  >
-                    Remove
-                  </button>
+                  {kind === "gift" || placement?.ornamentId === "gift" ? (
+                    <span className={small}>Sealed</span>
+                  ) : (
+                    <button
+                      className={link + " text-primary"}
+                      disabled={busy}
+                      onClick={() => {
+                        if (confirm(removal))
+                          void run({
+                            action: "remove",
+                            treeId,
+                            placementId: id,
+                          });
+                      }}
+                    >
+                      Remove
+                    </button>
+                  )}
                 </li>
               )
             );

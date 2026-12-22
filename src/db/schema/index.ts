@@ -77,13 +77,20 @@ export const placements = pgTable(
       .$type<OrnamentId>()
       .notNull()
       .references(() => ornaments.id),
-    slotId: text("slot_id").notNull(),
+    kind: text("kind", { enum: ["hanging", "gift"] })
+      .notNull()
+      .default("hanging"),
+    slotId: text("slot_id"),
     // These digests are scoped to the tree. Owner decorations leave both null.
     guestKey: text("guest_key").unique(),
     submissionKey: text("submission_key").unique(),
     ...timestamps(),
   },
   (t) => [
+    check(
+      "placement_kind",
+      sql`(${t.kind} = 'hanging' and ${t.slotId} is not null and length(btrim(${t.slotId}))>0) or (${t.kind} = 'gift' and ${t.slotId} is null and ${t.guestKey} is not null and ${t.submissionKey} is not null)`,
+    ),
     unique("tree_slot_unique").on(t.treeId, t.slotId),
     index("placement_ornament_idx").on(t.ornamentId),
   ],

@@ -51,7 +51,8 @@ export async function restoreTree(db: Database, id: string) {
   for (const item of saved) {
     if (!ornamentId.safeParse(item.ornamentId).success)
       return fail("invalid_ornament");
-    if (!fits(tree.config, item.ornamentId, item.slotId))
+    if (item.kind === "gift") continue;
+    if (!item.slotId || !fits(tree.config, item.ornamentId, item.slotId))
       return fail("invalid_slot");
   }
   return success({ ...tree, theme, placements: saved });

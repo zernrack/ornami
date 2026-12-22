@@ -345,6 +345,18 @@ export function OwnerPage() {
           {display ? (
             <Viewer
               key={mode + tree?.id + revision}
+              receivedGiftIds={tree?.placements
+                .filter(
+                  (p) =>
+                    p.ornamentId === "gift" &&
+                    tree.received?.some((r) => r.id === p.id),
+                )
+                .map((p) => p.id)}
+              giftCount={
+                mode === "manage"
+                  ? tree?.received?.filter((p) => p.kind === "gift").length
+                  : 0
+              }
               previewOnly={mode !== "manage"}
               saved={mode === "manage" ? tree?.placements : undefined}
               persist={
@@ -353,7 +365,9 @@ export function OwnerPage() {
                       if (busy) throw new Error();
                       try {
                         const removed = tree.received?.some(
-                          (r) => !next.some((p) => p.id === r.id),
+                          (r) =>
+                            r.kind !== "gift" &&
+                            !next.some((p) => p.id === r.id),
                         );
                         if (removed && !confirm(removal)) return before;
                         setBusy(true);
@@ -363,8 +377,10 @@ export function OwnerPage() {
                             t && {
                               ...t,
                               placements: [...saved],
-                              received: (t.received ?? []).filter((r) =>
-                                saved.some((p) => p.id === r.id),
+                              received: (t.received ?? []).filter(
+                                (r) =>
+                                  r.kind === "gift" ||
+                                  saved.some((p) => p.id === r.id),
                               ),
                             },
                         );

@@ -155,8 +155,8 @@ export function TreeForm({
           {deleting ? (
             <div className="grid gap-2 rounded-2xl border border-primary p-4">
               <p>
-                Delete this tree and all its decorations permanently? This can’t
-                be undone.
+                Delete this tree, all its decorations, gifts and sealed
+                greetings permanently? This can’t be undone.
               </p>
               <Button
                 className="min-h-11"

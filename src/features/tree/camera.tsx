@@ -24,12 +24,19 @@ function syncSpeed(controls: Orbit, delta: number) {
 
 interface Props {
   orbit: RefObject<Orbit | null>;
+  hasGifts: boolean;
   spinning: boolean;
   reduced: boolean;
   pause: () => void;
 }
 
-export function CameraControls({ orbit, spinning, reduced, pause }: Props) {
+export function CameraControls({
+  orbit,
+  spinning,
+  reduced,
+  pause,
+  hasGifts,
+}: Props) {
   const get = useThree((s) => s.get);
   const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
@@ -41,7 +48,7 @@ export function CameraControls({ orbit, spinning, reduced, pause }: Props) {
       camera.fov =
         (2 *
           Math.atan(
-            Math.tan((view.fov * Math.PI) / 360) *
+            Math.tan(((view.fov + (hasGifts ? 4 : 0)) * Math.PI) / 360) *
               Math.max(1, (0.66 * size.height) / size.width),
           ) *
           180) /
@@ -49,7 +56,7 @@ export function CameraControls({ orbit, spinning, reduced, pause }: Props) {
       camera.updateProjectionMatrix();
       invalidate();
     }
-  }, [get, size, invalidate]);
+  }, [get, size, invalidate, hasGifts]);
 
   useFrame((_, delta) => {
     if (spinning && orbit.current) {

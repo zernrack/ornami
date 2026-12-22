@@ -43,6 +43,8 @@ export default function Scene({
   persist,
   previewOnly,
   guestSlots,
+  giftCount = 0,
+  receivedGiftIds,
 }: ViewerProps & { fallback: ReactNode }) {
   const [available, setAvailable] = useState(supported);
   const [inspect, setInspect] = useState(false);
@@ -177,10 +179,12 @@ export default function Scene({
             <Lighting />
             <TreeModel inspect={inspect} />
             <Decorations
+              giftCount={giftCount}
               placements={previewOnly && saved ? saved : state.placements}
             />
             <ProjectSlots layer={layer} />
             <CameraControls
+              hasGifts={giftCount > 0}
               orbit={orbit}
               spinning={spinning}
               reduced={reduced}
@@ -232,7 +236,13 @@ export default function Scene({
             {spinning ? <Pause aria-hidden /> : <Play aria-hidden />}
           </Button>
         </div>
-        {!previewOnly && <Instructions state={state} act={act} />}
+        {!previewOnly && (
+          <Instructions
+            state={state}
+            act={act}
+            receivedGiftIds={receivedGiftIds}
+          />
+        )}
         {process.env.NODE_ENV === "development" && !previewOnly && (
           <label className="mx-auto flex min-h-11 w-fit items-center gap-2 text-sm">
             <input
