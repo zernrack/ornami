@@ -11,7 +11,7 @@ import {
   restoreTree,
 } from "../tree/persistence/queries";
 import { treeThemes } from "../tree/themes";
-import { treeInput, fits } from "../tree/persistence/validation";
+import { treeInput, fits, profile } from "../tree/persistence/validation";
 import { allow, cookie, digest, secret, lifetime } from "./security";
 import { clearLinks, enroll, verify, type Deliver } from "./mail";
 import type { Command, Reply } from "./contract";
@@ -113,7 +113,9 @@ export async function manage(
         availableOrnaments(db),
       ]);
       const themes = treeThemes
-        .filter((t) => available.some((a) => a.id === t.id))
+        .filter((t) =>
+          available.some((a) => a.id === t.id && a.visual?.profile === profile),
+        )
         .map(({ id, name }) => ({ id, name }));
       const list = sessions.size
         ? await db

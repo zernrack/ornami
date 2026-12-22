@@ -173,3 +173,39 @@ test("switching to Capiz previews the saved decorations and persists through reo
     page.getByRole("button", { name: /Edit Bibingka/ }),
   ).toBeVisible();
 });
+
+test("creation distinguishes unavailable themes, service failure and failed persistence", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  let state = "empty";
+  await page.route("**/api/owner", (route) => {
+    const { command } = route.request().postDataJSON();
+    if (command.action === "create")
+      return route.fulfill({ status: 503, json: {} });
+    if (state === "offline") return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({
+      json: { trees: [], themes: state === "empty" ? [] : themes },
+    });
+  });
+  await page.goto("/trees?new");
+  await expect(page.getByText(/No themes are available/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Contact support" }),
+  ).toHaveAttribute("href", "/privacy#support");
+  await expect(page.getByLabel("Tree name")).toHaveCount(0);
+  state = "offline";
+  await page.getByRole("button", { name: "Try again" }).press("Enter");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "couldn’t load the tree themes",
+  );
+  state = "ready";
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByLabel("Tree name").fill("Pasko");
+  await page.getByRole("button", { name: "Create my tree" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "couldn’t reach",
+  );
+  await expect(page.getByLabel("Tree name")).toHaveValue("Pasko");
+  await expect(page.getByText("I’ve saved my code")).toHaveCount(0);
+});

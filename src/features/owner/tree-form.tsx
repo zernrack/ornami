@@ -66,9 +66,6 @@ export function TreeForm({
                     {themeFor(tree.themeId).name} {tr("(current)")}
                   </option>
                 )}
-              {!home.themes?.length && (
-                <option value="">{tr("No themes available")}</option>
-              )}
               {home.themes?.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
