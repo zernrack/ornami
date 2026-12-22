@@ -47,8 +47,8 @@ export function Language({ children }: { children: ReactNode }) {
   }, [locale]);
   return (
     <Context.Provider value={value}>
-      <div className="mx-auto flex max-w-7xl items-start justify-between gap-3 px-4 text-sm sm:px-10">
-        <details className="min-w-0 flex-1">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-start justify-between gap-x-3 px-4 [overflow-wrap:anywhere] text-sm sm:px-10">
+        <details className="min-w-0 flex-[1_1_9rem]">
           <summary className="cursor-pointer py-3 font-medium text-primary underline-offset-4 hover:underline">
             {value.tr("Filipino Christmas traditions")}
           </summary>

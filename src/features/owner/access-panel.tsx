@@ -85,7 +85,7 @@ export function AccessPanel({
           <p>
             {tr("This is your")} <strong>{tr("private recovery code")}</strong>
             {tr(
-              ". It’s shown once. Save it in a password manager. Never share it as an invite.",
+              ". It’s shown once. Save it in a password manager. Share only your public invite code with friends.",
             )}
           </p>
           <div className="grid gap-2 rounded-2xl border bg-background p-4 shadow-sm">

@@ -79,6 +79,7 @@ export function OwnerPage() {
   const [tree, setTree] = useState<ManagedTree>();
   const [themeId, setThemeId] = useState(pasko.id);
   const [glow, setGlow] = useState<Glow>("gold");
+  const inviteAfterCreation = useRef(false);
   const [handoff, setHandoff] = useState<Reply>();
   const [token, setToken] = useState("");
   const [proof, setProof] = useState("");
@@ -131,6 +132,13 @@ export function OwnerPage() {
     };
   }, [attempt]);
 
+  useEffect(() => {
+    if (mode === "manage" && inviteAfterCreation.current) {
+      inviteAfterCreation.current = false;
+      document.getElementById("invites")?.focus();
+    }
+  }, [mode]);
+
   function go(next: Mode) {
     setMode(next);
     setProof("");
@@ -166,6 +174,7 @@ export function OwnerPage() {
         throw new RequestError(503);
       if (data.code && data.treeId) {
         setToken("");
+        inviteAfterCreation.current = command.action === "create";
         setHandoff(data);
         setExpired(false);
         go("handoff");
