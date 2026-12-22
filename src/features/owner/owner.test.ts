@@ -401,7 +401,7 @@ it("validates all appearance fields, persists custom styles and accepts older ed
   const appearance = {
     topper: "classic",
     base: "brass",
-    environment: "lanterns",
+    environment: "simbang-gabi",
   } as const;
   const custom = { ...create, glow: "multicolor", appearance } as const;
   const {

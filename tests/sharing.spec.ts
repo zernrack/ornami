@@ -16,6 +16,7 @@ async function setup(
   celebrate = false,
   webgl = true,
   custom = false,
+  environment = "lanterns",
 ) {
   const name = "Pasko sa Bahay";
   const tree = {
@@ -25,7 +26,7 @@ async function setup(
     themeId: celebrate ? "capiz-v1" : "pasko-v1",
     glow: custom ? "multicolor" : "gold",
     appearance: custom
-      ? { topper: "classic", base: "brass", environment: "lanterns" }
+      ? { topper: "classic", base: "brass", environment }
       : undefined,
     capacity: 50,
     serverNow: Date.UTC(celebrate ? 2035 : 2033, 0),
@@ -98,11 +99,18 @@ async function setup(
   if (webgl) await expect(page.getByLabel("Rotate left")).toBeVisible();
   return tree;
 }
-test("story and square are real PNGs with scene pixels and only public labels", async ({
-  page,
-}, info) => {
+for (const backdrop of ["lanterns", "simbang-gabi"]) {
+  test(`story and square are real PNGs with scene pixels and only public labels · ${backdrop}`, async ({
+    page,
+  }, info) => checkCards(page, info, backdrop));
+}
+async function checkCards(
+  page: Page,
+  info: import("@playwright/test").TestInfo,
+  backdrop: string,
+) {
   await page.setViewportSize({ width: 390, height: 844 });
-  await setup(page, false, true, true);
+  await setup(page, false, true, true, backdrop);
   await expect(
     page.getByRole("img", { name: /Classic star, Multicolor, Brass pot/ }),
   ).toBeVisible();
@@ -124,23 +132,28 @@ test("story and square are real PNGs with scene pixels and only public labels", 
     const preview = dialog.getByRole("img");
     await expect(preview).toBeVisible();
     expect(
-      await preview.evaluate((el: HTMLImageElement) => {
+      await preview.evaluate((el: HTMLImageElement, environment) => {
         const c = document.createElement("canvas");
         c.width = 1080;
         c.height = el.naturalHeight;
         const ctx = c.getContext("2d")!;
         ctx.drawImage(el, 0, 0);
-        // Sample the mauve sky, away from the captured tree and lettering.
+        // Sample each sky, away from the captured tree and lettering.
         const sky = ctx.getImageData(
           165,
           c.height === 1920 ? 500 : 264,
           1,
           1,
         ).data;
-        if (sky[0] > 160 || sky[1] > 115 || sky[2] > 130) return 0;
+        if (
+          environment === "simbang-gabi"
+            ? sky[0] > 55 || sky[2] < 60 || sky[2] <= sky[0]
+            : sky[0] < 80 || sky[0] > 160 || sky[1] > 115 || sky[2] > 130
+        )
+          return 0;
         const pixels = ctx.getImageData(420, c.height / 2 - 120, 240, 240).data;
         return new Set(pixels).size;
-      }),
+      }, backdrop),
     ).toBeGreaterThan(100);
     const pending = page.waitForEvent("download");
     await dialog.getByText("Download " + format).click();
@@ -171,7 +184,7 @@ test("story and square are real PNGs with scene pixels and only public labels", 
   expect(await readFile(await (await rotated).path())).not.toEqual(
     await readFile(info.outputPath("story.png")),
   );
-});
+}
 test("celebration, native sharing, cancellation and manual copy", async ({
   page,
 }) => {

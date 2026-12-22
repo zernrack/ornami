@@ -254,11 +254,23 @@ test("compact style preview, reset, translated details and draft survive navigat
     page.getByRole("img", { name: /Classic star, Multicolor, Brass pot/ }),
   ).toBeInViewport();
   await page.screenshot({ path: info.outputPath("lanterns.png") });
+  await button("Simbang Gabi").press("Enter");
+  await expect(page.getByText(/Parols light the way/)).toBeVisible();
+  await expect(
+    page.getByLabel("Interactive tree").locator("div").first(),
+  ).toHaveCSS("background-image", /simbang-gabi/);
+  await expect(button("Continue to details")).toBeInViewport({ ratio: 1 });
+  await button("Rotate left").click();
+  await button("Zoom in").click();
+  await button("Reset view").click();
   await button("Continue to details").click();
   await page.getByLabel("Tree name").fill("Tala");
   await button("Edit appearance").click();
   await page.getByRole("combobox", { name: /Wika/ }).selectOption("fil");
   await page.setViewportSize({ width: 320, height: 640 });
+  await button("Tanawin").click();
+  await expect(button("Simbang Gabi")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/Sa liwanag ng mga parol/)).toBeVisible();
   await button("Mga ilaw").click();
   await expect(button("Makulay")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("canvas")).toBeInViewport();
@@ -275,6 +287,10 @@ test("compact style preview, reset, translated details and draft survive navigat
     name: "Tala",
     themeId: "pasko-v1",
     glow: "multicolor",
-    appearance: { topper: "classic", environment: "lanterns", base: "brass" },
+    appearance: {
+      topper: "classic",
+      environment: "simbang-gabi",
+      base: "brass",
+    },
   });
 });
