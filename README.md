@@ -140,21 +140,19 @@ Under **Settings → Bindings → Production**, locate `VINEXT_KV_CACHE` and fol
 
 On 22 December the dashboard showed one empty **Builds → Variables and secrets** list, branch `main`, root `/`, no build command, production command `bun run deploy:vinext` and version command `bunx @vinext/cloudflare previews deploy`. The branch check failed before upload with `Missing build setting NEXT_PUBLIC_APP_URL`. The runtime widget key is present, but runtime values cannot fill this build list.
 
-After approval, keep branch, root and empty build command. For this **shared** list use the following public build inputs. The inline assignments below map them to the standard public names *before* Bun and vinext start. Avoid setting a shared default origin or site key.
+Keep the branch, root and empty build command. Use only the variable names in `.env.example`. For a shared build environment, supply the public URL and widget key directly in each command. Replace the angle-bracket placeholders with the approved public values from the table before saving.
 
-1. Set `PRODUCTION_APP_URL` to the verified production HTTPS origin and `PRODUCTION_TURNSTILE_SITE_KEY` to the existing production public key. Use the production column above.
-2. Set `PREVIEW_APP_URL` to the exact HTTPS origin for the approved test branch and `PREVIEW_TURNSTILE_SITE_KEY` to its separate widget key. Scope the job to that Preview or supply per-branch origins. A shared static URL cannot represent multiple branch hosts. Never use the production origin for preview fallback.
-3. Set `NEXT_PUBLIC_SUPPORT_EMAIL`, both KV IDs and `PREVIEW_NEON_BRANCH_ID` as above. The dashboard confirmed production binding `VINEXT_KV_CACHE` links to `ornami-vinext-kv-cache`. Copy its existing ID there. Previews Base had no connected bindings. Obtain an independently approved nonproduction KV ID before retrying.
-4. Set the **Version command** (Preview command) to
+1. Set `NEXT_PUBLIC_SUPPORT_EMAIL`, both KV IDs and `PREVIEW_NEON_BRANCH_ID` in **Builds → Variables and secrets**. The production binding `VINEXT_KV_CACHE` links to `ornami-vinext-kv-cache`. Copy its existing ID there. Obtain an independently approved nonproduction namespace ID before retrying.
+2. Scope the **Version command** to the approved Preview hostname. A fixed URL cannot serve multiple branch hosts. Use per-branch settings if the hostname varies.
 
 ```sh
-NEXT_PUBLIC_APP_URL="$PREVIEW_APP_URL" NEXT_PUBLIC_TURNSTILE_SITE_KEY="$PREVIEW_TURNSTILE_SITE_KEY" bun run preview:vinext
+NEXT_PUBLIC_APP_URL='<preview-https-origin>' NEXT_PUBLIC_TURNSTILE_SITE_KEY='<preview-public-site-key>' bun run preview:vinext
 ```
 
-5. Only when the production release is approved, set the **Deploy command** to
+3. Only after production release approval, set the **Deploy command** to
 
 ```sh
-NEXT_PUBLIC_APP_URL="$PRODUCTION_APP_URL" NEXT_PUBLIC_TURNSTILE_SITE_KEY="$PRODUCTION_TURNSTILE_SITE_KEY" bun run deploy:vinext release
+NEXT_PUBLIC_APP_URL='<production-https-origin>' NEXT_PUBLIC_TURNSTILE_SITE_KEY='<production-public-site-key>' bun run deploy:vinext release
 ```
 
 If using independent trigger environments, set the three canonical public names directly per trigger and use the shorter commands below. Never put the pooled URL, Turnstile secret, Resend key, or sender credential in this shared list. See the [read-only inventory](docs/cloudflare-release.md#dashboard-evidence) before reconciling any runtime settings.
