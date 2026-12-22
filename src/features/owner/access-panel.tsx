@@ -4,6 +4,7 @@ import { ArrowRight, ChevronRight, Copy, KeyRound, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Address,
+  RecoveryCode,
   field,
   primary,
   small,
@@ -61,16 +62,21 @@ export function AccessPanel({
             </p>
           )}
           {home.trees?.map((item) => (
-            <button
-              disabled={busy}
-              className="flex min-h-16 items-center gap-3 rounded-2xl border bg-background p-4 text-left font-semibold shadow-sm hover:border-gold"
+            <div
               key={item.id}
-              onClick={() => run({ action: "open", treeId: item.id })}
+              className="rounded-2xl border bg-background px-4 shadow-sm"
             >
-              <Image src="/parol.svg" alt="" width={25} height={30} />
-              <span className="min-w-0 flex-1 break-words">{item.name}</span>
-              <ChevronRight aria-hidden />
-            </button>
+              <button
+                disabled={busy}
+                className="flex w-full min-h-16 items-center gap-3 text-left font-semibold hover:underline"
+                onClick={() => run({ action: "open", treeId: item.id })}
+              >
+                <Image src="/parol.svg" alt="" width={25} height={30} />
+                <span className="min-w-0 flex-1 break-words">{item.name}</span>
+                <ChevronRight aria-hidden />
+              </button>
+              <RecoveryCode treeId={item.id} run={run} busy={busy} />
+            </div>
           ))}
           <a className={primary} href="/trees?new">
             {tr("Create a tree")} <ArrowRight aria-hidden />

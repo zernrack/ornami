@@ -170,6 +170,16 @@ export async function manage(
   const authorized = sql`exists(select 1 from tree_owners where ${guard} for update)`;
   const ownTree = and(eq(trees.id, treeId), authorized);
   switch (input.action) {
+    case "replaceCode": {
+      const code = secret();
+      const [updated] = await db
+        .update(owners)
+        .set({ codeHash: await digest("code", code) })
+        .where(guard)
+        .returning({ id: owners.treeId });
+      if (!updated) throw new Denied();
+      return { body: { treeId, code } };
+    }
     case "readGreeting":
     case "acknowledgeGreeting": {
       const result = await greetingOperation(db, input, authorized);

@@ -1,5 +1,5 @@
 import { useLanguage } from "@/features/i18n/language";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import type { FormEvent, ReactNode } from "react";
 import type { Command } from "./contract";
 export interface FormProps {
@@ -17,6 +17,34 @@ export const small = "text-sm text-muted-foreground leading-relaxed";
 export const link =
   "inline-flex min-h-11 items-center justify-center text-sm font-semibold underline underline-offset-4";
 export const primary = buttonVariants({ size: "hero", className: "w-full" });
+export function RecoveryCode({
+  treeId,
+  run,
+  busy,
+}: Pick<FormProps, "run" | "busy"> & { treeId: string }) {
+  const { tr } = useLanguage();
+  return (
+    <details className="text-left">
+      <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold underline underline-offset-4 focus-visible:outline-primary">
+        {tr("Private recovery code")}
+      </summary>
+      <p className={small}>
+        {tr(
+          "No email needed. Replacing your code immediately disables the old one. Copy the new code on the next screen and keep it private.",
+        )}
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={busy}
+        className="mt-3 min-h-11 w-full"
+        onClick={() => run({ action: "replaceCode", treeId })}
+      >
+        {tr("Replace private code")}
+      </Button>
+    </details>
+  );
+}
 export function Address({ optional = false }: { optional?: boolean }) {
   const { tr } = useLanguage();
 

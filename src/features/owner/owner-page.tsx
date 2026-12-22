@@ -172,7 +172,10 @@ export function OwnerPage() {
     setError("");
     try {
       const data = await call(command, proof || undefined);
-      if (command.action === "create" && (!data.treeId || !data.code))
+      if (
+        (command.action === "create" || command.action === "replaceCode") &&
+        (!data.treeId || !data.code)
+      )
         throw new RequestError(503);
       if (data.code && data.treeId) {
         setToken("");
@@ -261,6 +264,13 @@ export function OwnerPage() {
       ) {
         setError(
           "Your tree is saved. Keep your private code and tap “I’ve saved my code” again to reopen it.",
+        );
+      } else if (
+        command.action === "replaceCode" &&
+        (!(e instanceof RequestError) || e.status >= 500)
+      ) {
+        setError(
+          "We couldn’t confirm the new code. Stay signed in and generate another one before leaving.",
         );
       } else report(e);
     } finally {
