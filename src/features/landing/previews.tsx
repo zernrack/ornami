@@ -52,7 +52,7 @@ export function TreeActions() {
             <Icon aria-hidden />
             {label}
           </DialogTrigger>
-          <DialogContent className="gap-3 p-8">
+          <DialogContent className="max-h-[90dvh] gap-3 overflow-y-auto rounded-3xl p-6 sm:p-8">
             <Icon className="text-primary" aria-hidden />
             <DialogTitle className="font-heading text-3xl">{label}</DialogTitle>
             <DialogDescription className="text-base leading-relaxed">
@@ -111,7 +111,7 @@ export function Help() {
       >
         <CircleHelp className="size-5" aria-hidden />
       </DialogTrigger>
-      <DialogContent className="p-8">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl p-6 sm:p-8">
         <DialogTitle className="font-heading text-3xl">
           About Ornami
         </DialogTitle>

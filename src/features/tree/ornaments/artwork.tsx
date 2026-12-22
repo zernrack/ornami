@@ -123,6 +123,85 @@ export function Artwork({ item }: { item: Ornament }) {
           <path d="M32 43C21 34 31 33 32 37C33 33 43 34 32 43" fill={color} />
         </>
       )}
+      {item.id === "bibingka" && (
+        <>
+          <path
+            fill={trim}
+            d="M32 8 44 13 55 21 59 35 53 49 44 57 30 60 15 55 6 44 5 28 16 14Z"
+          />
+          <circle cx="32" cy="34" r="22" fill="#b36227" />
+          <circle cx="32" cy="33" r="20" fill={color} />
+          {[0, 120, 240].map((a) => (
+            <g key={a} transform={`rotate(${a} 32 33)`}>
+              <ellipse cx="32" cy="23" rx="7" ry="5" fill="#fff7da" />
+              <circle cx="32" cy="23" r="3" fill="#d75820" />
+            </g>
+          ))}
+        </>
+      )}
+      {item.id === "puto-bumbong" && (
+        <g transform="rotate(-8 32 34)">
+          <rect x="9" y="11" width="46" height="46" rx="6" fill={trim} />
+          {[19, 32, 45].map((x) => (
+            <g key={x}>
+              <rect
+                x={x - 6}
+                y="14"
+                width="12"
+                height="40"
+                rx="5"
+                fill={color}
+                stroke="#713895"
+              />
+              <path
+                d={`M${x - 3} 21l6 2m-6 8 6-3m-6 10 6 2m-6 8 6-3`}
+                stroke="#fff3d7"
+                strokeWidth="2.6"
+              />
+            </g>
+          ))}
+          <rect
+            x="28"
+            y="25"
+            width="11"
+            height="9"
+            rx="2"
+            fill="#ffc843"
+            transform="rotate(-18 32 29)"
+          />
+        </g>
+      )}
+      {item.id === "capiz-star" && (
+        <>
+          <circle
+            cx="32"
+            cy="33"
+            r="21"
+            fill="none"
+            stroke="#b57a29"
+            strokeWidth="2"
+          />
+          {Array.from({ length: 8 }, (_, i) => (
+            <g key={i} transform={`rotate(${45 * i} 32 33)`}>
+              <path
+                d={
+                  i % 2
+                    ? "M32 33 26 19 32 9 38 19Z"
+                    : "M32 33 26 19 32 4 38 19Z"
+                }
+                fill={color}
+                stroke="#ae772a"
+                strokeWidth="1.5"
+              />
+              <path
+                d={i % 2 ? "M32 33V10L37 19Z" : "M32 33V6L37 19Z"}
+                fill={trim}
+              />
+            </g>
+          ))}
+          <circle cx="32" cy="33" r="4" fill="#ffcd62" />
+        </>
+      )}
       {item.id === "cookie" && (
         <>
           <circle cx="32" cy="34" r="25" fill={color} />

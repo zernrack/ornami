@@ -8,11 +8,6 @@ export interface FormProps {
   check: ReactNode;
   submit: (event: FormEvent<HTMLFormElement>) => void;
 }
-export const backgrounds = {
-  gold: "bg-[radial-gradient(ellipse_at_66%_42%,#ffe6ae,transparent_53%)]",
-  rose: "bg-[radial-gradient(ellipse_at_66%_42%,#ffc9bd,transparent_53%)]",
-  pine: "bg-[radial-gradient(ellipse_at_66%_42%,#bfdfc5,transparent_53%)]",
-};
 export const field =
   "mt-1.5 min-h-12 w-full rounded-2xl border border-foreground/30 bg-background/90 px-4 text-base font-normal outline-offset-2 focus:outline-primary";
 export const warning =

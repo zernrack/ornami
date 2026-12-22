@@ -47,7 +47,10 @@ function unwrap<T>(
 }
 
 it("seeds stable catalog IDs idempotently and restores an empty tree", async () => {
-  expect(await availableThemes(db)).toHaveLength(1);
+  expect((await availableThemes(db)).map((t) => t.id)).toEqual([
+    "capiz-v1",
+    "pasko-v1",
+  ]);
   expect((await availableOrnaments(db)).map((o) => o.model)).toEqual(
     catalog.map((o) => o.id).sort(),
   );
@@ -166,7 +169,7 @@ it("keeps retired designs on saved trees while excluding them from new selection
     .where(eq(themes.id, profile));
   try {
     await seedCatalog(db);
-    expect(await availableThemes(db)).toEqual([]);
+    expect((await availableThemes(db)).map((t) => t.id)).toEqual(["capiz-v1"]);
     expect(await availableOrnaments(db)).toHaveLength(catalog.length - 1);
     expect(await createTree(db, input)).toMatchObject({
       error: "invalid_theme",

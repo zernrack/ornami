@@ -46,6 +46,8 @@ export type RevealTarget = { id: string; opened: boolean; label: string } & (
   { slotId: string } | { gift: number }
 );
 export interface ViewerProps {
+  themeId?: string;
+  available?: readonly Placement["ornamentId"][];
   capture?: import("./capture").Capture;
   reveal?: { targets: RevealTarget[]; select: (id: string) => void };
   previewOnly?: boolean;

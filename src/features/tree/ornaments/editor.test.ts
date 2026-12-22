@@ -15,7 +15,7 @@ const edit = editor(placed, { type: "select", id: placed.placements[0].id });
 const moving = editor(edit, { type: "move" });
 
 test("the catalog supplies distinct finite colored models", () => {
-  expect(new Set(catalog.map((o) => o.id)).size).toBeGreaterThanOrEqual(6);
+  expect(new Set(catalog.map((o) => o.id)).size).toBeGreaterThanOrEqual(9);
   for (const item of catalog) {
     const model = buildModel(item);
     expect(item.size).toBeGreaterThan(0);

@@ -89,7 +89,11 @@ export function Invites({
           {gifts === 1 ? "" : "s"} · {received.length}/{limits.greetings}{" "}
           greetings
         </p>
-        {hidden > 0 && <p>+{hidden} gifts beyond the 3D view</p>}
+        {hidden > 0 && (
+          <p className="my-2 text-sm font-semibold">
+            +{hidden} more {hidden === 1 ? "gift" : "gifts"} in your collection
+          </p>
+        )}
         <p className={small}>Newest first. Received gifts can’t be removed.</p>
         <ul className="max-h-[34rem] divide-y overflow-y-auto">
           {received.map((row) => {

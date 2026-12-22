@@ -55,6 +55,7 @@ export function Collection({ capture, tree, opened, expired }: Props) {
   return (
     <>
       <Viewer
+        themeId={tree.themeId}
         capture={capture}
         previewOnly
         saved={tree.placements}
@@ -80,7 +81,7 @@ export function Collection({ capture, tree, opened, expired }: Props) {
           ))}
         </div>
         {hidden > 0 && (
-          <p className="text-sm">
+          <p className="flex items-center justify-center gap-1 rounded-xl bg-background/80 px-2 py-2 text-sm font-medium">
             <Gift className="mr-1 inline" size={16} aria-hidden />
             {hidden} more {hidden === 1 ? "gift" : "gifts"} in this collection
           </p>
@@ -104,7 +105,8 @@ export function Collection({ capture, tree, opened, expired }: Props) {
                   type="button"
                   disabled={state === "Sealed"}
                   onClick={() => select(r.id)}
-                  className="flex min-h-16 w-full items-center gap-3 rounded-2xl border bg-background/90 px-3 py-2 text-left shadow-sm enabled:hover:border-gold focus-visible:outline-primary disabled:shadow-none [&>svg]:size-10"
+                  data-state={state}
+                  className="flex min-h-16 w-full items-center gap-2 rounded-2xl border bg-background/90 px-3 py-2 text-left shadow-sm enabled:hover:border-gold focus-visible:outline-primary disabled:shadow-none data-[state=Available]:border-gold/60 data-[state=Opened]:bg-background/50 data-[state=Opened]:shadow-none [&>svg]:size-10"
                 >
                   <Artwork item={design} />
                   <span className="min-w-0 flex-1 text-sm">
@@ -117,7 +119,7 @@ export function Collection({ capture, tree, opened, expired }: Props) {
                     className={
                       "inline-flex items-center gap-1 text-xs font-semibold " +
                       (state === "Available"
-                        ? "text-primary"
+                        ? "text-primary font-bold"
                         : "text-muted-foreground")
                     }
                   >
@@ -140,6 +142,7 @@ export function Collection({ capture, tree, opened, expired }: Props) {
       {current && (
         <GreetingCard
           key={current.id}
+          themeId={tree.themeId}
           treeId={tree.id}
           row={current}
           close={() => select(undefined)}

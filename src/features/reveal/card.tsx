@@ -1,5 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Image from "next/image";
+import { capiz } from "../tree/themes";
+import { Artwork } from "../tree/ornaments/artwork";
+import { ornament } from "../tree/ornaments/catalog";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +16,7 @@ import type { GreetingCardData } from "../owner/contract";
 import type { Received } from "./status";
 
 interface Props {
+  themeId: string;
   treeId: string;
   row: Received;
   close: () => void;
@@ -20,7 +24,14 @@ interface Props {
   opened: (at: string) => void;
 }
 
-export function GreetingCard({ treeId, row, close, expired, opened }: Props) {
+export function GreetingCard({
+  themeId,
+  treeId,
+  row,
+  close,
+  expired,
+  opened,
+}: Props) {
   const [card, setCard] = useState<GreetingCardData>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -82,14 +93,19 @@ export function GreetingCard({ treeId, row, close, expired, opened }: Props) {
         }
       }}
     >
-      <DialogContent className="max-h-[88svh] overflow-y-auto rounded-3xl border-4 border-double border-gold bg-background px-6 py-7 text-center sm:max-w-md motion-reduce:animate-none">
-        <Image
-          className="mx-auto"
-          src="/parol.svg"
-          width={50}
-          height={60}
-          alt=""
-        />
+      <DialogContent className="max-h-[88svh] overflow-y-auto overscroll-contain rounded-3xl border-4 border-double border-gold bg-background px-6 py-7 text-center sm:max-w-md motion-reduce:animate-none">
+        <div
+          aria-hidden
+          className="flex items-center justify-center gap-4 text-gold motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:duration-500 [&>svg]:size-14"
+        >
+          ✦
+          {themeId === capiz.id ? (
+            <Artwork item={ornament("capiz-star")} />
+          ) : (
+            <Image src="/parol.svg" width={50} height={60} alt="" />
+          )}
+          ✦
+        </div>
         <DialogTitle className="font-heading text-3xl italic leading-tight text-primary">
           Maligayang Pasko!
         </DialogTitle>
@@ -99,7 +115,7 @@ export function GreetingCard({ treeId, row, close, expired, opened }: Props) {
         {card ? (
           <p
             dir="auto"
-            className="border-y border-gold/50 py-5 text-start font-heading text-xl leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
+            className="border-y border-gold/50 py-5 text-start font-heading text-lg sm:text-xl leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
           >
             {card.message}
           </p>
@@ -110,6 +126,7 @@ export function GreetingCard({ treeId, row, close, expired, opened }: Props) {
           <>
             <p role="alert">{error}</p>
             <Button
+              className="min-h-11"
               variant="outline"
               onClick={() => {
                 setError("");

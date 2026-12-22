@@ -1,3 +1,4 @@
+import { capiz, themeFor } from "../tree/themes";
 import type { Glow } from "../owner/contract";
 import { displayCode } from "../guest/contract";
 
@@ -7,6 +8,7 @@ interface Card {
   name: string;
   code: string;
   glow: Glow;
+  themeId: string;
   count: number;
   celebrating: boolean;
 }
@@ -17,7 +19,6 @@ const pine = "#123e32",
   red = "#aa2826",
   gold = "#b77b23",
   ivory = "#fffaef";
-const light = { gold: "#ffe6ae", rose: "#ffc9bd", pine: "#bfdfc5" };
 
 async function assets() {
   const mark = new Image();
@@ -63,7 +64,9 @@ export async function makeCard(
       y,
       story ? 810 : 630,
     );
-    glow.addColorStop(0, light[data.glow]);
+    const theme = themeFor(data.themeId);
+    glow.addColorStop(0, theme.glow[data.glow]);
+    if (theme === capiz) glow.addColorStop(0.7, "#ecf6f4");
     glow.addColorStop(1, ivory);
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 1080, h);

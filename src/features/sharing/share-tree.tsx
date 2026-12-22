@@ -18,6 +18,7 @@ type Props = { tree: ManagedTree; capture: Capture };
 function composition(tree: ManagedTree) {
   return JSON.stringify([
     tree.inviteCode,
+    tree.themeId,
     tree.name,
     tree.glow,
     tree.received.length,
@@ -31,14 +32,12 @@ export function ShareTree({ tree, capture, busy }: Props & { busy: boolean }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={
-          <Button disabled={busy} className="mr-3 min-h-11 rounded-full" />
-        }
+        render={<Button disabled={busy} className="min-h-11 rounded-full" />}
       >
         <Share2 aria-hidden />
         Share tree
       </DialogTrigger>
-      <DialogContent className="max-h-[94dvh] overflow-y-auto rounded-3xl p-5 text-center motion-reduce:duration-0 sm:max-w-md">
+      <DialogContent className="max-h-[94dvh] overflow-y-auto rounded-3xl p-5 text-center motion-reduce:animate-none motion-reduce:duration-0 sm:max-w-md">
         <div>
           <DialogTitle className="font-heading text-3xl font-normal">
             Share your tree
@@ -103,6 +102,7 @@ function Preview({ tree, capture, format }: Props & { format: Format }) {
             name: fresh.name,
             code: fresh.inviteCode,
             glow: fresh.glow,
+            themeId: fresh.themeId,
             count: fresh.received.length,
             celebrating: fresh.serverNow >= Date.parse(fresh.revealAt),
           },

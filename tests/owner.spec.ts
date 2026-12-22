@@ -130,3 +130,46 @@ test("an unauthorized Turnstile hostname explains why recovery is blocked", asyn
     page.getByRole("button", { name: "Restore my tree" }),
   ).toBeDisabled();
 });
+
+test("switching to Capiz previews the saved decorations and persists through reopening", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 840 });
+  const tree = {
+    id: treeId,
+    name: "Pasko",
+    glow: "gold",
+    themeId: "pasko-v1",
+    received: [],
+    placements: [{ id: "1", slotId: "pasko-v1-0-0", ornamentId: "bibingka" }],
+  };
+  await page.route("**/api/owner", (r) => {
+    const { command } = r.request().postDataJSON();
+    if (command.action === "edit") tree.themeId = command.themeId;
+    return r.fulfill({
+      json:
+        command.action === "home"
+          ? {
+              themes: [...themes, { id: "capiz-v1", name: "Capiz Christmas" }],
+              trees: [{ name: tree.name, id: treeId }],
+            }
+          : { tree },
+    });
+  });
+  await page.goto("/trees");
+  await page.getByRole("button", { name: "Pasko" }).click();
+  await page.getByText("Tree settings").click();
+  await page.getByRole("combobox", { name: "Theme" }).selectOption("capiz-v1");
+  await expect(
+    page.getByRole("img", { name: /eight-point capiz/ }),
+  ).toBeVisible();
+  await page.getByText("Save changes").click();
+  await expect(page.getByText("Tree settings saved.")).toBeVisible();
+  await page.getByText("Back to decorating").click();
+  await expect(
+    page.getByRole("img", { name: /eight-point capiz/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Edit Bibingka/ }),
+  ).toBeVisible();
+});

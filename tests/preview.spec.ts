@@ -231,7 +231,7 @@ test.describe("mobile decorations", () => {
     isMobile: true,
     hasTouch: true,
   });
-  test("all six designs add instantly, gifts move only between floor spots", async ({
+  test("all nine designs add instantly, gifts move only between floor spots", async ({
     page,
   }) => {
     const errors = await observe(page);
@@ -253,6 +253,9 @@ test.describe("mobile decorations", () => {
       "Mini parol",
       "Aginaldo",
       "Christmas cookie",
+      "Bibingka",
+      "Puto bumbong",
+      "Capiz star",
     ]) {
       await button(name).tap();
       await expect(
@@ -260,7 +263,7 @@ test.describe("mobile decorations", () => {
       ).toBeVisible();
       await expect(button(/Move to spot/)).toHaveCount(0);
     }
-    await expect(page.getByText("6 / 50 placed")).toBeVisible();
+    await expect(page.getByText("9 / 50 placed")).toBeVisible();
     const gift = button(/Edit Christmas gift/);
     await gift.tap();
     await button("Move").tap();
@@ -276,7 +279,7 @@ test.describe("mobile decorations", () => {
     await options.first().tap();
     await gift.tap();
     await button("Remove").tap();
-    await expect(page.getByText("5 / 50 placed")).toBeVisible();
+    await expect(page.getByText("8 / 50 placed")).toBeVisible();
     await page.setViewportSize({ width: 320, height: 640 });
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))

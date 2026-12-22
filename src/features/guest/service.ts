@@ -31,6 +31,7 @@ export async function visit(
     .select({
       id: trees.id,
       name: trees.name,
+      themeId: trees.themeId,
       config: trees.config,
       model: placements.ornamentId,
       slot: placements.slotId,
@@ -48,6 +49,7 @@ export async function visit(
   // No record IDs, sender details, guest hashes or owner data in this allowlist.
   return {
     name,
+    themeId: rows[0].themeId,
     glow: config.glow ?? "gold",
     slotIds: config.slotIds,
     available: designs

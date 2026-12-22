@@ -114,12 +114,69 @@ export function buildModel(
           0.39,
         );
       break;
+    case "bibingka":
+      // Fluted banana leaf, toasted cake and three slices of salted egg.
+      part(
+        new CylinderGeometry(0.49, 0.38, 0.19, 12).rotateX(Math.PI / 2),
+        trim,
+      );
+      part(ball(0.412).scale(1, 1, 0.36), color, 0, 0, 0.08);
+      for (let i = 0; i < 3; i++) {
+        const a = (i * 2 * Math.PI) / 3;
+        const x = 0.19 * Math.sin(a),
+          y = 0.19 * Math.cos(a);
+        part(
+          new SphereGeometry(0.115, 8, 4).scale(1, 0.66, 0.36).rotateZ(a),
+          "#fff7da",
+          x,
+          y,
+          0.21,
+        );
+        part(new SphereGeometry(0.055, 6, 4), "#df5d22", x, y, 0.224);
+      }
+      break;
+    case "puto-bumbong":
+      part(new BoxGeometry(0.8, 0.81, 0.09).rotateZ(-0.11), trim);
+      for (const side of [-1, 0, 1]) {
+        const x = 0.235 * side;
+        part(
+          new CylinderGeometry(0.111, 0.111, 0.76, 9).rotateZ(-0.14),
+          color,
+          x,
+          0,
+          0.105,
+        );
+        for (let i = 0; i < 4; i++) {
+          const y = i * 0.16 - 0.24;
+          part(
+            new BoxGeometry(0.13, 0.047, 0.038).rotateZ(i % 2 ? 0.45 : -0.24),
+            "#fff3d7",
+            x + 0.14 * y,
+            y,
+            0.212,
+          );
+        }
+      }
+      part(
+        new BoxGeometry(0.18, 0.15, 0.052).rotateZ(0.35),
+        "#ffc843",
+        0.04,
+        0.12,
+        0.25,
+      );
+      break;
+    case "capiz-star":
     case "parol": {
-      const star = parolGeometry();
+      const star = parolGeometry(id === "capiz-star");
       const shape = new BufferGeometry();
       shape.setAttribute("position", star.position);
       shape.setAttribute("color", star.color);
       part(shape);
+      if (id === "capiz-star") {
+        part(ring(0.406, 0.024), gold);
+        part(new SphereGeometry(0.09, 8, 6), color, 0, 0, 0.18);
+        break;
+      }
       part(ring(0.45, 0.033), color);
       for (const side of [-1, 1])
         part(

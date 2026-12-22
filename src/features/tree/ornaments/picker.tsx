@@ -33,7 +33,12 @@ export function Picker({
   act,
   getAngle,
   managed,
-}: Props & { managed?: boolean; getAngle: () => number }) {
+  available,
+}: Props & {
+  managed?: boolean;
+  available?: ViewerProps["available"];
+  getAngle: () => number;
+}) {
   const current = selectedPlacement(state)?.ornamentId ?? state.lastAdded;
   return (
     <section
@@ -46,6 +51,7 @@ export function Picker({
         className="grid grid-cols-3 gap-2 lg:gap-3"
       >
         {catalog.map((item) => {
+          if (available && !available.includes(item.id)) return null;
           const active = current === item.id;
           const full = isFull(state, item.surface);
           return (
@@ -57,7 +63,7 @@ export function Picker({
               onClick={() =>
                 act({ type: "add", ornamentId: item.id, azimuth: getAngle() })
               }
-              className="relative flex flex-col items-center justify-center gap-1 rounded-2xl border bg-background py-2 text-xs font-semibold text-balance shadow-sm hover:border-gold aria-[current=true]:border-primary aria-[current=true]:bg-muted aria-[current=true]:ring-1 aria-[current=true]:ring-primary lg:min-h-28 lg:text-sm disabled:opacity-60"
+              className="relative flex flex-col items-center justify-center gap-1 min-w-0 rounded-2xl border bg-background/90 px-1 py-1.5 text-xs focus-visible:outline-primary font-semibold text-balance shadow-sm hover:border-gold aria-[current=true]:border-primary aria-[current=true]:bg-muted aria-[current=true]:ring-1 aria-[current=true]:ring-primary lg:min-h-28 lg:text-sm disabled:opacity-60"
             >
               <Artwork item={item} />
               <span>{item.name}</span>
