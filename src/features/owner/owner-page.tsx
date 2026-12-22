@@ -1,4 +1,6 @@
 "use client";
+import { Collection } from "../reveal/collection";
+import { RevealSummary } from "../reveal/summary";
 import { Invites, removal } from "./invites";
 import Link from "next/link";
 import Image from "next/image";
@@ -50,6 +52,7 @@ export type Mode = keyof typeof titles;
 
 export function OwnerPage() {
   const fragment = useRef<string | null>(null);
+  const [reading, setReading] = useState(false);
   const [revision, bump] = useState(0);
   const [mode, setMode] = useState<Mode>("list");
   const [home, setHome] = useState<Reply>();
@@ -161,7 +164,10 @@ export function OwnerPage() {
             setTree(data.tree);
             setGlow(data.tree.glow);
             setHandoff(undefined);
-            if (mode !== "manage") go("manage");
+            if (mode !== "manage") {
+              setReading(!!(data.tree.revealAt && data.tree.received?.length));
+              go("manage");
+            }
           }
           break;
         case "request":
@@ -234,6 +240,8 @@ export function OwnerPage() {
   const blocked = busy || !!(home?.siteKey && !proof);
   const form = { busy, blocked, check, run, submit };
   const display = mode === "create" || mode === "manage" || mode === "settings";
+  const showCollection =
+    mode === "manage" && tree && reading && tree.received?.length > 0;
   const feedback = (
     <>
       {busy && <p role="status">One moment…</p>}
@@ -311,6 +319,27 @@ export function OwnerPage() {
             </h1>
             {mode === "manage" && tree && (
               <>
+                {tree.revealAt && (
+                  <RevealSummary
+                    key={tree.serverNow + ":" + revision}
+                    tree={tree}
+                    failed={!!error}
+                    refresh={() => {
+                      if (busy) return false;
+                      void run({ action: "open", treeId: tree.id });
+                      return true;
+                    }}
+                  />
+                )}
+                {tree.revealAt && tree.received.length > 0 && (
+                  <button
+                    className={link + " mr-4"}
+                    disabled={busy}
+                    onClick={() => setReading(!reading)}
+                  >
+                    {reading ? "Edit tree" : "Read greetings"}
+                  </button>
+                )}
                 <a className={link + " mr-4"} href="#invites">
                   Invite friends
                 </a>
@@ -342,7 +371,24 @@ export function OwnerPage() {
             )}
             {mode === "manage" && feedback}
           </div>
-          {display ? (
+          {showCollection && tree ? (
+            <Collection
+              tree={tree}
+              expired={report}
+              opened={(id, at) =>
+                setTree((t) =>
+                  t && t.id === tree.id
+                    ? {
+                        ...t,
+                        received: t.received.map((row) =>
+                          row.id === id ? { ...row, openedAt: at } : row,
+                        ),
+                      }
+                    : t,
+                )
+              }
+            />
+          ) : display ? (
             <Viewer
               key={mode + tree?.id + revision}
               receivedGiftIds={tree?.placements

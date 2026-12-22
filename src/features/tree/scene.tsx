@@ -16,6 +16,7 @@ import { view } from "./config";
 import { Lighting } from "./lighting";
 import { Decorations, ProjectSlots } from "./ornaments/decorations";
 import { editor, initialEditor, type Action } from "./ornaments/editor";
+import { RevealButtons } from "./ornaments/reveal-buttons";
 import { Picker, Instructions, SlotButtons } from "./ornaments/picker";
 import { TreeModel } from "./tree-model";
 import type { ReactNode } from "react";
@@ -43,6 +44,7 @@ export default function Scene({
   persist,
   previewOnly,
   guestSlots,
+  reveal,
   giftCount = 0,
   receivedGiftIds,
 }: ViewerProps & { fallback: ReactNode }) {
@@ -157,7 +159,7 @@ export default function Scene({
         className="row-start-2 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1"
       >
         <div
-          className={`relative mx-auto w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-14rem),48rem)] ${guestSlots ? "h-[clamp(17rem,40svh,26rem)]" : previewOnly ? "h-56" : "h-[clamp(16rem,calc(100svh-30rem),34rem)]"}`}
+          className={`relative mx-auto w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-14rem),48rem)] ${guestSlots || reveal ? "h-[clamp(17rem,40svh,26rem)]" : previewOnly ? "h-56" : "h-[clamp(16rem,calc(100svh-30rem),34rem)]"}`}
         >
           <div
             aria-hidden
@@ -191,6 +193,9 @@ export default function Scene({
               pause={pause}
             />
           </Canvas>
+          {reveal && (
+            <RevealButtons layer={layer} reveal={reveal} pause={pause} />
+          )}
           {(!previewOnly || guestSlots) && (
             <SlotButtons
               guestSlots={guestSlots}

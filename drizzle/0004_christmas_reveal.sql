@@ -1,0 +1,2 @@
+ALTER TABLE "sealed_greetings" ADD COLUMN "opened_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "trees" ADD COLUMN "reveal_at" timestamp with time zone GENERATED ALWAYS AS (make_timestamp(season,12,25,0,0,0) at time zone 'Asia/Manila') STORED NOT NULL;

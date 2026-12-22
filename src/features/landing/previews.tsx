@@ -18,7 +18,7 @@ const actions = [
     label: "Join a Tree",
     icon: Mail,
     description:
-      "Use a friend’s invite code to visit their tree. Pick an ornament and tuck a greeting inside. Your greeting stays sealed.",
+      "Use a friend’s invite code to visit their tree. Pick an ornament and tuck a greeting inside. Only the tree owner can open it from Christmas Day.",
     variant: "outline",
   },
 ] as const;
@@ -128,8 +128,8 @@ export function Help() {
           </dd>
           <dt>Can guests read other greetings?</dt>
           <dd>
-            No. Guests see the ornaments. All greetings stay sealed until
-            Christmas opening is available.
+            No. Guests see the ornaments. Only the tree owner can read
+            greetings, starting at midnight on December 25 in Manila.
           </dd>
         </dl>
       </DialogContent>

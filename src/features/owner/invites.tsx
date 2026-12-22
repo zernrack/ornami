@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { greetingState } from "../reveal/status";
 import { displayCode } from "../guest/contract";
 import { ornament } from "../tree/ornaments/catalog";
 import { giftLayout, limits } from "../tree/ornaments/gifts";
@@ -8,7 +9,7 @@ import { field, link, small, type FormProps } from "./forms";
 import type { ManagedTree } from "./contract";
 
 export const removal =
-  "Remove this ornament and permanently delete its sealed greeting?";
+  "Remove this ornament and permanently delete its greeting?";
 export function Invites({
   tree,
   run,
@@ -121,11 +122,10 @@ export function Invites({
           greetings
         </p>
         {hidden > 0 && <p>+{hidden} gifts beyond the 3D view</p>}
-        <p className={small}>
-          Newest first. Greetings stay sealed. Received gifts can’t be removed.
-        </p>
+        <p className={small}>Newest first. Received gifts can’t be removed.</p>
         <ul className="max-h-[34rem] divide-y overflow-y-auto">
-          {received.map(({ id, sender, at, kind }) => {
+          {received.map((row) => {
+            const { id, sender, at, kind } = row;
             const placement = tree.placements.find((p) => p.id === id);
             return (
               (kind === "gift" || placement) && (
@@ -146,7 +146,9 @@ export function Invites({
                     </time>
                   </span>
                   {kind === "gift" || placement?.ornamentId === "gift" ? (
-                    <span className={small}>Sealed</span>
+                    <span className={small}>
+                      {greetingState(row, tree.serverNow)}
+                    </span>
                   ) : (
                     <button
                       className={link + " text-primary"}

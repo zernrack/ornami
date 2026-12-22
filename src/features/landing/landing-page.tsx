@@ -7,7 +7,7 @@ import { Help, TreeActions } from "./previews";
 const steps = [
   [TreePine, "Create your tree", "Name your tree, choose a glow and save your private recovery code."],
   [Mail, "Hang a greeting", "Friends can tuck a greeting into an ornament."],
-  [Gift, "Open on Christmas Day", "Greetings stay sealed. Christmas Day opening is coming soon."],
+  [Gift, "Open on Christmas Day", "At midnight in Manila, open each ornament and gift to read your greetings."],
 ] as const;
 
 export function LandingPage() {
