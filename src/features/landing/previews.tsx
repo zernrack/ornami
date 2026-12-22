@@ -1,4 +1,5 @@
 "use client";
+import { cn } from "cn";
 import { useLanguage } from "@/features/i18n/language";
 import { useRouter } from "next/navigation";
 
@@ -14,89 +15,83 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-const actions = [
-  {
-    label: "Join a Tree",
-    icon: Mail,
-    description:
-      "Use a friend’s invite code to visit their tree. Pick an ornament and tuck a greeting inside. Only the tree owner can open it from Christmas Day.",
-    variant: "outline",
-  },
-] as const;
+const actionStyle =
+  "min-w-0 max-w-full flex-auto gap-1.5 px-2 text-sm whitespace-normal sm:px-5 sm:text-base lg:flex-none max-[370px]:[&_svg]:hidden";
 
 export function TreeActions() {
   const { tr } = useLanguage();
 
   const router = useRouter();
   return (
-    <div className="flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
+    <div className="flex flex-wrap justify-center gap-2 lg:justify-start lg:gap-3">
       <a
         href="/trees?new"
-        className={buttonVariants({ size: "hero", className: "shadow-md" })}
+        className={cn(
+          buttonVariants({ size: "hero" }),
+          actionStyle,
+          "shadow-md",
+        )}
       >
         <TreePine aria-hidden />
         {tr("Create Your Tree")}
       </a>
-      {actions.map(({ label, icon: Icon, description, variant }) => (
-        <Dialog key={label}>
-          <DialogTrigger
-            render={
-              <Button
-                size="hero"
-                variant={variant}
-                className={
-                  variant === "outline"
-                    ? "border-foreground/60"
-                    : "shadow-md hover:bg-[#91201e]"
-                }
-              />
-            }
+      <Dialog>
+        <DialogTrigger
+          render={
+            <Button
+              size="hero"
+              variant="outline"
+              className={cn(actionStyle, "border-foreground/60")}
+            />
+          }
+        >
+          <Mail aria-hidden />
+          {tr("Join a Tree")}
+        </DialogTrigger>
+        <DialogContent className="max-h-[90dvh] gap-3 overflow-y-auto overscroll-contain rounded-3xl p-6 sm:p-8">
+          <Mail className="text-primary" aria-hidden />
+          <DialogTitle className="font-heading text-3xl">
+            {tr("Join a Tree")}
+          </DialogTitle>
+          <DialogDescription className="text-base leading-relaxed">
+            {tr(
+              "Use a friend’s invite code to visit their tree. Pick an ornament and tuck a greeting inside. Only the tree owner can open it from Christmas Day.",
+            )}
+          </DialogDescription>
+          <form
+            className="grid gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const input = event.currentTarget.querySelector("input")!;
+              const parsed = invite.safeParse(input.value);
+              if (parsed.success) router.push("/t/" + parsed.data);
+              else {
+                input.setCustomValidity(
+                  tr("Enter the 12 letters and numbers from your invite."),
+                );
+                input.reportValidity();
+              }
+            }}
           >
-            <Icon aria-hidden />
-            {tr(label)}
-          </DialogTrigger>
-          <DialogContent className="max-h-[90dvh] gap-3 overflow-y-auto rounded-3xl p-6 sm:p-8">
-            <Icon className="text-primary" aria-hidden />
-            <DialogTitle className="font-heading text-3xl">
-              {tr(label)}
-            </DialogTitle>
-            <DialogDescription className="text-base leading-relaxed">
-              {tr(description)}
-            </DialogDescription>
-            <form
-              className="grid gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const input = event.currentTarget.querySelector("input")!;
-                const parsed = invite.safeParse(input.value);
-                if (parsed.success) router.push("/t/" + parsed.data);
-                else {
-                  input.setCustomValidity(
-                    tr("Enter the 12 letters and numbers from your invite."),
-                  );
-                  input.reportValidity();
-                }
-              }}
-            >
-              <label>
-                {tr("Invite code")}
-                <input
-                  required
-                  maxLength={24}
-                  className={field}
-                  placeholder="ABCD-EFGH-2345"
-                  spellCheck={false}
-                  autoComplete="off"
-                  onChange={(event) => event.target.setCustomValidity("")}
-                />
-              </label>
-              <Button type="submit" size="hero">
-                {tr("Visit tree")}
-              </Button>
-            </form>
-          </DialogContent>
-        </Dialog>
-      ))}
+            <label>
+              {tr("Invite code")}
+              <input
+                required
+                name="invite"
+                maxLength={24}
+                className={field}
+                placeholder="ABCD-EFGH-2345"
+                spellCheck={false}
+                autoComplete="off"
+                onChange={(event) => event.target.setCustomValidity("")}
+              />
+            </label>
+            <Button type="submit" size="hero">
+              {tr("Visit tree")}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -118,7 +113,7 @@ export function Help() {
       >
         <CircleHelp className="size-5" aria-hidden />
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl p-6 sm:p-8">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto overscroll-contain rounded-3xl p-6 sm:p-8">
         <DialogTitle className="font-heading text-3xl">
           {tr("About Ornami")}
         </DialogTitle>

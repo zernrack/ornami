@@ -70,18 +70,23 @@ export const filipino: Readonly<Record<string, string>> = {
     "Isang parol ang tumatanglaw sa punong may mga liham at ginintuang ilaw.",
   "Pause tree animation": "Ihinto ang galaw ng puno",
   "Create your tree": "Gumawa ng puno",
-  "Name your tree, choose a glow and save your private recovery code.":
-    "Pangalanan ang puno, pumili ng liwanag at itago ang pribadong code.",
-  "Hang a greeting": "Magsabit ng pagbati",
-  "Friends can tuck a greeting into an ornament.":
-    "Puwedeng maglagay ng pagbati ang mga kaibigan sa loob ng palamuti.",
-  "Open on Christmas Day": "Buksan sa Pasko",
-  "At midnight in Manila, open each ornament and gift to read your greetings.":
-    "Pagsapit ng hatinggabi sa Maynila, buksan ang bawat palamuti at regalo para mabasa ang mga pagbati.",
+  "Skip to content": "Lumaktaw sa nilalaman",
   "How it works": "Paano ito?",
-  "A Christmas tree": "Isang puno",
-  "Make a little piece of Christmas your own. Name your tree and fill its branches with lights, parols and keepsakes.":
-    "Gawing iyo ang Pasko. Pangalanan ang puno at punuin ang mga sanga ng ilaw, parol at mga alaala.",
+  "A Christmas tree": "Punong Pamasko",
+  "Invite friends to hang ornaments with secret messages. Open each one on Christmas Day.":
+    "Anyayahan ang mga kaibigan na magsabit ng palamuting may lihim na mensahe. Buksan ang bawat isa sa Pasko.",
+  "An example from Maya’s Christmas": "Isang halimbawa mula sa Pasko ni Maya",
+  "You name your tree “Pasko at Home” and choose a warm golden glow.":
+    "Pinangalanan mong “Pasko sa Bahay” ang puno mo at pinili ang gintong liwanag.",
+  "Invite a friend": "Mag-imbita ng kaibigan",
+  "You send Maya your public invite link. Your recovery code stays private.":
+    "Ipinadala mo kay Maya ang pampublikong link ng imbitasyon. Ikaw lang ang may alam ng code sa pagbawi.",
+  "A keepsake arrives": "May bagong alaala",
+  "Maya hangs a little parol. Her greeting stays sealed until Christmas.":
+    "Nagsabit si Maya ng munting parol. Mananatiling selyado ang pagbati niya hanggang Pasko.",
+  "Open on Christmas Day": "Buksan sa araw ng Pasko",
+  "“Remember the parol we made with Lola? I still light it every December.” — Maya":
+    "“Naalala mo pa ba ang parol na ginawa natin kasama si Lola? Sinisindihan ko pa rin iyon tuwing Disyembre.” — Maya",
   "No account needed.": "Walang kailangang account.",
   "My trees": "Mga puno ko",
   "Preview in 3D": "Silipin sa 3D",
@@ -344,11 +349,11 @@ export const filipino: Readonly<Record<string, string>> = {
   "3D is unavailable. Showing the illustrated tree.":
     "Walang 3D. Ipinapakita ang guhit ng puno.",
   "your tree": "ang puno mo",
-  "full of love.": "ng pagmamahal.",
+  "full of love.": "na puno ng pag-ibig.",
   "(optional)": "(opsiyonal)",
   "private recovery code": "pribadong code sa pagbawi",
-  ". It’s shown once. Save it in a password manager. Never share it as an invite.":
-    ". Isang beses lang ito ipapakita. Itago ito sa password manager. Huwag itong ipamahagi bilang imbitasyon.",
+  ". It’s shown once. Save it in a password manager. Share only your public invite code with friends.":
+    ". Isang beses lang ito ipapakita. Itago ito sa password manager. Ang pampublikong code ng imbitasyon lang ang ibahagi sa mga kaibigan.",
   "/500 · The owner sees your name now and can read your greeting from Christmas Day.":
     "/500 · Makikita agad ng may-ari ang pangalan mo. Mababasa niya ang pagbati mula sa araw ng Pasko.",
   "A red and gold parol, warm lights and a woven planter.":

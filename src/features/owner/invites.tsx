@@ -40,10 +40,14 @@ export function Invites({
   return (
     <section
       id="invites"
+      tabIndex={-1}
+      aria-labelledby="invite-title"
       className="mx-auto grid w-full max-w-5xl min-w-0 gap-7 border-t px-5 py-8 lg:col-span-2 lg:grid-cols-2"
     >
       <div className="grid min-w-0 content-start gap-3">
-        <h2 className="font-heading text-3xl">{tr("Invite friends")}</h2>
+        <h2 id="invite-title" className="font-heading text-3xl">
+          {tr("Invite friends")}
+        </h2>
         <p className={small}>
           {tr(
             "Anyone with the link or code can see your tree and leave an ornament. Keep your recovery code private.",

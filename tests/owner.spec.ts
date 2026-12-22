@@ -34,7 +34,9 @@ test("phone creation, private handoff, settings and deliberate deletion", async 
             : {};
     return route.fulfill({ json: data });
   });
-  await page.goto("/trees?new");
+  await page.goto("/");
+  await page.getByRole("link", { name: "Create Your Tree" }).click();
+  await expect(page.getByLabel("Recovery email (optional)")).toBeEditable();
   await page.getByLabel("Tree name").fill("Pasko");
   await page.getByRole("button", { name: "Create my tree" }).click();
   await expect(page.getByText("synthetic-only")).toBeVisible();
@@ -44,6 +46,10 @@ test("phone creation, private handoff, settings and deliberate deletion", async 
   ).not.toContain("synthetic");
   await page.getByText("I’ve saved my code").click();
   await expect(page.getByText("synthetic-only")).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Invite friends" }),
+  ).toBeFocused();
+  expect(actions).not.toContain("invite");
   await expect(page.getByText("0 / 50 placed")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
