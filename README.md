@@ -2,7 +2,7 @@
 
 Ornami brings a Filipino Christmas tradition to friends and family across distances. The idea is simple. Create a 3D Christmas tree, share an invite code and let loved ones hang ornaments with personal greetings. On Christmas Day, open each message.
 
-**Today’s build** includes a responsive landing page, animated SVG tree, FAQ and a walkthrough. Create Your Tree and Join a Tree open informational previews. No data is collected or stored by these flows. Interactive 3D placement, persistence, owner access, email recovery and payments are outside this release.
+**Today’s build** includes a responsive landing page, animated SVG tree, FAQ and an interactive 3D tree preview at `/preview`. Create Your Tree and Join a Tree open informational previews. No data is collected or stored by these flows. Interactive 3D placement, persistence, owner access, email recovery and payments are outside this release.
 
 ## Stack
 
@@ -11,9 +11,10 @@ Ornami brings a Filipino Christmas tradition to friends and family across distan
 | Application | Next.js App Router, React, strict TypeScript and Bun |
 | Interface | Tailwind CSS, shadcn/ui with Base UI, Lucide and CSS animation |
 | Workers | vinext, Vite, Cloudflare Workers, Images, static assets and KV |
-| Future interactions | Motion, Three.js, React Three Fiber and Drei |
+| 3D preview | Three.js, React Three Fiber and Drei |
+| Future interactions | Motion |
 | Future services | Neon PostgreSQL with Drizzle, Resend for optional verified email recovery and Cloudflare R2 for objects |
-| Checks | ESLint, TypeScript, Playwright and Vitest for future unit tests |
+| Checks | ESLint, TypeScript, Playwright and Vitest for unit tests |
 
 The landing page needs no database, email provider or R2 bucket. R2 is not bound yet. The KV binding is for vinext caching.
 
@@ -30,6 +31,12 @@ Open [localhost:3000](http://localhost:3000). For local overrides, copy .env.exa
 
 To develop against Cloudflare locally, stop Next and run `bun run dev:vinext` at [localhost:3001](http://localhost:3001). Run the two toolchains sequentially because both generate types in .next.
 
+## Explore the tree
+
+Open [the local preview](http://localhost:3000/preview) or choose **Preview in 3D** below the landing illustration. Drag to rotate, pinch or scroll to zoom, or use the keyboard-accessible buttons. Spin is opt-in. Without WebGL 2, the illustration remains available. Nothing is saved or shared.
+
+During development, enable **Show attachment slots** to inspect the 42 magenta anchors. The slot IDs and local transforms in `src/features/tree/slots.ts` belong to the v1 tree profile. Preserve that mapping when adding new profiles.
+
 ## Verify a change
 
 ```sh
@@ -37,6 +44,7 @@ bun run lint
 bun run build
 bun run build:vinext
 bun run typecheck
+bunx vitest run
 bun run start
 ```
 
@@ -44,10 +52,10 @@ Typecheck runs Next type generation before TypeScript to restore route declarati
 
 ```sh
 bunx playwright install chromium
-bunx playwright test tests/landing.spec.ts
+bunx playwright test
 ```
 
-With Google Chrome already installed, skip the browser download and use `PLAYWRIGHT_CHANNEL=chrome bunx playwright test tests/landing.spec.ts`. Set PLAYWRIGHT_BASE_URL to test a different preview URL. The tests cover four viewport widths, navigation, dialogs, focus restoration and animation controls.
+With Google Chrome already installed, skip the browser download and use `PLAYWRIGHT_CHANNEL=chrome bunx playwright test`. Set PLAYWRIGHT_BASE_URL to test a different preview URL. The Chrome suite covers four viewport widths, navigation, focus, motion, mouse and touch gestures, WebGL fallback and context loss. The 3D tests allow software WebGL in headless Chrome.
 
 ## Cloudflare deployment
 
