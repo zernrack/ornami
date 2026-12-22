@@ -65,12 +65,13 @@ export function workerTarget(
   const url = URL.canParse(origin) ? new URL(origin) : null;
   if (
     !url ||
-    url.origin !== origin ||
+    // Preserve the exact binding text for Cloudflare drift comparison.
+    (url.origin !== origin && url.origin + "/" !== origin) ||
     url.protocol !== "https:" ||
     ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
   )
     throw Error(
-      "NEXT_PUBLIC_APP_URL must be a deployed HTTPS origin without a trailing slash",
+      "NEXT_PUBLIC_APP_URL must be a deployed HTTPS origin with no path, credentials, query or fragment",
     );
   const siteKey = required(env, "NEXT_PUBLIC_TURNSTILE_SITE_KEY");
   if (!/^[\w-]+$/.test(siteKey) || /^[123]x0+(AA|BB|FF)$/.test(siteKey))

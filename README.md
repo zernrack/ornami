@@ -132,7 +132,7 @@ In **Workers & Pages → ornami → Settings → Build**, review the repository,
 | `VINEXT_KV_PREVIEW_ID` | Omit | Distinct, existing nonproduction namespace ID |
 | `PREVIEW_NEON_BRANCH_ID` | Omit | Independently verified nonproduction Neon branch ID starting with `br-` |
 
-Use lowercase HTTPS origins without paths, credentials, query, fragment or trailing slash. Under **Turnstile → Widgets**, match the public site key and hostname allowlist to each target. Confirm exact equality with production **Settings → Variables and Secrets** for the origin and site key before uploading. These two public values are also emitted as Worker text bindings. Support email is build-only. Never enter private values in public fields.
+Use lowercase HTTPS origins without paths, credentials, query or fragment. A single trailing slash is accepted and preserved to match the runtime binding. Under **Turnstile → Widgets**, match the public site key and hostname allowlist to each target. Confirm exact equality with production **Settings → Variables and Secrets** for the origin and site key before uploading. These two public values are also emitted as Worker text bindings. Support email is build-only. Never enter private values in public fields.
 
 Under **Settings → Bindings → Production**, locate `VINEXT_KV_CACHE` and follow its namespace. In **Storage & databases → KV** copy the namespace ID corresponding to that exact name. Verify the account, namespace name and 32 hexadecimal characters. Repeat for the approved isolated preview namespace. A name, binding label or Worker ID cannot substitute for a namespace ID. Stop if either mapping is uncertain. Never create, replace, flush or remove production storage for reconciliation.
 

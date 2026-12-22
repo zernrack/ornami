@@ -239,3 +239,20 @@ it("keeps manual release explicit and rejects incomplete CI context and extra fl
       deploymentArgs(args, { ...production, WORKERS_CI: "1" }, "main"),
     ).toThrow();
 });
+
+it.each([production, preview])(
+  "accepts one root slash and preserves the exact binding on $WORKERS_CI_BRANCH",
+  (env) => {
+    const origin = env.NEXT_PUBLIC_APP_URL + "/";
+    const settings = { ...env, NEXT_PUBLIC_APP_URL: origin };
+    expect(generate(settings).env.NEXT_PUBLIC_APP_URL.value).toBe(origin);
+    for (const suffix of ["/", "?query=1", "#fragment", "path", "../"]) {
+      expect(() =>
+        workerTarget(
+          { ...settings, NEXT_PUBLIC_APP_URL: origin + suffix },
+          build,
+        ),
+      ).toThrow("NEXT_PUBLIC_APP_URL");
+    }
+  },
+);
