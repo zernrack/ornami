@@ -15,6 +15,17 @@ export default defineConfig({
       IMAGES: bindings.images(),
       VINEXT_KV_CACHE: bindings.kv(),
       DATABASE_URL_POOLED: bindings.secret(),
+      RESEND_API_KEY: bindings.secret(),
+      RESEND_FROM_EMAIL: bindings.secret(),
+      NEXT_PUBLIC_APP_URL: bindings.text(process.env.NEXT_PUBLIC_APP_URL ?? ""),
+      ...(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+        ? {
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY: bindings.text(
+              process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+            ),
+            TURNSTILE_SECRET_KEY: bindings.secret(),
+          }
+        : {}),
     },
   }),
 });

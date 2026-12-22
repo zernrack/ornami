@@ -6,6 +6,7 @@ export const profile = "pasko-v1";
 const slotId = z.string().refine((id) => slotMap.has(id));
 export const configuration = z.strictObject({
   profile: z.literal(profile),
+  glow: z.enum(["gold", "rose", "pine"]).optional(),
   slotIds: z
     .array(slotId)
     .min(1)

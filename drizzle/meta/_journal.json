@@ -8,6 +8,13 @@
       "when": 1797932893991,
       "tag": "0000_tree_persistence",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797935501226,
+      "tag": "0001_owner_access",
+      "breakpoints": true
     }
   ]
 }

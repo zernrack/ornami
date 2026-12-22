@@ -1,0 +1,84 @@
+import { z } from "zod";
+import { ornamentId } from "../tree/persistence/validation";
+import type { Placement } from "../tree/ornaments/editor";
+
+const email = z
+  .email()
+  .max(254)
+  .transform((s) => s.toLowerCase());
+const name = z
+  .string()
+  .trim()
+  .min(1)
+  .max(70)
+  .regex(/^[^\p{Cc}]+$/u);
+const treeId = z.uuid();
+const token = z.string().regex(/^[\w-]{43}$/);
+const slotId = z.string().max(64);
+const glow = z.enum(["gold", "rose", "pine"]);
+export const requests = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("home") }),
+  z.strictObject({
+    action: z.literal("create"),
+    name,
+    themeId: z.string().max(80),
+    glow,
+    email: email.optional(),
+  }),
+  z.strictObject({ action: z.literal("code"), token }),
+  z.strictObject({ action: z.literal("request"), email }),
+  z.strictObject({ action: z.literal("verify"), token }),
+  z.strictObject({ action: z.literal("recover"), token }),
+  z.strictObject({ action: z.literal("email"), treeId, email }),
+  z.strictObject({ action: z.literal("open"), treeId }),
+  z.strictObject({ action: z.literal("edit"), treeId, name, glow }),
+  z.strictObject({
+    action: z.literal("delete"),
+    treeId,
+    confirmation: z.literal("DELETE"),
+  }),
+  z.strictObject({ action: z.literal("logout"), treeId }),
+  z.strictObject({ action: z.literal("add"), treeId, ornamentId, slotId }),
+  z.strictObject({
+    action: z.literal("move"),
+    treeId,
+    placementId: z.uuid(),
+    slotId,
+  }),
+  z.strictObject({
+    action: z.literal("remove"),
+    treeId,
+    placementId: z.uuid(),
+  }),
+]);
+export type Command = z.input<typeof requests>;
+export type Glow = z.infer<typeof glow>;
+export interface Summary {
+  id: string;
+  name: string;
+}
+export interface ManagedTree extends Summary {
+  glow: Glow;
+  placements: Placement[];
+  verified: boolean;
+  pending: boolean;
+}
+export interface Reply {
+  themes?: Summary[];
+  trees?: Summary[];
+  tree?: ManagedTree;
+  treeId?: string;
+  code?: string;
+  sent?: boolean;
+  placement?: Placement;
+  siteKey?: string;
+  expired?: boolean;
+}
+export const challenged = [
+  "create",
+  "code",
+  "request",
+  "email",
+  "recover",
+  "verify",
+];

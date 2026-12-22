@@ -2,7 +2,7 @@
 
 Ornami brings a Filipino Christmas tradition to friends and family across distances. The idea is simple. Create a 3D Christmas tree, share an invite code and let loved ones hang ornaments with personal greetings. On Christmas Day, open each message.
 
-**Today’s build** includes a responsive landing page, animated SVG tree, FAQ and an interactive 3D tree preview at `/preview`. Create Your Tree and Join a Tree open informational previews. No data is collected or stored by these flows. Tree persistence is available to internal server code only. Owner access, email recovery and payments are outside this release.
+**Today’s build** includes accountless creation and persistent owner management at `/trees`. The public `/preview` stays local. Joining, guest ornaments, private greetings and Christmas Day opening are future features.
 
 ## Stack
 
@@ -14,7 +14,8 @@ Ornami brings a Filipino Christmas tradition to friends and family across distan
 | 3D preview | Three.js, React Three Fiber and Drei |
 | Future interactions | Motion |
 | Persistence | Neon PostgreSQL, Drizzle ORM and the Neon HTTP driver |
-| Future services | Resend for optional verified email recovery and Cloudflare R2 for objects |
+| Recovery | Resend for optional verified email recovery |
+| Future storage | Cloudflare R2 for objects |
 | Checks | ESLint, TypeScript, Playwright and Vitest for unit tests |
 
 The landing page needs no database, email provider or R2 bucket. R2 is not bound yet. The KV binding is for vinext caching.
@@ -40,13 +41,35 @@ Tap a bauble, bell, mini parol, aginaldo envelope or cookie to hang it automatic
 
 Select a placed decoration to **Move** or **Remove** it. Only **Move** shows available destinations. Gifts stay on the ground. **Undo** reverses the latest change, including a confirmed **Reset all**. Use Tab and Enter or Space to navigate, and Escape to cancel selection.
 
-Decorations exist only in local React state. Refreshing starts with an empty tree. Each placement has a local ID, catalog ID and slot ID. The catalog and placement rules live in `src/features/tree/ornaments`.
+In the public preview, decorations exist only in local React state. Refreshing starts with an empty tree. Each placement has a local ID, catalog ID and slot ID. The catalog and placement rules live in `src/features/tree/ornaments`.
 
 During development, enable **Show attachment slots** to inspect the 42 magenta branch anchors. The slot IDs and local transforms in `src/features/tree/slots.ts` belong to the v1 tree profile. Preserve that mapping when adding new profiles.
 
+## Create and manage a tree
+
+Choose **Create Your Tree** or visit [My trees](http://localhost:3000/trees). Choose an available theme and a glow, enter a name and optionally add a recovery email. Every new tree starts empty. Save the private code in a password manager immediately. It appears once and must never be shared. It is not an invite.
+
+**My trees** lists trees with active device sessions. Add, move and remove owner decorations directly. Each change waits for a server acknowledgement. Tree settings let you change the name and glow, verify a recovery email, sign out of one tree or permanently delete it. Undo and reset are local-preview controls.
+
+- One active session per tree lasts 30 days. A device can hold cookies for multiple trees. Signing out revokes only the selected session. A private code or confirmed email recovery replaces that tree’s previous session, code and pending links.
+- Verification and recovery links expire after 15 minutes. Opening a link does not consume it. Confirm explicitly in the browser. Recovery requests return a generic response and send a separate link for each matching verified tree.
+- Losing the code and device session without a verified recovery email permanently loses access. A tree ID alone never grants access.
+
+### Owner configuration
+
+Set `NEXT_PUBLIC_APP_URL` to the exact trusted origin, including the port on localhost. Use HTTPS outside localhost. Match the build and runtime origins. Do not force development `NODE_ENV` for production builds. Cookies use the host-only `__Host-` prefix, Secure, HttpOnly and SameSite=Lax. The shell contains no owner data. Only same-origin JSON POSTs with the application header can reach the private, no-store API. Never add request bodies, cookies, responses or email links to logs or analytics.
+
+| Setting | Configuration |
+| --- | --- |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Server-only Worker secrets. Use an authorized sender and disable email link tracking. Keep recovery optional. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Optional public build setting for the target hostname. |
+| `TURNSTILE_SECRET_KEY` | Server-only secret required when the site key is configured. |
+
+Set the public build settings per environment and configure the secret bindings independently before deploying. Local Next reads the server environment. The vinext server resolves the same settings from Worker bindings. The owner API uses PostgreSQL counters shared across instances, including five creations per source per 15 minutes and three recovery requests per destination per 15 minutes. Cloudflare supplies the source address. Without its trusted header, local requests share a fallback bucket. Never expose a standalone server that accepts spoofed Cloudflare headers.
+
 ## Database development
 
-Public pages and builds work without a database. The editor remains temporary. There are no persistence routes or server actions. A tree ID identifies a record and grants no permissions. Keep these services internal until owner authorization exists.
+Landing, local preview and builds work without database access. Persistent trees require a migrated and seeded Neon branch. If Neon exports `DATABASE_URL_UNPOOLED` and `DATABASE_URL`, map them to Ornami’s direct and pooled variables respectively before running commands.
 
 | Variable | Scope | Purpose |
 | --- | --- | --- |
@@ -58,7 +81,7 @@ Use separate Neon branches and roles for development, preview and production. Co
 ### Migrations and development seed
 
 1. After changing `src/db/schema`, run `bun run db:generate` offline. Review the SQL and commit it with its journal and snapshot in `drizzle/`. Never edit an applied migration.
-2. Verify the direct URL points to a disposable development branch. Review pending migrations for data loss before running `bun run db:migrate` on that branch. The initial migration creates four tables, constraints and indexes.
+2. Verify the direct URL points to a disposable development branch. Review pending migrations for data loss before running `bun run db:migrate` on that branch. The initial migration creates four tables, constraints and indexes. Migration `0001_owner_access` adds `tree_owners` and `owner_rate_limits`. Legacy trees have no owner grants. Never assign access by ID.
 3. Run `ORNAMI_DB_TARGET=development bun run db:seed` on that same development branch. Repeating it updates theme and ornament metadata from the existing catalog while preserving availability and placements. The flag acknowledges your target and cannot verify the remote branch for you.
 4. Optionally run `bun run db:studio` locally against that development database. Studio can modify records.
 
@@ -66,11 +89,13 @@ Startup, build and deployment never migrate or seed. Production schema changes r
 
 ### Runtime and tests
 
-In the Cloudflare dashboard, choose the intended Worker and environment, open Settings → Variables and Secrets, and add `DATABASE_URL_POOLED` as a **Secret** before an authorized deployment. Configure preview separately with a nonproduction pooled URL. The binding declaration contains no value. Only pass the pooled binding to `database(env)` from `src/db/client.ts` inside server work. For browser-only local Workers checks without a database, use `DATABASE_URL_POOLED=postgresql://test@preview-pooler.invalid/test bun run start:vinext` after building. Next.js can call `database()` using its server environment. Neither path initializes a connection at import.
+In the Cloudflare dashboard, choose the intended Worker and environment, open Settings → Variables and Secrets, and add `DATABASE_URL_POOLED` as a **Secret** before an authorized deployment. Configure preview separately with a nonproduction pooled URL. The binding declaration contains no value. Only pass the pooled binding to `database(env)` from `src/db/client.ts` inside server work. For browser-only local Workers checks without a database, use `RESEND_API_KEY=disabled RESEND_FROM_EMAIL=disabled DATABASE_URL_POOLED=postgresql://test@preview-pooler.invalid/test bun run start:vinext` after building. Next.js can call `database()` using its server environment. Neither path initializes a connection at import.
 
 `src/features/tree/persistence` contains selectors and commands. Trees store a season, theme and versioned list of enabled slot IDs. The default uses all 42 branches and eight floor positions. A subset can restrict a layout. Geometry stays in the existing renderer. Each placement stores its tree, catalog ID and deterministic slot. The unique tree/slot constraint resolves competing writes. Handle `slot_taken` by reloading the tree before retrying. Keep the last confirmed client state on failures and keep database errors private.
 
 Run `bunx vitest run` without credentials. The integration suite runs migrations and seeds against an isolated in-memory PGlite PostgreSQL instance, including overlapping service calls on its single connection. A separate mocked fetch checks the Neon HTTP request. Neither test uses a remote database.
+
+Owner integration tests apply the checked-in migrations to PGlite and mock delivery. The browser tests mock owner API responses so they do not create real trees. For a live development check use a confirmed non-production branch and authorized test mailbox. Create a temporary tree, verify its email, add a decoration, restore access from another browser and confirm the original session is denied. Delete only that temporary tree through settings. Avoid screenshots of codes or token links.
 
 ## Verify a change
 
@@ -101,6 +126,7 @@ With Google Chrome already installed, skip the browser download and use `PLAYWRI
 ## Project layout
 
 - `src/app` contains the root layout, routes and shared design tokens.
+- `src/features/owner` contains the request boundary, accountless credentials, recovery and management UI.
 - `src/features/landing` owns the landing experience, including the server-rendered SVG tree and client dialogs.
 - `src/components/ui` holds reusable shadcn primitives.
 - `tests` contains Playwright browser checks.

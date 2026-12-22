@@ -31,7 +31,8 @@ export function Picker({
   state,
   act,
   getAngle,
-}: Props & { getAngle: () => number }) {
+  managed,
+}: Props & { managed?: boolean; getAngle: () => number }) {
   const current = selectedPlacement(state)?.ornamentId ?? state.lastAdded;
   return (
     <section
@@ -59,7 +60,11 @@ export function Picker({
             >
               <Artwork item={item} />
               <span>{item.name}</span>
-              {full && <span aria-hidden className="text-xs">Full</span>}
+              {full && (
+                <span aria-hidden className="text-xs">
+                  Full
+                </span>
+              )}
               {active && (
                 <Check
                   aria-hidden
@@ -74,51 +79,57 @@ export function Picker({
         <span aria-live="polite" className="text-sm tabular-nums">
           {state.placements.length} / {slots.length} placed
         </span>
-        <Button
-          variant="ghost"
-          className="ml-auto min-h-11"
-          disabled={!state.previous}
-          onClick={() => act({ type: "undo" })}
-        >
-          <Undo2 aria-hidden />
-          Undo
-        </Button>
-        <Dialog>
-          <DialogTrigger
-            render={
-              <Button
-                variant="ghost"
-                className="min-h-11"
-                disabled={!state.placements.length}
-              />
-            }
-          >
-            Reset all
-          </DialogTrigger>
-          <DialogContent>
-            <DialogTitle>Remove all decorations?</DialogTitle>
-            <DialogDescription>
-              This clears every ornament on your preview tree. You can undo this
-              once.
-            </DialogDescription>
-            <DialogFooter>
-              <DialogClose
-                render={<Button variant="outline" className="min-h-11" />}
+        {!managed && (
+          <>
+            <Button
+              variant="ghost"
+              className="ml-auto min-h-11"
+              disabled={!state.previous}
+              onClick={() => act({ type: "undo" })}
+            >
+              <Undo2 aria-hidden />
+              Undo
+            </Button>
+            <Dialog>
+              <DialogTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    className="min-h-11"
+                    disabled={!state.placements.length}
+                  />
+                }
               >
-                Cancel
-              </DialogClose>
-              <DialogClose
-                render={<Button className="min-h-11" />}
-                onClick={() => act({ type: "reset" })}
-              >
-                Remove all
-              </DialogClose>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+                Reset all
+              </DialogTrigger>
+              <DialogContent>
+                <DialogTitle>Remove all decorations?</DialogTitle>
+                <DialogDescription>
+                  This clears every ornament on your preview tree. You can undo
+                  this once.
+                </DialogDescription>
+                <DialogFooter>
+                  <DialogClose
+                    render={<Button variant="outline" className="min-h-11" />}
+                  >
+                    Cancel
+                  </DialogClose>
+                  <DialogClose
+                    render={<Button className="min-h-11" />}
+                    onClick={() => act({ type: "reset" })}
+                  >
+                    Remove all
+                  </DialogClose>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </>
+        )}
       </div>
       <p className="text-center text-sm text-muted-foreground lg:mt-3 lg:text-left">
-        Refreshing clears your decorations.
+        {managed
+          ? "Owner decorations save automatically."
+          : "Refreshing clears your decorations."}
       </p>
     </section>
   );

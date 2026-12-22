@@ -1,18 +1,12 @@
 "use client";
 
 import { CircleHelp, Mail, TreePine } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button,buttonVariants } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 
 const actions = [
-  {
-    label: "Create Your Tree",
-    icon: TreePine,
-    description: "Give your tree a name, then share its invite code with friends and family. Keep your private owner link for Christmas Day, when you can open their greetings.",
-    variant: "default",
-  },
   {
     label: "Join a Tree",
     icon: Mail,
@@ -24,6 +18,7 @@ const actions = [
 export function TreeActions() {
   return (
     <div className="flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
+      <a href="/trees?new" className={buttonVariants({size:"hero",className:"shadow-md"})}><TreePine aria-hidden />Create Your Tree</a>
       {actions.map(({ label, icon: Icon, description, variant }) => (
         <Dialog key={label}>
           <DialogTrigger render={<Button size="hero" variant={variant}
@@ -50,12 +45,12 @@ export function Help() {
       </DialogTrigger>
       <DialogContent className="p-8">
         <DialogTitle className="font-heading text-3xl">About Ornami</DialogTitle>
-        <DialogDescription>Here’s how trees will work when Ornami launches.</DialogDescription>
+        <DialogDescription>Create a tree now. Invitations and greetings are coming later.</DialogDescription>
         <dl className="grid gap-2 leading-relaxed [&_dt]:font-bold">
           <dt>Do I need an account?</dt>
-          <dd>No. Creating a tree and leaving a greeting are both registration-free.</dd>
+          <dd>No. Save your private recovery code after creating your tree.</dd>
           <dt>What can I share?</dt>
-          <dd>Share your invite code. Keep your owner link private.</dd>
+          <dd>Keep your recovery code private. Sharing is not available yet.</dd>
           <dt>Can guests read other greetings?</dt>
           <dd>No. Guests see the ornaments. Only the owner can read the messages from December 25 onward.</dd>
         </dl>

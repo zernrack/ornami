@@ -84,3 +84,35 @@ export const placements = pgTable(
     index("placement_ornament_idx").on(t.ornamentId),
   ],
 );
+
+// One active session per tree. Recovery replaces both bearer credentials in one update.
+export const owners = pgTable(
+  "tree_owners",
+  {
+    treeId: uuid("tree_id")
+      .primaryKey()
+      .references(() => trees.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull().unique(),
+    sessionHash: text("session_hash").notNull().unique(),
+    expires: timestamp("expires", { withTimezone: true }).notNull(),
+    revoked: timestamp("revoked", { withTimezone: true }),
+    email: text("email"),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    pending: text("pending"),
+    verificationHash: text("verification_hash").unique(),
+    verifyUntil: timestamp("verify_until", { withTimezone: true }),
+    recoveryHash: text("recovery_hash").unique(),
+    recoverUntil: timestamp("recover_until", { withTimezone: true }),
+  },
+  (t) => [index("verified_email_idx").on(t.email)],
+);
+
+export const limits = pgTable(
+  "owner_rate_limits",
+  {
+    key: text("key").primaryKey(),
+    hits: integer("hits").notNull(),
+    until: timestamp("until", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("limit_expiry_idx").on(t.until)],
+);

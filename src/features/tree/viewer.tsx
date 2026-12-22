@@ -1,5 +1,6 @@
 "use client";
 
+import type { Placement } from "./ornaments/editor";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
 import { ChristmasTree } from "@/features/landing/christmas-tree";
@@ -41,10 +42,18 @@ class SceneBoundary extends Component<{ children: ReactNode }> {
   }
 }
 
-export function Viewer() {
+export interface ViewerProps {
+  previewOnly?: boolean;
+  saved?: readonly Placement[];
+  persist?: (
+    previous: readonly Placement[],
+    next: readonly Placement[],
+  ) => Promise<readonly Placement[]>;
+}
+export function Viewer(props: ViewerProps) {
   return (
     <SceneBoundary>
-      <Scene fallback={<StaticTree />} />
+      <Scene {...props} fallback={<StaticTree />} />
     </SceneBoundary>
   );
 }

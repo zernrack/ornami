@@ -1,0 +1,69 @@
+import type { Command, Reply } from "./contract";
+import type { Placement } from "../tree/ornaments/editor";
+
+export class RequestError extends Error {
+  constructor(public status: number) {
+    super(
+      status === 401
+        ? "This session, code or link is no longer valid. Restore access to continue."
+        : status === 409
+          ? "That spot changed. Reopen your tree to refresh."
+          : status === 429
+            ? "Too many attempts. Please try again in 15 minutes."
+            : status === 403
+              ? "Security check failed. Refresh and try again."
+              : status === 400
+                ? "Check your entries and try again."
+                : "We couldn’t reach your tree. Please try again.",
+    );
+  }
+}
+export async function call(
+  command: Command,
+  challenge?: string,
+): Promise<Reply> {
+  const response = await fetch("/api/owner", {
+    method: "POST",
+    cache: "no-store",
+    credentials: "same-origin",
+    redirect: "error",
+    headers: { "content-type": "application/json", "x-ornami": "1" },
+    body: JSON.stringify({ command, challenge }),
+  });
+  if (!response.ok) throw new RequestError(response.status);
+  return response.json();
+}
+
+export async function decorate(
+  treeId: string,
+  before: readonly Placement[],
+  next: readonly Placement[],
+) {
+  if (next.length > before.length) {
+    const { slotId, ornamentId } = next[next.length - 1];
+    const { placement } = await call({
+      action: "add",
+      treeId,
+      slotId,
+      ornamentId,
+    });
+    if (!placement) throw new RequestError(409);
+    return [...before, placement];
+  }
+  const removed = before.find((old) => !next.some((p) => p.id === old.id));
+  if (removed)
+    await call({ action: "remove", treeId, placementId: removed.id });
+  else {
+    const moved = next.find((p) =>
+      before.some((old) => old.id === p.id && old.slotId !== p.slotId),
+    );
+    if (!moved) throw new RequestError(400);
+    await call({
+      action: "move",
+      treeId,
+      placementId: moved.id,
+      slotId: moved.slotId,
+    });
+  }
+  return next;
+}
