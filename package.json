@@ -8,6 +8,7 @@
     "db:migrate:production": "drizzle-kit migrate --config=drizzle.production.config.ts",
     "db:studio": "drizzle-kit studio",
     "db:seed": "bun scripts/seed.ts",
+    "db:catalog:production": "bun scripts/production-catalog.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

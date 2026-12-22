@@ -53,7 +53,7 @@ export default function Privacy() {
       <p>
         <Notice name="usage" />
       </p>
-      <h2>
+      <h2 id="support">
         <Notice name="help" />
       </h2>
       <p>

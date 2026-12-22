@@ -74,6 +74,7 @@ export function OwnerPage() {
   const [revision, bump] = useState(0);
   const [mode, setMode] = useState<Mode>("list");
   const capture = useRef<(() => ImageData) | null>(null);
+  const [attempt, retry] = useState(0);
   const [home, setHome] = useState<Reply>();
   const [tree, setTree] = useState<ManagedTree>();
   const [themeId, setThemeId] = useState(pasko.id);
@@ -101,6 +102,12 @@ export function OwnerPage() {
     call({ action: "home" })
       .then((data) => {
         if (!active) return;
+        if (
+          location.search === "?new" &&
+          !incoming &&
+          !Array.isArray(data.themes)
+        )
+          throw new RequestError(503);
         setHome(data);
         setThemeId(data.themes?.[0]?.id ?? pasko.id);
         if (incoming) {
@@ -113,14 +120,16 @@ export function OwnerPage() {
       .catch(() => {
         if (active)
           setError(
-            "We couldn’t load your trees. Check your connection and try again.",
+            location.search === "?new"
+              ? "We couldn’t load the tree themes. Check your connection and try again."
+              : "We couldn’t load your trees. Check your connection and try again.",
           );
       });
     return () => {
       active = false;
       window.removeEventListener("pageshow", reset);
     };
-  }, []);
+  }, [attempt]);
 
   function go(next: Mode) {
     setMode(next);
@@ -153,7 +162,9 @@ export function OwnerPage() {
     setError("");
     try {
       const data = await call(command, proof || undefined);
-      if (data.code) {
+      if (command.action === "create" && (!data.treeId || !data.code))
+        throw new RequestError(503);
+      if (data.code && data.treeId) {
         setToken("");
         setHandoff(data);
         setExpired(false);
@@ -303,15 +314,33 @@ export function OwnerPage() {
           {mode === "list" ? tr("Back home") : tr("My trees")}
         </a>
       </header>
-      {!home ? (
+      {!home || (mode === "create" && !home.themes?.length) ? (
         <main className="mx-auto mt-20 max-w-sm px-5 text-center">
-          {error ? (
-            <>
-              {feedback}
-              <a href="/trees" className={link}>
+          {error || home ? (
+            <div className="grid gap-4">
+              {error ? (
+                feedback
+              ) : (
+                <p role="status">
+                  {tr(
+                    "No themes are available for new trees right now. Please check again later.",
+                  )}
+                </p>
+              )}
+              <Button
+                size="hero"
+                onClick={() => {
+                  setError("");
+                  setHome(undefined);
+                  retry((n) => n + 1);
+                }}
+              >
                 {tr("Try again")}
+              </Button>
+              <a href="/privacy#support" className={link}>
+                {tr("Contact support")}
               </a>
-            </>
+            </div>
           ) : (
             <p role="status">{tr("Lighting your tree…")}</p>
           )}

@@ -215,6 +215,24 @@ Release approval, production database changes and production secret changes are 
 
 Follow the [release assessment and runbook](docs/launch-readiness.md). Review migrations 0000–0005. Only after explicit production approval use the direct `DATABASE_URL_PRODUCTION` in a separate administrative shell and run `ORNAMI_DB_TARGET=production bun run db:migrate:production`. Production runtime uses only `DATABASE_URL_POOLED`. Provision both enabled themes and all nine matching ornaments separately. Never use development seed scripts on production.
 
+### Check and initialize the production catalog
+
+Migrations create the catalog tables. The separate initializer inserts missing definitions only. It never runs on startup, deployment or migration. Use the reviewed revision in an administrative terminal. Load the direct Neon URL as `DATABASE_URL_PRODUCTION` from secret storage. Confirm the production branch ID and database name independently in Neon and verify that the Worker's `DATABASE_URL_POOLED` targets the same pair. Do not derive the expected target from the connection you are checking.
+
+Replace the example arguments with those independently verified values. The first command only reads catalog and target status. If the direct URL is already in an ignored local file, replace `bun run` with `bun --env-file=.env.local run`.
+
+```sh
+ORNAMI_DB_TARGET=production bun run db:catalog:production check br-REPLACE-ME neondb
+```
+
+Review each reported ID. A successful check means the query ran, not that every item is usable. Stop on target mismatch, unexpected disabled entries, profile or model mismatches, or query failure. Investigate those separately. Confirm a restore point and obtain explicit owner approval for the inserts before running the following write.
+
+```sh
+ORNAMI_DB_TARGET=production bun run db:catalog:production apply br-REPLACE-ME neondb
+```
+
+Both target checks must match, including the check inside the atomic insert. An empty catalog gains two enabled themes (Paskong Pinoy and Capiz Christmas) and nine enabled ornament models. Existing IDs, metadata, disabled entries and placements are untouched. Repeating the operation on a complete catalog inserts zero rows. Run the read-only check again after any interruption. Verify the expected available IDs and confirm both options appear at `/trees?new`. If the UI still shows no themes, verify Worker binding selection and the owner home response before considering further changes. Do not delete catalog rows referenced by trees.
+
 Complete the [release verification checklist](docs/cloudflare-release.md) before enabling any deploy trigger. Use separate approval for migrations, configuration changes and deployment.
 
 ## Project layout
