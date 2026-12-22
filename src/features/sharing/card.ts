@@ -7,6 +7,7 @@ import {
   type Environment,
 } from "../tree/themes";
 import type { Glow } from "../owner/contract";
+import { inviteUrl } from "./public";
 import { displayCode } from "../guest/contract";
 
 export const formats = { Story: 1920, Square: 1080 };
@@ -19,7 +20,6 @@ interface Card {
   glow: Glow;
   appearance?: Appearance;
   themeId: string;
-  count: number;
   celebrating: boolean;
 }
 
@@ -67,7 +67,7 @@ export async function makeCard(
     await art.decode();
   }
   const frame = capture();
-  const { tr, count } = labels(data.locale ?? "en");
+  const { tr } = labels(data.locale ?? "en");
   const story = format === "Story";
   const h = formats[format];
   const ctx = canvas(1080, h);
@@ -183,29 +183,25 @@ export async function makeCard(
       height * scale,
     );
     label(
-      count(data.count, "greeting"),
-      story ? 1390 : 820,
-      "bold " + (story ? 38 : 31) + "px " + sans,
-    );
-    label(
       data.celebrating
         ? tr("Maligayang Pasko! Visit my tree")
         : tr("Leave a wish on my tree"),
-      story ? 1475 : 882,
+      story ? 1435 : 844,
       "italic " + (story ? 55 : 43) + "px " + heading,
       red,
     );
-    const codeY = story ? 1585 : 962;
+    const codeY = story ? 1555 : 948;
     ctx.fillStyle = pine;
     ctx.beginPath();
-    ctx.roundRect(200, codeY - 46, 680, 92, 46);
+    const address = inviteUrl(data.code)?.replace(/^https?:\/\//, "");
+    ctx.roundRect(80, codeY - 46, 920, 92, 46);
     ctx.fill();
     label(
-      tr("Join") + "  ·  " + displayCode(data.code),
+      tr("Join") + "  ·  " + (address ?? displayCode(data.code)),
       codeY + 2,
       "bold 39px " + sans,
       ivory,
-      610,
+      850,
     );
     const blob = await new Promise<Blob>((resolve, reject) =>
       ctx.canvas.toBlob((b) => (b ? resolve(b) : reject(Error())), "image/png"),

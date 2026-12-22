@@ -124,7 +124,6 @@ function Preview({ tree, capture, format }: Props & { format: Format }) {
             appearance: fresh.appearance,
             themeId: fresh.themeId,
             locale,
-            count: fresh.received.length,
             celebrating: fresh.serverNow >= Date.parse(fresh.revealAt),
           },
           () => {

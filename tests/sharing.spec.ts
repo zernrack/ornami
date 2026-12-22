@@ -171,8 +171,9 @@ async function checkCards(
     ]);
     expect(data.includes("PRIVATE")).toBe(false);
     const labels = await page.locator("body").getAttribute("data-labels");
-    expect(labels).toContain("24 greetings");
-    expect(labels).toContain("ABCD-EFGH-2345");
+    expect(labels).not.toContain("24 greetings");
+    const host = new URL(process.env.NEXT_PUBLIC_APP_URL || page.url()).host;
+    expect(labels).toContain(`Join  ·  ${host}/t/${code}`);
     expect(labels).toContain("Leave a wish");
     expect(labels).not.toContain("PRIVATE");
     await file.saveAs(info.outputPath(format + ".png"));
@@ -227,7 +228,7 @@ test("celebration, native sharing, cancellation and manual copy", async ({
   await d.getByText("Share link").tap();
   await expect(page.locator("body")).toHaveAttribute(
     "data-shared",
-    new URL("/t/" + code, page.url()).href,
+    new URL("/t/" + code, process.env.NEXT_PUBLIC_APP_URL || page.url()).href,
   );
   await expect(d.getByText(/Couldn’t share/)).toHaveCount(0);
   await d.getByText("Copy link").tap();
@@ -332,9 +333,10 @@ test("Filipino cards keep the original name and public code in both formats", as
       .toBe(height);
     const text = await page.locator("body").getAttribute("data-labels");
     expect(text).toContain("Pasko sa Bahay");
-    expect(text).toContain("24 pagbati");
+    expect(text).not.toContain("24 pagbati");
     expect(text).toContain("Dalawin ang puno ko");
-    expect(text).toContain("ABCD-EFGH-2345");
+    const host = new URL(process.env.NEXT_PUBLIC_APP_URL || page.url()).host;
+    expect(text).toContain(`Sumali  ·  ${host}/t/${code}`);
     expect(text).not.toContain("PRIVATE_");
     expect(await page.locator("body").getAttribute("data-overflow")).toBeNull();
     expect(
