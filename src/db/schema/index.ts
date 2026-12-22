@@ -46,6 +46,11 @@ export const ornaments = pgTable("ornament_catalog", {
   available: boolean().notNull().default(true),
 });
 
+// No tree, owner or sender association. Retain issued public codes after deletion.
+export const issuedInvites = pgTable("issued_invites", {
+  code: text().primaryKey(),
+});
+
 export const trees = pgTable(
   "trees",
   {
@@ -65,6 +70,7 @@ export const trees = pgTable(
     ...timestamps(),
   },
   (t) => [
+    check("invite_canonical", sql`${t.inviteCode} ~ '^[A-HJ-NP-Z2-9]{12}$'`),
     index("trees_theme_idx").on(t.themeId),
     check("season_year", sql`${t.season} between 1 and 9999`),
     check("tree_name", sql`length(btrim(${t.name})) between 1 and 100`),

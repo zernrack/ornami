@@ -9,17 +9,23 @@ const headers = {
 };
 export const reply = (body: object, status = 200) =>
   Response.json(body, { status, headers });
+const local = (origin: string) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+const dummyKey = /^[123]x0+(AA|BB|FF)$/;
 export async function challenge(
   env: Settings,
   token: string | undefined,
   origin: string,
 ) {
   if (!env.TURNSTILE_SECRET_KEY && !env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
-    return true;
+    return local(origin);
   if (
     !env.TURNSTILE_SECRET_KEY ||
     !env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
-    !token
+    !token ||
+    (!local(origin) &&
+      (dummyKey.test(env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) ||
+        dummyKey.test(env.TURNSTILE_SECRET_KEY)))
   )
     return false;
   const response = await fetch(
@@ -51,8 +57,8 @@ export async function readRequest(request: Request, env: Settings) {
     !URL.canParse(origin) ||
     new URL(origin).host !== request.headers.get("host") ||
     (env.NEXT_PUBLIC_APP_URL
-      ? new URL(env.NEXT_PUBLIC_APP_URL).origin !== origin
-      : origin !== url.origin) ||
+      ? env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "") !== origin
+      : !local(origin) || origin !== url.origin) ||
     (!origin.startsWith("https://") &&
       !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) ||
     (request.headers.get("sec-fetch-site") ?? "same-origin") !==

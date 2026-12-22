@@ -16,7 +16,7 @@ vi.mock("server-only", () => ({}));
 const client = new PGlite("memory://");
 const db = drizzle(client);
 const send = async () => false;
-const origin = "https://app.example";
+const origin = "https://localhost";
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "./drizzle" });
   await seedCatalog(db);
@@ -34,7 +34,7 @@ async function request(
       method: "POST",
       headers: {
         "cf-connecting-ip": crypto.randomUUID(),
-        host: "app.example",
+        host: "localhost",
         origin,
         cookie,
         "content-type": "application/json",
@@ -43,7 +43,12 @@ async function request(
       },
       body: JSON.stringify({ command }),
     }),
-    { env: {}, connect: () => db, send, later: () => {} },
+    {
+      env: { NEXT_PUBLIC_APP_URL: origin },
+      connect: () => db,
+      send,
+      later: () => {},
+    },
   );
   expect(response.headers.get("cache-control")).toContain("private, no-store");
   expect(response.headers.get("cdn-cache-control")).toBe("no-store");

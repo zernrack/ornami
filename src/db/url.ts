@@ -1,5 +1,5 @@
 export function postgresUrl(
-  key: "DATABASE_URL" | "DATABASE_URL_POOLED",
+  key: "DATABASE_URL_PRODUCTION" | "DATABASE_URL" | "DATABASE_URL_POOLED",
   value?: string,
 ) {
   if (!value?.trim()) throw new Error(`Missing ${key}`);

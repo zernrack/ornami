@@ -1,9 +1,10 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
 const branch = process.env.WORKERS_CI_BRANCH;
-const preview = Boolean(
-  (branch && branch !== "main") || process.env.ORNAMI_PREVIEW === "1",
-);
+// Unknown build contexts default to preview. A branch can never opt itself into main.
+const preview =
+  process.env.ORNAMI_PREVIEW === "1" ||
+  (branch ? branch !== "main" : process.env.ORNAMI_RELEASE !== "production");
 
 export default defineConfig({
   worker: defineWorker({
@@ -16,6 +17,7 @@ export default defineConfig({
       runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
     },
     env: {
+      ORNAMI_DATABASE_MODE: bindings.text(preview ? "preview" : "production"),
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
       VINEXT_KV_CACHE: bindings.kv(),

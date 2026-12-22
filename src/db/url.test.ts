@@ -41,3 +41,36 @@ it("initializes Neon lazily and routes runtime SQL over HTTP through the pooled 
     vi.unstubAllGlobals();
   }
 });
+
+it("requires the dedicated direct production URL and rejects mixed preview bindings", async () => {
+  const { productionUrl } = await import("../../scripts/admin");
+  const { runtimeDatabase } = await import("./runtime");
+  const direct = "postgresql://test@ep-sample.example.neon.tech/test";
+  const pooled = direct.replace("ep-sample", "ep-sample-pooler");
+  try {
+    vi.stubEnv("ORNAMI_DB_TARGET", "production");
+    vi.stubEnv("DATABASE_URL", direct);
+    vi.stubEnv("DATABASE_URL_PRODUCTION", undefined);
+    expect(() => productionUrl()).toThrow("Missing DATABASE_URL_PRODUCTION");
+    vi.stubEnv("DATABASE_URL_PRODUCTION", pooled);
+    expect(() => productionUrl()).toThrow("Wrong Neon endpoint");
+    vi.stubEnv("DATABASE_URL_PRODUCTION", direct);
+    expect(productionUrl()).toBe(direct);
+    await expect(
+      runtimeDatabase({
+        ORNAMI_DATABASE_MODE: "preview",
+        DATABASE_URL_POOLED: pooled,
+      }),
+    ).rejects.toThrow("Database mode mismatch");
+    for (const PREVIEW_NEON_BRANCH_ID of ["", "br-demo", undefined])
+      await expect(
+        runtimeDatabase({
+          DATABASE_URL_POOLED: pooled,
+          PREVIEW_DATABASE_URL_POOLED: pooled,
+          PREVIEW_NEON_BRANCH_ID,
+        }),
+      ).rejects.toThrow("Preview database unavailable");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

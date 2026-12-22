@@ -74,7 +74,7 @@ async function post(
       },
       body: JSON.stringify(body),
     }),
-    env,
+    { ...env, NEXT_PUBLIC_APP_URL: origin },
     () => db,
   );
   expect(res.headers.get("cache-control")).toContain("private, no-store");
@@ -262,7 +262,12 @@ it("fills every slot, then stores independent sealed gifts and enforces the fina
         s.surface === "ground" ? ("gift" as const) : ("bell" as const),
     })),
   );
-  expect(await contribute(db, input, secret())).toBe(201);
+  const contenders = await Promise.all(
+    [input, { ...input, submissionId: crypto.randomUUID() }].map((entry) =>
+      contribute(db, entry, secret()),
+    ),
+  );
+  expect(contenders.sort()).toEqual([201, 409]);
   const read = { action: "visit", code };
   const { cookie } = await post(read);
   vi.stubGlobal("fetch", async () =>
@@ -409,4 +414,65 @@ it("protects received Christmas gift decorations while owner-added presents rema
     (await manage(db, { action: "open", treeId }, auth, send)).body.tree
       ?.placements,
   ).toMatchObject([{ id: guest.id }]);
+});
+
+it("retries active and retired collisions, including after deletion, and stops after three attempts", async () => {
+  const a = await setup(),
+    b = await setup();
+  const codes = await import("./service");
+  const fresh = codes.newCode();
+  const generate = vi.spyOn(codes, "newCode");
+  try {
+    generate.mockReturnValueOnce(a.code).mockReturnValueOnce(fresh);
+    expect(await b.rotate()).toBe(fresh);
+    expect(generate).toHaveBeenCalledTimes(2);
+    await a.rotate(false);
+    generate.mockClear().mockReturnValue(a.code);
+    await expect(b.rotate()).rejects.toMatchObject({ status: 409 });
+    expect(generate).toHaveBeenCalledTimes(3);
+    expect(await visit(db, a.code, secret())).toBeNull();
+    expect(await visit(db, fresh, secret())).toBeTruthy();
+    await manage(
+      db,
+      { action: "delete", treeId: a.treeId, confirmation: "DELETE" },
+      a.auth,
+      send,
+    );
+    await expect(b.rotate()).rejects.toMatchObject({ status: 409 });
+    await expect(
+      db
+        .update(trees)
+        .set({ inviteCode: a.code.toLowerCase() + "-" })
+        .where(eq(trees.id, b.treeId)),
+    ).rejects.toThrow();
+    expect(await visit(db, a.code, secret())).toBeNull();
+  } finally {
+    generate.mockRestore();
+  }
+});
+
+it("backfills active codes during the upgrade and permanently reserves them", async () => {
+  const legacy = new PGlite("memory://");
+  try {
+    const migrations = readMigrationFiles({ migrationsFolder: "./drizzle" });
+    for (const migration of migrations.slice(0, 5))
+      await legacy.exec(migration.sql.join(";"));
+    await seedCatalog(drizzle(legacy));
+    await legacy.exec(
+      "insert into trees(name,theme_id,config,season,invite_code) values ('Sample','pasko-v1','{}',2030,'ABCDEFGH2345')",
+    );
+    await legacy.exec(migrations[5].sql.join(";"));
+    expect((await legacy.query("select invite_code from trees")).rows).toEqual([
+      { invite_code: "ABCDEFGH2345" },
+    ]);
+    await legacy.exec("update trees set invite_code=null");
+    await expect(
+      legacy.exec("update trees set invite_code='ABCDEFGH2345'"),
+    ).rejects.toMatchObject({ code: "23505" });
+    await expect(
+      legacy.exec("update trees set invite_code='abcdefgh2345'"),
+    ).rejects.toMatchObject({ code: "23514" });
+  } finally {
+    await legacy.close();
+  }
 });

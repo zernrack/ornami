@@ -5,9 +5,16 @@ import { database } from "./client";
 
 // Preview builds must never fall back to the production Worker connection.
 export async function runtimeDatabase(env: Settings) {
-  if (env.PREVIEW_NEON_BRANCH_ID === undefined) return database(env);
+  const mode = env.ORNAMI_DATABASE_MODE;
+  const preview =
+    env.PREVIEW_NEON_BRANCH_ID !== undefined ||
+    env.PREVIEW_DATABASE_URL_POOLED !== undefined;
+  if (mode !== undefined && mode !== (preview ? "preview" : "production"))
+    throw Error("Database mode mismatch");
+  if (!preview) return database(env);
   if (
-    !env.PREVIEW_NEON_BRANCH_ID.startsWith("br-") ||
+    env.DATABASE_URL_POOLED !== undefined ||
+    !env.PREVIEW_NEON_BRANCH_ID?.startsWith("br-") ||
     !env.PREVIEW_DATABASE_URL_POOLED
   )
     throw new Error("Preview database unavailable");
