@@ -63,6 +63,7 @@ export default function Scene({
   guestSlots,
   reveal,
   giftCount = 0,
+  giftFinishes,
   receivedGiftIds,
 }: ViewerProps & { fallback: ReactNode }) {
   const { tr } = useLanguage();
@@ -240,6 +241,7 @@ export default function Scene({
             <Decorations
               wraps={theme.wraps}
               giftCount={giftCount}
+              giftFinishes={giftFinishes}
               placements={previewOnly && saved ? saved : state.placements}
             />
             {capture && !inspect && <CaptureFrame capture={capture} />}

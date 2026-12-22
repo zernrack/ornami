@@ -17,6 +17,7 @@ import type { GreetingCardData } from "../owner/contract";
 import type { Received } from "./status";
 
 interface Props {
+  design: ReturnType<typeof ornament>;
   themeId: string;
   treeId: string;
   row: Received;
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export function GreetingCard({
+  design,
   themeId,
   treeId,
   row,
@@ -102,7 +104,9 @@ export function GreetingCard({
           className="flex items-center justify-center gap-4 text-gold motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:duration-500 [&>svg]:size-14"
         >
           ✦
-          {themeId === capiz.id ? (
+          {row.finish ? (
+            <Artwork item={design} finish={row.finish} />
+          ) : themeId === capiz.id ? (
             <Artwork item={ornament("capiz-star")} />
           ) : (
             <Image src="/parol.svg" width={50} height={60} alt="" />

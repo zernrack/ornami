@@ -269,6 +269,15 @@ test("a mobile guest keeps their selected keepsake, name and greeting when the l
   await page.getByRole("button", { name: "Mini parol" }).tap();
   await page.getByLabel("Your name").fill("Lola");
   await page.getByLabel("Christmas greeting").fill("Pasko fixture");
+  await page
+    .locator("summary")
+    .filter({ hasText: "Personalize ornament" })
+    .tap();
+  await page.getByRole("button", { name: "ube", exact: true }).tap();
+  await page.getByRole("button", { name: "mint", exact: true }).tap();
+  await expect(page.locator('summary svg [fill="#9951ba"]')).toBeVisible();
+  await page.locator("#card").evaluate((e) => e.scrollIntoView());
+  await page.screenshot({ path: test.info().outputPath("ornament.png") });
   await page.getByRole("button", { name: "Choose a spot" }).tap();
   await page.getByLabel("Available spot").selectOption(slotIds[0]);
   await page.getByText("Confirm and seal").tap();
@@ -280,6 +289,17 @@ test("a mobile guest keeps their selected keepsake, name and greeting when the l
   await expect(
     page.getByRole("button", { name: "Mini parol" }),
   ).toHaveAttribute("aria-pressed", "true");
+  expect(submitted[0].finish).toEqual({ color: "ube", trim: "mint" });
+  await page.getByText("Personalize wrapping").tap();
+  await expect(
+    page.getByRole("button", { name: "ube", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /^diamonds$/i }).tap();
+  await expect(page.getByLabel("Christmas greeting")).toHaveValue(
+    "Pasko fixture",
+  );
+  await page.locator("details[open]").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: test.info().outputPath("wrapping.png") });
   await page.getByText("Review gift").tap();
   await expect(page.getByLabel("Available spot")).toHaveCount(0);
   await page.getByText("Confirm and seal gift").tap();
@@ -287,6 +307,7 @@ test("a mobile guest keeps their selected keepsake, name and greeting when the l
   expect(submitted).toHaveLength(2);
   expect(submitted[1]).toMatchObject({
     kind: "gift",
+    finish: { color: "ube", trim: "mint", pattern: "diamonds" },
     sender: "Lola",
     message: "Pasko fixture",
     ornamentId: "parol",

@@ -1,3 +1,4 @@
+import { palette, type Finish } from "./finish";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -16,9 +17,10 @@ import type { Ornament } from "./catalog";
 export function buildModel(
   item: Ornament,
   wrapping?: { color: string; trim: string },
+  finish?: Finish,
 ) {
   const { id } = item;
-  const { color, trim } = wrapping ?? item;
+  const { color, trim } = palette(finish ? item : (wrapping ?? item), finish);
   const positions: number[] = [];
   const colors: number[] = [];
   function part(shape: BufferGeometry, tint?: string, x = 0, y = 0, z = 0) {
@@ -87,6 +89,28 @@ export function buildModel(
         );
       break;
     case "gift":
+      // Two-sided woven accents, baked into the same triangle buffer.
+      if (finish?.pattern)
+        for (const side of [-1, 1]) {
+          if (finish.pattern === "stripes") {
+            for (const y of [-0.31, -0.19])
+              part(
+                new BoxGeometry(0.766, 0.042, 0.018),
+                trim,
+                0,
+                y,
+                side * 0.33,
+              );
+          } else
+            for (const x of [-0.22, 0.22])
+              part(
+                new BoxGeometry(0.129, 0.129, 0.018).rotateZ(Math.PI / 4),
+                trim,
+                x,
+                -0.235,
+                side * 0.33,
+              );
+        }
       if (wrapping) {
         // A crossed satin sash, knot and tilted capiz-colored gift tag.
         part(new BoxGeometry(0.88, 0.74, 0.115), trim, 0, -0.06);
@@ -167,7 +191,11 @@ export function buildModel(
       break;
     case "capiz-star":
     case "parol": {
-      const star = parolGeometry(id === "capiz-star");
+      const star = parolGeometry(
+        id === "capiz-star",
+        false,
+        finish ? { color, trim } : undefined,
+      );
       const shape = new BufferGeometry();
       shape.setAttribute("position", star.position);
       shape.setAttribute("color", star.color);

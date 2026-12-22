@@ -213,7 +213,7 @@ With Google Chrome already installed, skip the browser download and use `PLAYWRI
 
 Release approval, production database changes and production secret changes are separate steps. No build, startup or deployment command applies migrations.
 
-Follow the [release assessment and runbook](docs/launch-readiness.md). Review migrations 0000–0005. Only after explicit production approval use the direct `DATABASE_URL_PRODUCTION` in a separate administrative shell and run `ORNAMI_DB_TARGET=production bun run db:migrate:production`. Production runtime uses only `DATABASE_URL_POOLED`. Provision both enabled themes and all nine matching ornaments separately. Never use development seed scripts on production.
+Follow the [release assessment and runbook](docs/launch-readiness.md). Review migrations 0000–0006. Apply the additive `0006_guest_finishes` migration before deploying the personalized guest editor. It adds nullable `tree_ornaments.finish` JSONB. Existing rows need no backfill and keep their catalog colors or theme wrapping. Only after explicit production approval use the direct `DATABASE_URL_PRODUCTION` in a separate administrative shell and run `ORNAMI_DB_TARGET=production bun run db:migrate:production`. Production runtime uses only `DATABASE_URL_POOLED`. Provision both enabled themes and all nine matching ornaments separately. Never use development seed scripts on production.
 
 ### Check and initialize the production catalog
 

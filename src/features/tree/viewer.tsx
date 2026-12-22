@@ -59,6 +59,7 @@ export interface ViewerProps {
   reveal?: { targets: RevealTarget[]; select: (id: string) => void };
   previewOnly?: boolean;
   giftCount?: number;
+  giftFinishes?: readonly (Placement["finish"] | null)[];
   receivedGiftIds?: readonly string[];
   guestSlots?: {
     available: readonly string[];

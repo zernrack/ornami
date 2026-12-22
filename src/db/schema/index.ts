@@ -1,3 +1,4 @@
+import type { Finish } from "@/features/tree/ornaments/finish";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -92,6 +93,7 @@ export const placements = pgTable(
       .notNull()
       .default("hanging"),
     slotId: text("slot_id"),
+    finish: jsonb().$type<Finish>(),
     // These digests are scoped to the tree. Owner decorations leave both null.
     guestKey: text("guest_key").unique(),
     submissionKey: text("submission_key").unique(),

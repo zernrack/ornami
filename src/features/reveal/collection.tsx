@@ -65,6 +65,10 @@ export function Collection({ capture, tree, opened, expired }: Props) {
         previewOnly
         saved={tree.placements}
         giftCount={gifts.length}
+        giftFinishes={gifts
+          .slice()
+          .reverse()
+          .map((r) => r.finish)}
         reveal={{ targets, select }}
       />
       <section
@@ -118,7 +122,7 @@ export function Collection({ capture, tree, opened, expired }: Props) {
                   data-state={state}
                   className="flex min-h-16 w-full items-center gap-2 rounded-2xl border bg-background/90 px-3 py-2 text-left shadow-sm enabled:hover:border-gold focus-visible:outline-primary disabled:shadow-none data-[state=Available]:border-gold/60 data-[state=Opened]:bg-background/50 data-[state=Opened]:shadow-none [&>svg]:size-10"
                 >
-                  <Artwork item={design} />
+                  <Artwork item={design} finish={r.finish} />
                   <span className="min-w-0 flex-1 text-sm">
                     <strong className="block [overflow-wrap:anywhere]">
                       {r.sender || tr("Anonymous")}
@@ -151,6 +155,7 @@ export function Collection({ capture, tree, opened, expired }: Props) {
       </section>
       {current && (
         <GreetingCard
+          design={ornament(placements.get(current.id)?.ornamentId ?? "gift")}
           key={current.id}
           themeId={tree.themeId}
           treeId={tree.id}

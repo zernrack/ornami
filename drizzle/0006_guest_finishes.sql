@@ -1,0 +1,1 @@
+ALTER TABLE "tree_ornaments" ADD COLUMN "finish" jsonb;

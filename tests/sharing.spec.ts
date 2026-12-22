@@ -46,10 +46,19 @@ async function setup(
         "3-4",
         "4-2",
       ].map((slot) => "pasko-v1-" + slot)[i],
+      finish: custom ? { color: "ube", trim: "mint" } : undefined,
       ornamentId: ["bauble", "parol", "bell"][i % 3],
     })),
     received: Array.from({ length: 24 }, (_, i) => ({
       id: String(i),
+      finish:
+        custom && i >= 12
+          ? {
+              color: i % 2 ? "ube" : "lagoon",
+              trim: "pearl",
+              pattern: i % 2 ? "diamonds" : "stripes",
+            }
+          : undefined,
       kind: i < 12 ? "hanging" : "gift",
       sender: "PRIVATE_SENDER",
       at: "2032-01-01",

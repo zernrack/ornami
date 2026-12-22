@@ -129,6 +129,13 @@ it("isolates sealed text, permits owner-only moderation and cascades deletion", 
     Response.json({ success: true, hostname: "app.example" }),
   );
   for (const patch of [
+    { finish: {} },
+    { finish: { color: "url(unsafe)" } },
+    { finish: { trim: "<svg>" } },
+    { finish: { pattern: "diamonds" } },
+    { finish: { pattern: "script" } },
+    { finish: { message: "private" } },
+    { finish: { placementId: crypto.randomUUID() } },
     { message: " " },
     { message: "x".repeat(501) },
     { sender: "a".repeat(61) },
@@ -252,7 +259,10 @@ it("fills every slot, then stores independent sealed gifts and enforces the fina
       challenge: "mock",
     }) as const;
   const browser = secret();
-  const first = gift();
+  const first = {
+    ...gift(),
+    finish: { color: "ube", trim: "mint", pattern: "diamonds" } as const,
+  };
   expect(await contribute(db, first, browser)).toBe(409);
   // These existing owner decorations use visual capacity only.
   await db.insert(placements).values(
@@ -263,10 +273,12 @@ it("fills every slot, then stores independent sealed gifts and enforces the fina
         s.surface === "ground" ? ("gift" as const) : ("bell" as const),
     })),
   );
+  const finish = { color: "lagoon", trim: "gold" } as const;
   const contenders = await Promise.all(
-    [input, { ...input, submissionId: crypto.randomUUID() }].map((entry) =>
-      contribute(db, entry, secret()),
-    ),
+    [
+      { ...input, finish },
+      { ...input, finish, submissionId: crypto.randomUUID() },
+    ].map((entry) => contribute(db, entry, secret())),
   );
   expect(contenders.sort()).toEqual([201, 409]);
   const read = { action: "visit", code };
@@ -281,7 +293,26 @@ it("fills every slot, then stores independent sealed gifts and enforces the fina
   expect((await post(first, cookie)).status).toBe(201);
   expect((await post(gift(), cookie)).status).toBe(409);
   expect(await contribute(db, first, browser)).toBe(409);
-  expect((await post(read, cookie)).body.ownGift).toBe(true);
+  expect(
+    (await post({ ...first, finish: { color: "ruby" } }, cookie)).status,
+  ).toBe(409);
+  const view = (await post(read, cookie)).body;
+  expect(view.ownGift).toBe(true);
+  expect(view.giftFinishes).toEqual([first.finish]);
+  expect(view.placements).toContainEqual({
+    slotId,
+    ornamentId: "parol",
+    finish,
+  });
+  const saved = (await manage(db, { action: "open", treeId }, auth, send)).body
+    .tree!;
+  expect(saved.received.find((r) => r.kind === "gift")?.finish).toEqual(
+    first.finish,
+  );
+  expect(saved.placements.find((p) => p.slotId === slotId)?.finish).toEqual(
+    finish,
+  );
+  expect(JSON.stringify([view, saved])).not.toContain(input.message);
   // Exercise the actual write path up to the configured ceiling.
   for (let n = 2; n < limits.greetings - 1; n++)
     expect(await contribute(db, gift(), secret())).toBe(201);
@@ -356,9 +387,17 @@ it("upgrades an existing task 6 ornament in place and rejects mismatched placeme
       "insert into sealed_greetings(placement_id,message,reveal_at) values ($1,'fixture',now())",
       [id],
     );
-    await legacy.exec(migrations[3].sql.join(";"));
+    for (const migration of migrations.slice(3))
+      await legacy.exec(migration.sql.join(";"));
     expect(await store.select().from(placements)).toMatchObject([
-      { id, treeId, kind: "hanging", slotId, ornamentId: "parol" },
+      {
+        id,
+        treeId,
+        kind: "hanging",
+        slotId,
+        ornamentId: "parol",
+        finish: null,
+      },
     ]);
     expect(
       await store.select({ id: greetings.placementId }).from(greetings),
