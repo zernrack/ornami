@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { ChristmasTree } from "./christmas-tree";
 import Image from "next/image";
-import { Gift, LockKeyhole, Mail, TreePine } from "lucide-react";
+import { Box, Gift, LockKeyhole, Mail, TreePine } from "lucide-react";
 import { Help, TreeActions } from "./previews";
 
 const steps = [
@@ -42,7 +43,12 @@ export function LandingPage() {
               <LockKeyhole size={15} aria-hidden /> Sealed until December 25.
             </p>
           </div>
-          <ChristmasTree />
+          <div>
+            <ChristmasTree />
+            <Link href="/preview" prefetch={false} className="mx-auto flex min-h-11 w-fit items-center gap-2 rounded-full border border-foreground/40 bg-background px-5 text-sm font-semibold hover:bg-muted">
+              <Box size={18} aria-hidden /> Preview in 3D
+            </Link>
+          </div>
         </section>
         <section id="how-it-works" className="border-t bg-background px-6 py-14 text-center sm:py-20">
           <h2 className="font-heading text-3xl tracking-tight min-[370px]:text-4xl sm:text-5xl">
