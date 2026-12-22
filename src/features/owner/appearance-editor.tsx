@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  PawPrint,
   LampCeiling,
   Mountain,
   RotateCcw,
@@ -10,6 +11,7 @@ import {
 import { useLanguage } from "../i18n/language";
 import {
   appearanceFor,
+  companions,
   bases,
   environments,
   type Environment,
@@ -35,6 +37,7 @@ const categories = [
   ["Lights", Sparkles],
   ["Backdrop", Mountain],
   ["Base", Cylinder],
+  ["Pet", PawPrint],
 ] as const;
 const settings: Record<keyof typeof environments, Environment> = environments;
 const environmentLabels = Object.fromEntries(
@@ -60,7 +63,7 @@ function Options<T extends string>({
     <div
       role="group"
       aria-label={tr(label)}
-      className="grid grid-flow-col auto-cols-fr gap-2 max-[365px]:grid-flow-row max-[365px]:grid-cols-2"
+      className={`grid grid-flow-col auto-cols-fr gap-2 ${label === "Pet" ? "" : "max-[365px]:grid-flow-row max-[365px]:grid-cols-2"}`}
     >
       {(Object.keys(choices) as T[]).map((key) => (
         <button
@@ -143,7 +146,7 @@ export function AppearanceEditor({
       <div
         role="group"
         aria-label={tr("Appearance")}
-        className="grid grid-cols-4 rounded-2xl border border-foreground/15 bg-background p-1"
+        className="grid grid-cols-5 rounded-2xl border border-foreground/15 bg-background p-1"
       >
         {categories.map(([key, Icon]) => (
           <button
@@ -203,6 +206,21 @@ export function AppearanceEditor({
               {tr(setting.description)}
             </p>
           )}
+        </>
+      )}
+      {section === "Pet" && (
+        <>
+          <Options
+            choices={companions}
+            selected={appearance.companion ?? "none"}
+            choose={(companion) => setAppearance({ ...appearance, companion })}
+            label={section}
+          />
+          <p className="text-sm leading-tight text-muted-foreground">
+            {tr(
+              "Aspin and Puspin are affectionate names for local Filipino dogs and cats.",
+            )}
+          </p>
         </>
       )}
       {section === "Base" && (

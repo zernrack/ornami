@@ -543,6 +543,7 @@ it("restyles a legacy tree without changing sealed gifts, hanging contributions 
   const original = await open();
   expect(original.received).toHaveLength(2);
   const appearance = {
+    companion: "puspin",
     environment: "simbang-gabi",
     topper: "parol",
     base: "lagoon",

@@ -26,7 +26,12 @@ async function setup(
     themeId: celebrate ? "capiz-v1" : "pasko-v1",
     glow: custom ? "multicolor" : "gold",
     appearance: custom
-      ? { topper: "classic", base: "brass", environment }
+      ? {
+          topper: "classic",
+          base: "brass",
+          companion: environment === "lanterns" ? "aspin" : "puspin",
+          environment,
+        }
       : undefined,
     capacity: 50,
     serverNow: Date.UTC(celebrate ? 2035 : 2033, 0),

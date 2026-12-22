@@ -94,8 +94,15 @@ export const environments = {
   },
 } as const satisfies Record<string, Environment>;
 
+export const companions = {
+  none: "No pet",
+  aspin: "Aspin",
+  puspin: "Puspin",
+} as const;
+export type Companion = keyof typeof companions;
 export type Glow = keyof typeof lightStyles;
 export type Appearance = {
+  companion?: Companion;
   topper?: keyof typeof toppers;
   base?: keyof typeof bases;
   environment?: keyof typeof environments;

@@ -243,6 +243,14 @@ test("compact style preview, reset, translated details and draft survive navigat
     "aria-pressed",
     "true",
   );
+  await button("Pet").press("Enter");
+  await expect(button("No pet")).toHaveAttribute("aria-pressed", "true");
+  await button("Aspin").click();
+  await expect(page.getByRole("img", { name: /Aspin/ })).toBeVisible();
+  await button("Reset style").click();
+  await expect(button("No pet")).toHaveAttribute("aria-pressed", "true");
+  await button("Puspin").click();
+  await button("Topper").click();
   await button("Classic star").click();
   await button("Lights").click();
   await button("Multicolor").click();
@@ -268,6 +276,9 @@ test("compact style preview, reset, translated details and draft survive navigat
   await button("Edit appearance").click();
   await page.getByRole("combobox", { name: /Wika/ }).selectOption("fil");
   await page.setViewportSize({ width: 320, height: 640 });
+  await button("Alaga").click();
+  await expect(button("Puspin")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("Wala")).toBeVisible();
   await button("Tanawin").click();
   await expect(button("Simbang Gabi")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText(/Sa liwanag ng mga parol/)).toBeVisible();
@@ -289,8 +300,62 @@ test("compact style preview, reset, translated details and draft survive navigat
     glow: "multicolor",
     appearance: {
       topper: "classic",
+      companion: "puspin",
       environment: "simbang-gabi",
       base: "brass",
     },
   });
+});
+
+test("pets release their buffers and settle without a background render loop", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/owner", (route) =>
+    route.fulfill({ json: { themes } }),
+  );
+  await page.addInitScript(() => {
+    const proto = WebGL2RenderingContext.prototype;
+    const create = proto.createBuffer,
+      remove = proto.deleteBuffer,
+      clear = proto.clear;
+    let buffers = 0,
+      frames = 0;
+    proto.createBuffer = function () {
+      const result = create.call(this);
+      if (result) document.documentElement.dataset.buffers = String(++buffers);
+      return result;
+    };
+    proto.deleteBuffer = function (buffer) {
+      if (buffer) document.documentElement.dataset.buffers = String(--buffers);
+      remove.call(this, buffer);
+    };
+    proto.clear = function (mask) {
+      document.documentElement.dataset.frames = String(++frames);
+      clear.call(this, mask);
+    };
+  });
+  await page.goto("/trees?new");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const count = (key: string) =>
+    page.evaluate((k) => Number(document.documentElement.dataset[k]), key);
+  await click("Pet");
+  await expect.poll(() => count("frames")).toBeGreaterThan(0);
+  const baseline = await count("buffers");
+  for (const pet of ["Aspin", "Puspin"]) {
+    await click(pet);
+    await expect.poll(() => count("buffers")).toBeGreaterThan(baseline);
+    await click("No pet");
+    await expect.poll(() => count("buffers")).toBe(baseline);
+  }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const start = await count("frames");
+  await click("Puspin");
+  await expect.poll(() => count("frames")).toBeGreaterThan(start + 4);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForTimeout(250);
+  const settled = await count("frames");
+  await page.waitForTimeout(300);
+  expect(await count("frames")).toBe(settled);
 });
