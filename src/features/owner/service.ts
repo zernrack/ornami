@@ -1,0 +1,264 @@
+import "server-only";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { owners, trees, placements, ornaments } from "@/db/schema";
+import type { Database } from "@/db/types";
+import { availableThemes, restoreTree } from "../tree/persistence/queries";
+import { treeInput, fits } from "../tree/persistence/validation";
+import { allow, cookie, digest, secret, lifetime } from "./security";
+import { clearLinks, enroll, verify, type Deliver } from "./mail";
+import type { Command, Reply } from "./contract";
+
+async function returning(db: Database, query: SQL) {
+  return (await db.execute(query)) as { rows: Record<string, string>[] };
+}
+export class Denied extends Error {
+  constructor(public status = 401) {
+    super("Owner request declined");
+  }
+}
+type Outcome = { body: Reply; cookie?: string };
+const active = and(isNull(owners.revoked), sql`${owners.expires}>now()`);
+function access(treeId: string, hash: string) {
+  return and(eq(owners.treeId, treeId), eq(owners.sessionHash, hash), active)!;
+}
+async function establish(
+  db: Database,
+  input: Extract<Command, { action: "create" | "code" | "recover" }>,
+  send: Deliver,
+): Promise<Outcome> {
+  const code = secret(),
+    session = secret();
+  const codeHash = await digest("code", code),
+    sessionHash = await digest("session", session);
+  const expires = sql`now()+${lifetime} * interval '1 second'`;
+  let treeId: string;
+  let sent: boolean | undefined;
+  if (input.action === "create") {
+    const season = Number(
+      new Intl.DateTimeFormat("en", {
+        year: "numeric",
+        timeZone: "Asia/Manila",
+      }).format(new Date()),
+    );
+    const { config } = treeInput.parse({
+      name: input.name,
+      themeId: input.themeId,
+      season,
+    });
+    config.glow = input.glow;
+    // Both records are created by a single PostgreSQL statement.
+    const result = await returning(
+      db,
+      sql`
+ with created as (
+ insert into trees (name,theme_id,season,config)
+ select ${input.name},id,${season},${JSON.stringify(config)}::jsonb from tree_themes
+ where id=${input.themeId} and available and visual->>'profile'=${config.profile}
+ returning id)
+ insert into tree_owners(tree_id,code_hash,session_hash,expires)
+ select id,${codeHash},${sessionHash},${expires} from created returning tree_id`,
+    );
+    if (!result.rows.length) throw new Denied(400);
+    treeId = String(result.rows[0].tree_id);
+    if (input.email)
+      sent =
+        (await enroll(db, access(treeId, sessionHash), input.email, send).catch(
+          () => false,
+        )) ?? false;
+  } else {
+    const hash = await digest(input.action, input.token);
+    const condition =
+      input.action === "code"
+        ? eq(owners.codeHash, hash)
+        : and(
+            eq(owners.recoveryHash, hash),
+            sql`${owners.recoverUntil}>now() and ${owners.verifiedAt} is not null`,
+          );
+    const [row] = await db
+      .update(owners)
+      .set({ ...clearLinks, codeHash, sessionHash, expires, revoked: null })
+      .where(condition)
+      .returning({ id: owners.treeId });
+    if (!row) throw new Denied();
+    treeId = row.id;
+  }
+  return { body: { treeId, code, sent }, cookie: cookie(treeId, session) };
+}
+
+export async function manage(
+  db: Database,
+  input: Exclude<Command, { action: "request" }>,
+  sessions: Map<string, string>,
+  send: Deliver,
+): Promise<Outcome> {
+  switch (input.action) {
+    case "create":
+    case "code":
+    case "recover":
+      return establish(db, input, send);
+    case "verify":
+      if (!(await verify(db, input.token))) throw new Denied();
+      return { body: {} };
+    case "home": {
+      const themes = (await availableThemes(db)).map(({ id, name }) => ({
+        id,
+        name,
+      }));
+      const list = sessions.size
+        ? await db
+            .select({
+              id: trees.id,
+              name: trees.name,
+              hash: owners.sessionHash,
+            })
+            .from(trees)
+            .innerJoin(owners, eq(owners.treeId, trees.id))
+            .where(
+              and(active, inArray(owners.sessionHash, [...sessions.values()])),
+            )
+        : [];
+      const records = list
+        .filter((r) => sessions.get(r.id) === r.hash)
+        .map(({ id, name }) => ({ id, name }));
+      return {
+        body: {
+          themes,
+          trees: records,
+          expired: sessions.size > records.length,
+        },
+      };
+    }
+  }
+  const { treeId } = input;
+  const hash = sessions.get(treeId);
+  if (!hash) throw new Denied();
+  const guard = access(treeId, hash);
+  const [owner] = await db
+    .select({ verified: owners.verifiedAt, pending: owners.verifyUntil })
+    .from(owners)
+    .where(guard);
+  if (!owner) throw new Denied();
+  // Recheck and lock the authorization row inside each mutation.
+  const authorized = sql`exists(select 1 from tree_owners where ${guard} for update)`;
+  const ownTree = and(eq(trees.id, treeId), authorized);
+  switch (input.action) {
+    case "logout": {
+      const rows = await db
+        .update(owners)
+        .set({ revoked: sql`now()` })
+        .where(guard)
+        .returning({ id: owners.treeId });
+      if (!rows.length) throw new Denied();
+      return { body: {}, cookie: cookie(treeId, "") };
+    }
+    case "email": {
+      if (
+        !(await allow(db, "email:" + treeId, 5)) ||
+        !(await allow(db, "verify:" + input.email, 5))
+      )
+        throw new Denied(429);
+      const sent = await enroll(db, guard, input.email, send);
+      if (sent === null) throw new Denied();
+      return { body: { sent } };
+    }
+    case "edit": {
+      const rows = await db
+        .update(trees)
+        .set({
+          name: input.name,
+          config: sql`jsonb_set(config,'{glow}',to_jsonb(${input.glow}::text))`,
+        })
+        .where(ownTree)
+        .returning({ id: trees.id });
+      if (!rows.length) throw new Denied();
+      return { body: {} };
+    }
+    case "delete": {
+      const result = await returning(
+        db,
+        sql`with permitted as (select tree_id from tree_owners where ${guard} for update),
+ cleared as (delete from tree_ornaments where tree_id in (select tree_id from permitted))
+ delete from trees where id in (select tree_id from permitted) returning id`,
+      );
+      if (!result.rows.length) throw new Denied();
+      return { body: {}, cookie: cookie(treeId, "") };
+    }
+  }
+  const result = await restoreTree(db, treeId);
+  if (!result.ok) throw new Denied(409);
+  const tree = result.value;
+  if (input.action === "open")
+    return {
+      body: {
+        tree: {
+          id: tree.id,
+          name: tree.name,
+          glow: tree.config.glow ?? "gold",
+          verified: !!owner.verified,
+          pending: !!owner.pending && owner.pending > new Date(),
+          placements: tree.placements.map(({ id, slotId, ornamentId }) => ({
+            id,
+            slotId,
+            ornamentId,
+          })),
+        },
+      },
+    };
+  const scope = (id: string) =>
+    and(eq(placements.treeId, treeId), eq(placements.id, id), authorized);
+  if (input.action === "remove") {
+    const rows = await db
+      .delete(placements)
+      .where(scope(input.placementId))
+      .returning({ id: placements.id });
+    if (!rows.length) throw new Denied(409);
+    return { body: {} };
+  }
+  const model =
+    input.action === "add"
+      ? input.ornamentId
+      : tree.placements.find((p) => p.id === input.placementId)?.ornamentId;
+  if (!model || !fits(tree.config, model, input.slotId)) throw new Denied(400);
+  const fields = {
+    id: placements.id,
+    slotId: placements.slotId,
+    ornamentId: placements.ornamentId,
+  };
+  try {
+    if (input.action === "add") {
+      const rows = await returning(
+        db,
+        sql`insert into tree_ornaments(tree_id,ornament_id,slot_id)
+ select ${treeId}::uuid,id,${input.slotId} from ${ornaments} where id=${model} and available and model=id and ${authorized}
+ on conflict(tree_id,slot_id) do nothing returning id`,
+      );
+      if (!rows.rows.length) throw new Denied(409);
+      return {
+        body: {
+          placement: {
+            id: String(rows.rows[0].id),
+            ornamentId: model,
+            slotId: input.slotId,
+          },
+        },
+      };
+    }
+    const [placement] = await db
+      .update(placements)
+      .set({ slotId: input.slotId })
+      .where(scope(input.placementId))
+      .returning(fields);
+    if (!placement) throw new Denied(409);
+    return { body: { placement } };
+  } catch (error) {
+    const cause = error instanceof Error ? (error.cause ?? error) : error;
+    if (
+      cause &&
+      typeof cause === "object" &&
+      "code" in cause &&
+      cause.code === "23505"
+    )
+      throw new Denied(409);
+    throw error;
+  }
+}

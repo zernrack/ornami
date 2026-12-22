@@ -12,7 +12,8 @@ for (const width of [320, 390, 1024, 1440]) {
     const nav = await page.getByRole("navigation").boundingBox();
     expect(logo!.x + logo!.width).toBeLessThan(nav!.x);
 
-    for (const name of ["Create Your Tree", "Join a Tree", "Frequently asked questions"]) {
+    await expect(page.getByRole("link",{name:"Create Your Tree"})).toHaveAttribute("href","/trees?new");
+    for (const name of ["Join a Tree", "Frequently asked questions"]) {
       const button = page.getByRole("button", { name });
       await button.click();
       await expect(page.getByRole("dialog")).toBeVisible();

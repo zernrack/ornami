@@ -1,0 +1,356 @@
+"use client";
+import Link from "next/link";
+import Image from "next/image";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Settings2, TreePine } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AccessPanel } from "./access-panel";
+import { TreeForm } from "./tree-form";
+import { backgrounds, link } from "./forms";
+import { Viewer } from "../tree/viewer";
+import { ChristmasTree } from "../landing/christmas-tree";
+import { call, decorate, RequestError } from "./client";
+import { Challenge } from "./challenge";
+import {
+  challenged,
+  type Command,
+  type Glow,
+  type ManagedTree,
+  type Reply,
+} from "./contract";
+
+const titles = {
+  create: "Make it",
+  list: "My",
+  code: "Welcome",
+  request: "Email",
+  verify: "Verify",
+  recover: "Restore",
+  handoff: "Keep it",
+  manage: "",
+  settings: "Tree",
+  deleted: "Tree",
+  verified: "Email",
+};
+const emphasis = {
+  create: "yours.",
+  list: "trees",
+  code: "back.",
+  request: "recovery",
+  verify: "email",
+  recover: "access",
+  handoff: "safe.",
+  manage: "",
+  settings: "settings",
+  deleted: "deleted",
+  verified: "verified",
+};
+export type Mode = keyof typeof titles;
+
+export function OwnerPage() {
+  const fragment = useRef<string | null>(null);
+  const [mode, setMode] = useState<Mode>("list");
+  const [home, setHome] = useState<Reply>();
+  const [tree, setTree] = useState<ManagedTree>();
+  const [glow, setGlow] = useState<Glow>("gold");
+  const [handoff, setHandoff] = useState<Reply>();
+  const [token, setToken] = useState("");
+  const [proof, setProof] = useState("");
+  const [round, setRound] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fragment.current ??= location.hash.slice(1);
+    const params = new URLSearchParams(fragment.current);
+    if (location.hash) history.replaceState(null, "", location.pathname);
+    const incoming = params.get("verify") || params.get("recover");
+    const reset = (e: PageTransitionEvent) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener("pageshow", reset);
+    call({ action: "home" })
+      .then((data) => {
+        if (!active) return;
+        setHome(data);
+        if (incoming) {
+          fragment.current = null;
+          setToken(incoming);
+          setMode(params.has("verify") ? "verify" : "recover");
+        } else if (location.search === "?new") setMode("create");
+        else if (location.search === "?restore") setMode("code");
+      })
+      .catch(() => {
+        if (active)
+          setError(
+            "We couldn’t load your trees. Check your connection and try again.",
+          );
+      });
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", reset);
+    };
+  }, []);
+
+  function go(next: Mode) {
+    setMode(next);
+    setProof("");
+    setError("");
+    setMessage("");
+
+    window.scrollTo(0, 0);
+  }
+  function report(e: unknown) {
+    if (
+      e instanceof RequestError &&
+      e.status === 401 &&
+      (tree || mode === "list")
+    ) {
+      setExpired(true);
+      setTree(undefined);
+      go("code");
+    }
+    setError(
+      e instanceof RequestError
+        ? e.message
+        : "Connection lost. Check My trees before trying again.",
+    );
+  }
+  async function run(command: Command) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    setError("");
+    try {
+      const data = await call(command, proof || undefined);
+      if (data.code) {
+        setToken("");
+        setHandoff(data);
+        setExpired(false);
+        go("handoff");
+        return;
+      }
+      switch (command.action) {
+        case "open":
+          if (data.tree) {
+            setTree(data.tree);
+            setGlow(data.tree.glow);
+            setHandoff(undefined);
+            go("manage");
+          }
+          break;
+        case "request":
+          setMessage(
+            "If that email is verified, a private link will arrive shortly. Check your inbox and spam folder.",
+          );
+          break;
+        case "verify":
+          setToken("");
+          go("verified");
+          break;
+        case "delete":
+          setTree(undefined);
+          go("deleted");
+          break;
+        case "logout":
+          location.replace("/trees");
+          break;
+        case "email":
+          if (tree && data.sent) setTree({ ...tree, pending: true });
+          setMessage(
+            data.sent
+              ? "Check your inbox to confirm the address within 15 minutes."
+              : "Email could not be sent. Your current recovery options are unchanged.",
+          );
+          break;
+        case "edit":
+          if (tree) {
+            setTree({ ...tree, name: command.name.trim(), glow });
+            setMessage("Tree settings saved.");
+          }
+          break;
+      }
+    } catch (e) {
+      report(e);
+    } finally {
+      setBusy(false);
+      if (challenged.includes(command.action)) {
+        setRound((n) => n + 1);
+        setProof("");
+      }
+    }
+  }
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    const name = String(values.get("name") ?? "").trim(),
+      email = String(values.get("email") ?? "").trim();
+    if ((mode === "create" || mode === "settings") && !name) {
+      setError("Please enter a tree name.");
+      return;
+    }
+    if (mode === "create")
+      void run({
+        action: "create",
+        name,
+        themeId: String(values.get("themeId")),
+        glow,
+        email: email || undefined,
+      });
+    if (mode === "settings" && tree)
+      void run({ action: "edit", treeId: tree.id, name, glow });
+    if (mode === "code")
+      void run({ action: "code", token: String(values.get("code")).trim() });
+    if (mode === "request") void run({ action: "request", email });
+  }
+  const check = (
+    <Challenge key={mode + round} siteKey={home?.siteKey} onToken={setProof} />
+  );
+  const blocked = busy || !!(home?.siteKey && !proof);
+  const form = { busy, blocked, check, run, submit };
+  const display = mode === "create" || mode === "manage" || mode === "settings";
+  const feedback = (
+    <>
+      {busy && <p role="status">One moment…</p>}
+      {error && (
+        <p role="alert" className="font-semibold text-primary">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p className="font-semibold" role="status">
+          {message}
+        </p>
+      )}
+    </>
+  );
+  return (
+    <div className={`min-h-svh ${backgrounds[glow]}`}>
+      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 sm:px-10 sm:py-5">
+        <Link
+          href="/"
+          className="flex items-center gap-2 font-heading text-3xl font-bold tracking-tight"
+        >
+          <Image src="/parol.svg" width={32} height={38} alt="" />
+          Ornami
+        </Link>
+        <a
+          href={mode === "list" ? "/" : "/trees"}
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline"
+        >
+          <TreePine size={18} aria-hidden />
+          {mode === "list" ? "Back home" : "My trees"}
+        </a>
+      </header>
+      {!home ? (
+        <main className="mx-auto mt-20 max-w-sm px-5 text-center">
+          {error ? (
+            <>
+              {feedback}
+              <a href="/trees" className={link}>
+                Try again
+              </a>
+            </>
+          ) : (
+            <p role="status">Lighting your tree…</p>
+          )}
+        </main>
+      ) : (
+        <main
+          className={`mx-auto grid max-w-7xl grid-cols-1 items-center gap-y-4 pb-8 lg:min-h-[calc(100svh-8rem)] lg:grid-cols-[44%_56%] lg:px-10 ${mode === "manage" ? "lg:grid-rows-[1fr_2fr]" : ""}`}
+        >
+          <div
+            className={`mx-auto w-full max-w-md px-5 text-center lg:text-left ${display ? "lg:self-end" : ""}`}
+          >
+            <p className="text-xs font-bold tracking-[.2em] text-primary uppercase">
+              <span className="text-gold" aria-hidden>
+                ✦　
+              </span>
+              {mode === "create"
+                ? "A tree of your own"
+                : mode === "manage"
+                  ? "Your Christmas tree"
+                  : "Private owner access"}
+            </p>
+            <h1
+              className={`mt-2 font-heading leading-[1.04] tracking-[-.05em] [overflow-wrap:anywhere] ${mode === "manage" ? "text-3xl lg:text-5xl" : "text-4xl lg:text-6xl"}`}
+            >
+              {mode === "manage" ? (
+                tree?.name
+              ) : (
+                <>
+                  {titles[mode]}{" "}
+                  <em className="text-primary">{emphasis[mode]}</em>
+                </>
+              )}
+            </h1>
+            {mode === "manage" && tree && (
+              <Button
+                className="mt-2 min-h-11 rounded-full"
+                variant="outline"
+                onClick={() => go("settings")}
+              >
+                <Settings2 aria-hidden />
+                Tree settings
+              </Button>
+            )}
+            {!display && (
+              <div className="mt-6 grid gap-4 text-left">
+                <AccessPanel
+                  mode={mode}
+                  home={home}
+                  handoff={handoff}
+                  expired={expired}
+                  token={token}
+                  go={go}
+                  setMessage={setMessage}
+                  {...form}
+                />
+                {feedback}
+              </div>
+            )}
+            {mode === "manage" && feedback}
+          </div>
+          {display ? (
+            <Viewer
+              key={mode + tree?.id}
+              previewOnly={mode !== "manage"}
+              saved={mode === "manage" ? tree?.placements : undefined}
+              persist={
+                mode === "manage" && tree
+                  ? async (before, next) => {
+                      try {
+                        return await decorate(tree.id, before, next);
+                      } catch (e) {
+                        report(e);
+                        throw e;
+                      }
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <div className="hidden lg:block">
+              <ChristmasTree />
+            </div>
+          )}
+          {(mode === "create" || mode === "settings") && (
+            <TreeForm
+              mode={mode}
+              tree={tree}
+              home={home}
+              glow={glow}
+              setGlow={setGlow}
+              feedback={feedback}
+              {...form}
+            />
+          )}
+        </main>
+      )}
+    </div>
+  );
+}

@@ -5,8 +5,8 @@ import { Box, Gift, LockKeyhole, Mail, TreePine } from "lucide-react";
 import { Help, TreeActions } from "./previews";
 
 const steps = [
-  [TreePine, "Create your tree", "Give your tree a name and send an invite code to the people you love."],
-  [Mail, "Hang a greeting", "Friends choose an ornament and seal a personal message inside. No sign-up needed."],
+  [TreePine, "Create your tree", "Name your tree, choose a glow and save your private recovery code."],
+  [Mail, "Hang a greeting", "Coming soon, friends can tuck a greeting into an ornament."],
   [Gift, "Open on Christmas Day", "On December 25, unwrap each greeting on your tree, one ornament at a time."],
 ] as const;
 
@@ -36,11 +36,11 @@ export function LandingPage() {
               <em className="text-primary">full of love.</em>
             </h1>
             <p className="mx-auto mb-8 max-w-md text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg lg:mx-0">
-              Invite friends and family to hang ornaments on your tree, each with a secret message for you to open on Christmas Day.
+              Make a little piece of Christmas your own. Name your tree and fill its branches with lights, parols and keepsakes.
             </p>
             <TreeActions />
             <p className="mt-5 flex items-center justify-center gap-2 text-sm text-muted-foreground lg:justify-start">
-              <LockKeyhole size={15} aria-hidden /> Sealed until December 25.
+              <LockKeyhole size={15} aria-hidden /> No account needed. <a href="/trees" className="font-semibold underline underline-offset-4">My trees</a>
             </p>
           </div>
           <div>

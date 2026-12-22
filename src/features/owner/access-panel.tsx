@@ -1,0 +1,199 @@
+import Image from "next/image";
+import { ArrowRight, ChevronRight, Copy, KeyRound, Mail } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Address,
+  field,
+  primary,
+  small,
+  link,
+  warning,
+  type FormProps,
+} from "./forms";
+import type { Reply } from "./contract";
+import type { Mode } from "./owner-page";
+
+export function AccessPanel({
+  mode,
+  home,
+  handoff,
+  expired,
+  token,
+  go,
+  setMessage,
+  run,
+  busy,
+  blocked,
+  submit,
+  check,
+}: FormProps & {
+  mode: Mode;
+  home: Reply;
+  handoff?: Reply;
+  expired: boolean;
+  token: string;
+  go: (next: Mode) => void;
+  setMessage: (value: string) => void;
+}) {
+  return (
+    <>
+      {" "}
+      {mode === "list" && (
+        <>
+          {home.expired && (
+            <p>
+              One or more sessions expired. Use a private code or a verified
+              email to return.
+            </p>
+          )}
+          {!home.trees?.length && (
+            <p>
+              No trees are open on this device. Create one or restore a tree you
+              already own.
+            </p>
+          )}
+          {home.trees?.map((item) => (
+            <button
+              disabled={busy}
+              className="flex min-h-16 items-center gap-3 rounded-2xl border bg-background p-4 text-left font-semibold shadow-sm hover:border-gold"
+              key={item.id}
+              onClick={() => run({ action: "open", treeId: item.id })}
+            >
+              <Image src="/parol.svg" alt="" width={25} height={30} />
+              <span className="min-w-0 flex-1 break-words">{item.name}</span>
+              <ChevronRight aria-hidden />
+            </button>
+          ))}
+          <a className={primary} href="/trees?new">
+            Create a tree <ArrowRight aria-hidden />
+          </a>
+          <button className={link} onClick={() => go("code")}>
+            Restore access
+          </button>
+        </>
+      )}
+      {mode === "handoff" && handoff && (
+        <>
+          <p>
+            This is your <strong>private recovery code</strong>. It’s shown
+            once. Save it in a password manager. Never share it as an invite.
+          </p>
+          <div className="grid gap-2 rounded-2xl border bg-background p-4 shadow-sm">
+            <code className="break-all text-lg select-all">{handoff.code}</code>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(handoff.code!);
+                  setMessage("Code copied.");
+                } catch {
+                  setMessage("Select and copy the code above.");
+                }
+              }}
+            >
+              <Copy aria-hidden />
+              Copy private code
+            </Button>
+          </div>
+          {handoff.sent !== undefined && (
+            <p>
+              {handoff.sent
+                ? "Check your email to verify it within 15 minutes."
+                : "Email wasn’t sent. Try again in tree settings."}
+            </p>
+          )}
+          <p className={small}>{warning}</p>
+          <Button
+            size="hero"
+            disabled={busy}
+            onClick={() => run({ action: "open", treeId: handoff.treeId! })}
+          >
+            I’ve saved my code <ArrowRight aria-hidden />
+          </Button>
+        </>
+      )}
+      {(mode === "code" || mode === "request") && (
+        <>
+          {expired && <p>Your session has ended.</p>}
+          <form method="post" className="grid gap-4" onSubmit={submit}>
+            {mode === "request" ? (
+              <Address />
+            ) : (
+              <label className="font-semibold">
+                Private recovery code
+                <input
+                  required
+                  type="password"
+                  name="code"
+                  maxLength={60}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={field}
+                />
+              </label>
+            )}
+            <p className={small}>
+              {mode === "request"
+                ? "Use the address you verified for your tree."
+                : "Restoring access replaces your previous code and signs out the old session for this tree."}
+            </p>
+            {check}
+            <Button disabled={blocked} type="submit" size="hero">
+              {mode === "code" ? (
+                <>
+                  <KeyRound aria-hidden />
+                  Restore my tree
+                </>
+              ) : (
+                <>
+                  <Mail aria-hidden />
+                  Email me a link
+                </>
+              )}
+            </Button>
+          </form>
+          <button
+            className={link}
+            onClick={() => go(mode === "code" ? "request" : "code")}
+          >
+            {mode === "code"
+              ? "Use a verified email instead"
+              : "Use my private code"}
+          </button>
+          <p className={small}>{warning}</p>
+        </>
+      )}
+      {(mode === "verify" || mode === "recover") && (
+        <>
+          <p>
+            {mode === "verify"
+              ? "Confirm you requested recovery email setup for your tree."
+              : "Replace your old session and private recovery code on this device."}{" "}
+            If you didn’t request this, close the page.
+          </p>
+          {check}
+          <Button
+            disabled={blocked}
+            size="hero"
+            onClick={() => run({ action: mode, token })}
+          >
+            {mode === "verify" ? "Confirm my email" : "Restore my tree"}
+          </Button>
+        </>
+      )}
+      {(mode === "verified" || mode === "deleted") && (
+        <>
+          <p>
+            {mode === "verified"
+              ? "This email can now help you restore your tree."
+              : "Your tree and its decorations have been removed."}
+          </p>
+          <a href="/trees" className={primary}>
+            My trees
+          </a>
+        </>
+      )}
+    </>
+  );
+}

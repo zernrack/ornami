@@ -1,3 +1,4 @@
+import type { ViewerProps } from "./viewer";
 import { Canvas } from "@react-three/fiber";
 import {
   Minus,
@@ -8,7 +9,7 @@ import {
   RotateCw,
   Scan,
 } from "lucide-react";
-import { useCallback, useReducer, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CameraControls, resetView, type Orbit } from "./camera";
 import { view } from "./config";
@@ -36,7 +37,12 @@ function supported() {
   }
 }
 
-export default function Scene({ fallback }: { fallback: ReactNode }) {
+export default function Scene({
+  fallback,
+  saved,
+  persist,
+  previewOnly,
+}: ViewerProps & { fallback: ReactNode }) {
   const [available, setAvailable] = useState(supported);
   const [inspect, setInspect] = useState(false);
   const [spinning, setSpinning] = useState(false);
@@ -68,7 +74,34 @@ export default function Scene({ fallback }: { fallback: ReactNode }) {
   }, [pause]);
 
   const layer = useRef<HTMLDivElement>(null);
-  const [state, dispatch] = useReducer(editor, initialEditor);
+  const [state, setState] = useState(() =>
+    saved ? { ...initialEditor, placements: saved } : initialEditor,
+  );
+  const saving = useRef(false);
+  function dispatch(action: Action) {
+    if (saving.current) return;
+    const next = editor(state, action);
+    if (!persist || next.placements === state.placements) {
+      setState(next);
+      return;
+    }
+    saving.current = true;
+    setState({ ...state, message: "Saving…", selection: undefined });
+    persist(state.placements, next.placements)
+      .then((placements) => {
+        setState({ ...next, placements, previous: undefined });
+      })
+      .catch(() =>
+        setState({
+          ...state,
+          selection: undefined,
+          message: "Change not confirmed. Reopen the tree to refresh.",
+        }),
+      )
+      .finally(() => {
+        saving.current = false;
+      });
+  }
   function act(action: Action) {
     pause();
     dispatch(action);
@@ -82,7 +115,7 @@ export default function Scene({ fallback }: { fallback: ReactNode }) {
         !event.defaultPrevented &&
         !document.querySelector('[role="dialog"]')
       )
-        dispatch({ type: "cancel" });
+        setState((current) => editor(current, { type: "cancel" }));
     };
     document.addEventListener("keydown", cancel);
     return () => document.removeEventListener("keydown", cancel);
@@ -108,16 +141,21 @@ export default function Scene({ fallback }: { fallback: ReactNode }) {
 
   return (
     <>
-      <Picker
-        state={state}
-        act={act}
-        getAngle={() => orbit.current?.getAzimuthalAngle() ?? 0}
-      />
+      {!previewOnly && (
+        <Picker
+          managed={!!persist}
+          state={state}
+          act={act}
+          getAngle={() => orbit.current?.getAzimuthalAngle() ?? 0}
+        />
+      )}
       <section
         aria-label="Interactive tree"
         className="row-start-2 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1"
       >
-        <div className="relative mx-auto h-[clamp(16rem,calc(100svh-30rem),34rem)] w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-14rem),48rem)]">
+        <div
+          className={`relative mx-auto w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-14rem),48rem)] ${previewOnly ? "h-56" : "h-[clamp(16rem,calc(100svh-30rem),34rem)]"}`}
+        >
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 text-gold"
@@ -182,7 +220,7 @@ export default function Scene({ fallback }: { fallback: ReactNode }) {
             {spinning ? <Pause aria-hidden /> : <Play aria-hidden />}
           </Button>
         </div>
-        <Instructions state={state} act={act} />
+        {!previewOnly && <Instructions state={state} act={act} />}
         {process.env.NODE_ENV === "development" && (
           <label className="mx-auto flex min-h-11 w-fit items-center gap-2 text-sm">
             <input

@@ -5,6 +5,14 @@ import { imagesOptimizer } from "@vinext/cloudflare/images/images-optimizer";
 import { kvDataAdapter } from "@vinext/cloudflare/cache/kv-data-adapter";
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      "@/features/owner/runtime": new URL(
+        "./src/features/owner/worker.ts",
+        import.meta.url,
+      ).pathname,
+    },
+  },
   plugins: [
     vinext({
       images: { optimizer: imagesOptimizer() },
