@@ -136,7 +136,11 @@ export function Picker({
   );
 }
 
-export function Instructions({ state, act }: Props) {
+export function Instructions({
+  state,
+  act,
+  receivedGiftIds,
+}: Props & Pick<ViewerProps, "receivedGiftIds">) {
   const selected = selectedPlacement(state);
   const full = state.placements.length === slots.length;
   return (
@@ -151,14 +155,16 @@ export function Instructions({ state, act }: Props) {
           >
             Move
           </Button>
-          <Button
-            className="min-h-11"
-            variant="ghost"
-            onClick={() => act({ type: "remove" })}
-          >
-            <Trash2 aria-hidden />
-            Remove
-          </Button>
+          {!receivedGiftIds?.includes(selected.id) && (
+            <Button
+              className="min-h-11"
+              variant="ghost"
+              onClick={() => act({ type: "remove" })}
+            >
+              <Trash2 aria-hidden />
+              Remove
+            </Button>
+          )}
         </>
       ) : (
         <span role="status">

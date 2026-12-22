@@ -13,7 +13,12 @@ import { parolGeometry } from "../geometry";
 import type { Ornament } from "./catalog";
 
 // Bake each small model into one colored triangle buffer, shared by all its instances.
-export function buildModel({ id, color, trim }: Ornament) {
+export function buildModel(
+  item: Ornament,
+  wrapping?: { color: string; trim: string },
+) {
+  const { id } = item;
+  const { color, trim } = wrapping ?? item;
   const positions: number[] = [];
   const colors: number[] = [];
   function part(shape: BufferGeometry, tint?: string, x = 0, y = 0, z = 0) {
@@ -82,6 +87,19 @@ export function buildModel({ id, color, trim }: Ornament) {
         );
       break;
     case "gift":
+      if (wrapping) {
+        // A crossed satin sash, knot and tilted capiz-colored gift tag.
+        part(new BoxGeometry(0.88, 0.74, 0.115), trim, 0, -0.06);
+        part(ball(0.092), gold, 0, 0.37);
+        part(
+          new BoxGeometry(0.16, 0.22, 0.022).rotateZ(-0.38),
+          "#fff3d6",
+          0.17,
+          0.13,
+          0.38,
+        );
+        part(ball(0.034), gold, 0.17, 0.14, 0.398);
+      }
       part(new BoxGeometry(0.76, 0.68, 0.65), color, 0, -0.09);
       part(new BoxGeometry(0.86, 0.19, 0.72), color, 0, 0.2);
       part(new BoxGeometry(0.14, 0.72, 0.735), trim, 0, -0.07);

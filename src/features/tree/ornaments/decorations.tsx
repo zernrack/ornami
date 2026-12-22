@@ -1,19 +1,30 @@
 import { memo, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { BufferGeometry, InstancedMesh, Object3D, Vector3 } from "three";
-import { catalog, type Ornament } from "./catalog";
+import { giftLayout, giftPose } from "./gifts";
+import { catalog, ornament, type Ornament } from "./catalog";
 import type { Placement } from "./editor";
 import { facesViewer, slotMap, slots } from "./anchors";
 import { buildModel } from "./models";
 
+const wraps = [
+  { color: "#13735f", trim: "#ffcf63" },
+  { color: "#ecab39", trim: "#92263e" },
+  { color: "#ab3556", trim: "#fff2cd" },
+];
 function Instances({
   item,
   placed,
+  wrap,
 }: {
+  wrap?: number;
   item: Ornament;
-  placed: readonly Placement[];
+  placed: readonly (Placement | number)[];
 }) {
-  const attributes = useMemo(() => buildModel(item), [item]);
+  const attributes = useMemo(
+    () => buildModel(item, wrap === undefined ? undefined : wraps[wrap]),
+    [item, wrap],
+  );
   const mesh = useRef<InstancedMesh>(null);
   const geometry = useRef<BufferGeometry>(null);
   useLayoutEffect(() => geometry.current?.computeVertexNormals(), []);
@@ -21,10 +32,17 @@ function Instances({
     const instances = mesh.current!;
     const transform = new Object3D();
     transform.scale.setScalar(item.size);
-    placed.forEach(({ slotId }, index) => {
-      const slot = slotMap.get(slotId)!;
-      transform.position.fromArray(slot.position);
-      transform.rotation.set(...slot.rotation);
+    placed.forEach((entry, index) => {
+      if (typeof entry === "number") {
+        const pose = giftPose(entry);
+        transform.scale.set(pose.width, pose.height, pose.width);
+        transform.position.fromArray(pose.position);
+        transform.rotation.set(0, pose.rotation, 0);
+      } else {
+        const slot = slotMap.get(entry.slotId)!;
+        transform.position.fromArray(slot.position);
+        transform.rotation.set(...slot.rotation);
+      }
       transform.updateMatrix();
       instances.setMatrixAt(index, transform.matrix);
     });
@@ -45,15 +63,34 @@ function Instances({
 
 export const Decorations = memo(function Decorations({
   placements,
+  giftCount,
 }: {
+  giftCount: number;
   placements: readonly Placement[];
 }) {
-  return catalog.map((item) => {
-    const placed = placements.filter((p) => p.ornamentId === item.id);
-    return placed.length ? (
-      <Instances key={item.id} item={item} placed={placed} />
-    ) : null;
-  });
+  const { visible } = giftLayout(giftCount, placements);
+  const boxes = Array.from({ length: visible }, (_, i) => i);
+  return (
+    <>
+      {catalog.map((item) => {
+        const placed = placements.filter((p) => p.ornamentId === item.id);
+        return placed.length ? (
+          <Instances key={item.id} item={item} placed={placed} />
+        ) : null;
+      })}
+      {wraps.map((_, wrap) => {
+        const group = boxes.filter((i) => i % wraps.length === wrap);
+        return group.length ? (
+          <Instances
+            key={wrap}
+            wrap={wrap}
+            item={ornament("gift")}
+            placed={group}
+          />
+        ) : null;
+      })}
+    </>
+  );
 });
 
 // Project the same local anchors as the meshes after OrbitControls updates.

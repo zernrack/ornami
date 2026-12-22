@@ -1,0 +1,3 @@
+ALTER TABLE "tree_ornaments" ALTER COLUMN "slot_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "tree_ornaments" ADD COLUMN "kind" text DEFAULT 'hanging' NOT NULL;--> statement-breakpoint
+ALTER TABLE "tree_ornaments" ADD CONSTRAINT "placement_kind" CHECK (("tree_ornaments"."kind" = 'hanging' and "tree_ornaments"."slot_id" is not null and length(btrim("tree_ornaments"."slot_id"))>0) or ("tree_ornaments"."kind" = 'gift' and "tree_ornaments"."slot_id" is null and "tree_ornaments"."guest_key" is not null and "tree_ornaments"."submission_key" is not null));

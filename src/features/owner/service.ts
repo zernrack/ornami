@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { removablePlacement } from "../tree/persistence/commands";
 import { newCode } from "../guest/service";
 import { owners, trees, placements, ornaments, greetings } from "@/db/schema";
 import type { Database } from "@/db/types";
@@ -215,6 +216,7 @@ export async function manage(
     const received = await db
       .select({
         id: placements.id,
+        kind: placements.kind,
         sender: greetings.sender,
         at: greetings.contributedAt,
       })
@@ -236,11 +238,17 @@ export async function manage(
           })),
           verified: !!owner.verified,
           pending: !!owner.pending && owner.pending > new Date(),
-          placements: tree.placements.map(({ id, slotId, ornamentId }) => ({
-            id,
-            slotId,
-            ornamentId,
-          })),
+          placements: tree.placements.flatMap(({ id, slotId, ornamentId }) =>
+            slotId
+              ? [
+                  {
+                    id,
+                    slotId,
+                    ornamentId,
+                  },
+                ]
+              : [],
+          ),
         },
       },
     };
@@ -248,9 +256,15 @@ export async function manage(
   const scope = (id: string) =>
     and(eq(placements.treeId, treeId), eq(placements.id, id), authorized);
   if (input.action === "remove") {
+    const target = tree.placements.find((p) => p.id === input.placementId);
+    if (
+      target?.kind === "gift" ||
+      (target?.guestKey && target.ornamentId === "gift")
+    )
+      throw new Denied(403);
     const rows = await db
       .delete(placements)
-      .where(scope(input.placementId))
+      .where(and(scope(input.placementId), removablePlacement))
       .returning({ id: placements.id });
     if (!rows.length) throw new Denied(409);
     return { body: {} };
@@ -258,7 +272,9 @@ export async function manage(
   const model =
     input.action === "add"
       ? input.ornamentId
-      : tree.placements.find((p) => p.id === input.placementId)?.ornamentId;
+      : tree.placements.find(
+          (p) => p.kind === "hanging" && p.id === input.placementId,
+        )?.ornamentId;
   if (!model || !fits(tree.config, model, input.slotId)) throw new Denied(400);
   const fields = {
     id: placements.id,
@@ -289,8 +305,8 @@ export async function manage(
       .set({ slotId: input.slotId })
       .where(scope(input.placementId))
       .returning(fields);
-    if (!placement) throw new Denied(409);
-    return { body: { placement } };
+    if (!placement?.slotId) throw new Denied(409);
+    return { body: { placement: { ...placement, slotId: placement.slotId } } };
   } catch (error) {
     const cause = error instanceof Error ? (error.cause ?? error) : error;
     if (

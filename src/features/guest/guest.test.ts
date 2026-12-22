@@ -1,7 +1,9 @@
+import { limits } from "../tree/ornaments/gifts";
+import { readMigrationFiles } from "drizzle-orm/migrator";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { it, expect, beforeAll, afterAll, afterEach, vi } from "vitest";
 import { seedCatalog } from "../../../scripts/catalog";
 import { trees, greetings, placements } from "@/db/schema";
@@ -148,8 +150,11 @@ it("isolates sealed text, permits owner-only moderation and cascades deletion", 
   expect(Object.keys(data).sort()).toEqual([
     "available",
     "contributed",
+    "giftCount",
     "glow",
+    "limitReached",
     "name",
+    "ownGift",
     "placements",
     "siteKey",
     "slotIds",
@@ -230,4 +235,177 @@ it("rolls back placement when the greeting constraint rejects the write", async 
   expect(
     await db.select().from(placements).where(eq(placements.treeId, treeId)),
   ).toEqual([]);
+});
+
+it("fills every slot, then stores independent sealed gifts and enforces the final greeting under contention", async () => {
+  const { treeId, code, auth, input } = await setup();
+  const gift = () =>
+    ({
+      action: "contribute",
+      kind: "gift",
+      code,
+      submissionId: crypto.randomUUID(),
+      ornamentId: "parol",
+      message: input.message,
+      challenge: "mock",
+    }) as const;
+  const browser = secret();
+  const first = gift();
+  expect(await contribute(db, first, browser)).toBe(409);
+  // These existing owner decorations use visual capacity only.
+  await db.insert(placements).values(
+    slots.slice(1).map((s) => ({
+      treeId,
+      slotId: s.id,
+      ornamentId:
+        s.surface === "ground" ? ("gift" as const) : ("bell" as const),
+    })),
+  );
+  expect(await contribute(db, input, secret())).toBe(201);
+  const read = { action: "visit", code };
+  const { cookie } = await post(read);
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ success: true, hostname: "app.example" }),
+  );
+  expect((await post({ ...first, slotId }, cookie)).status).toBe(400);
+  expect((await post({ ...first, challenge: undefined }, cookie)).status).toBe(
+    403,
+  );
+  expect((await post(first, cookie)).status).toBe(201);
+  expect((await post(gift(), cookie)).status).toBe(409);
+  expect(await contribute(db, first, browser)).toBe(409);
+  expect((await post(read, cookie)).body.ownGift).toBe(true);
+  // Exercise the actual write path up to the configured ceiling.
+  for (let n = 2; n < limits.greetings - 1; n++)
+    expect(await contribute(db, gift(), secret())).toBe(201);
+  const results = await Promise.all(
+    [secret(), secret()].map((id) => contribute(db, gift(), id)),
+  );
+  expect(results.sort()).toEqual([201, 409]);
+  const full = await visit(db, code, browser);
+  expect(full).toMatchObject({
+    giftCount: limits.greetings - 1,
+    limitReached: true,
+  });
+  expect(full?.placements).toHaveLength(slots.length);
+  const owned = (await manage(db, { action: "open", treeId }, auth, send)).body
+    .tree!;
+  expect(owned.received).toHaveLength(limits.greetings);
+  expect(JSON.stringify([full, owned])).not.toContain(input.message);
+  const boxes = await db
+    .select({
+      slot: placements.slotId,
+      model: placements.ornamentId,
+      id: greetings.placementId,
+    })
+    .from(placements)
+    .innerJoin(greetings, eq(greetings.placementId, placements.id))
+    .where(and(eq(placements.treeId, treeId), eq(placements.kind, "gift")));
+  expect(boxes).toHaveLength(limits.greetings - 1);
+  expect(boxes.every((b) => b.slot === null && b.model === "parol")).toBe(true);
+  const remove = {
+    action: "remove",
+    treeId,
+    placementId: boxes[0].id,
+  } as const;
+  await expect(manage(db, remove, new Map(), send)).rejects.toMatchObject({
+    status: 401,
+  });
+  await expect(
+    manage(db, { ...remove, action: "move", slotId }, auth, send),
+  ).rejects.toMatchObject({ status: 400 });
+  await expect(manage(db, remove, auth, send)).rejects.toMatchObject({
+    status: 403,
+  });
+  expect(
+    await db
+      .select({ id: greetings.placementId })
+      .from(greetings)
+      .where(eq(greetings.placementId, remove.placementId)),
+  ).toHaveLength(1);
+  expect((await visit(db, code, browser))?.limitReached).toBe(true);
+  expect(await contribute(db, gift(), secret())).toBe(409);
+}, 30000);
+
+it("upgrades an existing task 6 ornament in place and rejects mismatched placement kinds", async () => {
+  const legacy = new PGlite("memory://");
+  try {
+    const migrations = readMigrationFiles({ migrationsFolder: "./drizzle" });
+    for (const migration of migrations.slice(0, 3))
+      await legacy.exec(migration.sql.join(";"));
+    const store = drizzle(legacy);
+    await seedCatalog(store);
+    const id = crypto.randomUUID(),
+      treeId = crypto.randomUUID();
+    await legacy.query(
+      "insert into trees(id,name,theme_id,config,season) values ($1,'Test','pasko-v1',$2,2026)",
+      [treeId, JSON.stringify({ profile: "pasko-v1", slotIds: [slotId] })],
+    );
+    await legacy.query(
+      "insert into tree_ornaments(id,tree_id,ornament_id,slot_id,guest_key,submission_key) values ($1,$2,'parol',$3,'guest','submission')",
+      [id, treeId, slotId],
+    );
+    await legacy.query(
+      "insert into sealed_greetings(placement_id,message,reveal_at) values ($1,'fixture',now())",
+      [id],
+    );
+    await legacy.exec(migrations[3].sql.join(";"));
+    expect(await store.select().from(placements)).toMatchObject([
+      { id, treeId, kind: "hanging", slotId, ornamentId: "parol" },
+    ]);
+    expect(
+      await store.select({ id: greetings.placementId }).from(greetings),
+    ).toEqual([{ id }]);
+    await expect(
+      store
+        .insert(placements)
+        .values({ treeId, ornamentId: "bell", kind: "hanging", slotId: null }),
+    ).rejects.toThrow();
+    await expect(
+      store.insert(placements).values({
+        treeId,
+        ornamentId: "bell",
+        kind: "gift",
+        slotId: other,
+        guestKey: "b",
+        submissionKey: "c",
+      }),
+    ).rejects.toThrow();
+  } finally {
+    await legacy.close();
+  }
+}, 30000);
+it("protects received Christmas gift decorations while owner-added presents remain editable", async () => {
+  const { treeId, auth, input } = await setup();
+  const floor = slots.filter((s) => s.surface === "ground");
+  expect(
+    await contribute(
+      db,
+      { ...input, ornamentId: "gift", slotId: floor[0].id },
+      secret(),
+    ),
+  ).toBe(201);
+  const guest = (await manage(db, { action: "open", treeId }, auth, send)).body
+    .tree!.received[0];
+  await expect(
+    manage(db, { action: "remove", treeId, placementId: guest.id }, auth, send),
+  ).rejects.toMatchObject({ status: 403 });
+  const own = (
+    await manage(
+      db,
+      { action: "add", treeId, ornamentId: "gift", slotId: floor[1].id },
+      auth,
+      send,
+    )
+  ).body.placement!;
+  await manage(
+    db,
+    { action: "remove", treeId, placementId: own.id },
+    auth,
+    send,
+  );
+  expect(
+    (await manage(db, { action: "open", treeId }, auth, send)).body.tree
+      ?.placements,
+  ).toMatchObject([{ id: guest.id }]);
 });

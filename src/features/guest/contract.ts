@@ -20,12 +20,12 @@ export const message = z
   .min(1)
   .max(500)
   .refine((s) => !/\p{Cc}/u.test(s.replace(/[\r\n\t]/g, "")));
-export const contribution = z.strictObject({
+const fields = {
   action: z.literal("contribute"),
   code: invite,
   submissionId: z.uuid(),
   ornamentId,
-  slotId: z.string().min(1).max(64),
+
   sender: z
     .string()
     .trim()
@@ -34,8 +34,16 @@ export const contribution = z.strictObject({
     .optional(),
   message,
   challenge: z.string().min(1).max(2048).optional(),
-});
-export const guestRequest = z.discriminatedUnion("action", [
+};
+export const contribution = z.union([
+  z.strictObject({
+    ...fields,
+    kind: z.literal("hanging").optional(),
+    slotId: z.string().min(1).max(64),
+  }),
+  z.strictObject({ ...fields, kind: z.literal("gift") }),
+]);
+export const guestRequest = z.union([
   z.strictObject({ action: z.literal("visit"), code: invite }),
   contribution,
 ]);
@@ -46,6 +54,9 @@ export interface PublicTree {
   slotIds: string[];
   available: Placement["ornamentId"][];
   placements: Pick<Placement, "slotId" | "ornamentId">[];
+  giftCount: number;
+  limitReached: boolean;
+  ownGift: boolean;
   contributed: boolean;
   siteKey?: string;
 }

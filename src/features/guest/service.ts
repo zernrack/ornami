@@ -1,4 +1,6 @@
 import "server-only";
+import { NeonHttpDatabase } from "drizzle-orm/neon-http";
+import { limits } from "../tree/ornaments/gifts";
 import { eq, sql } from "drizzle-orm";
 import { placements, trees } from "@/db/schema";
 import type { Database } from "@/db/types";
@@ -33,6 +35,7 @@ export async function visit(
       model: placements.ornamentId,
       slot: placements.slotId,
       guest: placements.guestKey,
+      kind: placements.kind,
     })
     .from(trees)
     .leftJoin(placements, eq(placements.treeId, trees.id))
@@ -53,6 +56,10 @@ export async function visit(
     placements: rows.flatMap((r) =>
       r.model && r.slot ? [{ ornamentId: r.model, slotId: r.slot }] : [],
     ),
+    giftCount: rows.filter((r) => r.kind === "gift").length,
+    limitReached:
+      rows.filter((r) => r.guest !== null).length >= limits.greetings,
+    ownGift: rows.some((r) => r.guest === key && r.kind === "gift"),
     contributed: rows.some((r) => r.guest === key),
   };
 }
@@ -62,14 +69,8 @@ export async function contribute(
   input: Contribution,
   visitor: string,
 ) {
-  const {
-    code,
-    slotId,
-    ornamentId: model,
-    submissionId,
-    message,
-    sender,
-  } = input;
+  const { code, ornamentId: model, submissionId, message, sender } = input;
+  const slotId = input.kind === "gift" ? null : input.slotId;
   const [tree] = await db
     .select({ id: trees.id, config: trees.config })
     .from(trees)
@@ -77,27 +78,44 @@ export async function contribute(
   if (!tree) return 404;
   if (
     !configuration.safeParse(tree.config).success ||
-    !fits(tree.config, model, slotId)
+    (slotId !== null && !fits(tree.config, model, slotId))
   )
     return 400;
   const key = await guestKey(tree.id, visitor);
   const submission = await digest("submission", tree.id + ":" + submissionId);
-  // Serialize with invite rotation, and recheck catalog and layout in the write.
-  // A failed greeting insert rolls the ornament back in the same statement.
-  const result = (await db.execute(sql`
+  // Lock in a separate statement. Under READ COMMITTED the subsequent count
+  // sees the preceding writer's commit, even if we waited for its tree lock.
+  const lock = sql`select id from trees where id=${tree.id} for update`;
+  const eligible =
+    slotId === null
+      ? sql`not exists (
+    select 1 from jsonb_array_elements_text(config->'slotIds') as enabled(slot)
+    where not exists (select 1 from tree_ornaments p where p.tree_id=trees.id and p.slot_id=enabled.slot)
+  )`
+      : sql`config->'slotIds' @> jsonb_build_array(${slotId}::text)`;
+  const write = sql`
  with target as (
    select id, season from trees where id=${tree.id} and invite_code=${code}
-     and config->'slotIds' @> jsonb_build_array(${slotId}::text)
-   for share
+     and ${eligible}
+     and (select count(*) from tree_ornaments p where p.tree_id=trees.id and p.guest_key is not null)<${limits.greetings}
  ), added as (
-   insert into tree_ornaments(tree_id,ornament_id,slot_id,guest_key,submission_key)
-   select target.id, design.id, ${slotId}, ${key}, ${submission}
+   insert into tree_ornaments(tree_id,ornament_id,kind,slot_id,guest_key,submission_key)
+   select target.id, design.id, ${input.kind ?? "hanging"}, ${slotId}, ${key}, ${submission}
    from target join ornament_catalog design on design.id=${model}
    where design.available and design.model=design.id
    on conflict do nothing returning id
  )
  insert into sealed_greetings(placement_id,sender,message,reveal_at)
  select added.id,${sender || null},${message},make_timestamptz(target.season,12,25,0,0,0,'Asia/Manila')
- from added cross join target returning placement_id`)) as { rows: unknown[] };
-  return result.rows.length ? 201 : 409;
+ from added cross join target returning placement_id`;
+  // Neon HTTP batches execute as one transaction. Local PostgreSQL tests use
+  // the interactive transaction API to run the same statements in order.
+  const result =
+    db instanceof NeonHttpDatabase
+      ? (await db.batch([db.execute(lock), db.execute(write)]))[1]
+      : await db.transaction(async (tx) => {
+          await tx.execute(lock);
+          return tx.execute(write);
+        });
+  return (result as { rows: unknown[] }).rows.length ? 201 : 409;
 }

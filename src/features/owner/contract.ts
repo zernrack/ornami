@@ -63,7 +63,12 @@ export interface ManagedTree extends Summary {
   placements: Placement[];
   inviteCode: string | null;
   capacity: number;
-  received: { id: string; sender: string | null; at: string }[];
+  received: {
+    kind: "gift" | "hanging";
+    id: string;
+    sender: string | null;
+    at: string;
+  }[];
   verified: boolean;
   pending: boolean;
 }

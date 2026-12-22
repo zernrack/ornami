@@ -84,7 +84,7 @@ test("join on mobile, choose a branch, recover from a race and confirm once", as
   );
   expect(errors).toEqual([]);
 });
-test("unavailable invite and full tree have no contribution controls", async ({
+test("invalid invites, full branches and the greeting ceiling show distinct states", async ({
   page,
 }) => {
   await page.route("**/api/guest", (route) =>
@@ -103,6 +103,17 @@ test("unavailable invite and full tree have no contribution controls", async ({
   await page.reload();
   await expect(page.getByText(/tree is full/)).toBeVisible();
   await expect(page.getByText("Decorate Tree")).toHaveCount(0);
+  await page.getByRole("button", { name: "Leave a Gift" }).click();
+  await expect(page.getByText("Review gift")).toBeDisabled();
+  await page.route("**/api/guest", (route) =>
+    route.fulfill({
+      json: { ...tree, placements: [], giftCount: 200, limitReached: true },
+    }),
+  );
+  await page.reload();
+  await expect(page.getByText(/all the greetings/)).toBeVisible();
+  await expect(page.getByText("Leave a Gift")).toHaveCount(0);
+  await expect(page.getByText(/188 more gifts/)).toBeVisible();
 });
 test("owner can share, rotate, disable and moderate without executing sender markup", async ({
   page,
@@ -216,4 +227,118 @@ test("a small phone can select a spot without WebGL", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
+});
+test("a mobile guest keeps their selected keepsake, name and greeting when the last spot fills", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 790 });
+  await page.route(
+    "https://challenges.cloudflare.com/turnstile/v0/api.js*",
+    (r) =>
+      r.fulfill({
+        contentType: "application/javascript",
+        body: 'window.turnstile={render(node,options){options.callback("mock");return "widget"},remove(){}}',
+      }),
+  );
+  const submitted: Record<string, unknown>[] = [];
+  await page.route("**/api/guest", (r) => {
+    const body = r.request().postDataJSON();
+    if (body.action === "visit")
+      return r.fulfill({
+        json: {
+          ...tree,
+          slotIds: [slotIds[0]],
+          placements: submitted.length
+            ? [{ slotId: slotIds[0], ornamentId: "bell" }]
+            : [],
+          giftCount: submitted.length === 2 ? 1 : 0,
+          contributed: submitted.length === 2,
+          ownGift: submitted.length === 2,
+        },
+      });
+    submitted.push(body);
+    return r.fulfill({ status: submitted.length === 1 ? 409 : 201, json: {} });
+  });
+  await page.goto("/t/" + code);
+  await page.getByText("Decorate Tree").tap();
+  await page.getByRole("button", { name: "Mini parol" }).tap();
+  await page.getByLabel("Your name").fill("Lola");
+  await page.getByLabel("Christmas greeting").fill("Pasko fixture");
+  await page.getByRole("button", { name: "Choose a spot" }).tap();
+  await page.getByLabel("Available spot").selectOption(slotIds[0]);
+  await page.getByText("Confirm and seal").tap();
+  await expect(page.getByText(/last spot was taken/)).toBeVisible();
+  await expect(page.getByLabel("Your name")).toHaveValue("Lola");
+  await expect(page.getByLabel("Christmas greeting")).toHaveValue(
+    "Pasko fixture",
+  );
+  await expect(
+    page.getByRole("button", { name: "Mini parol" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByText("Review gift").tap();
+  await expect(page.getByLabel("Available spot")).toHaveCount(0);
+  await page.getByText("Confirm and seal gift").tap();
+  await expect(page.getByText(/gift is under the tree/)).toBeVisible();
+  expect(submitted).toHaveLength(2);
+  expect(submitted[1]).toMatchObject({
+    kind: "gift",
+    sender: "Lola",
+    message: "Pasko fixture",
+    ornamentId: "parol",
+    submissionId: submitted[0].submissionId,
+    challenge: "mock",
+  });
+  expect(submitted[1]).not.toHaveProperty("slotId");
+  await page.reload();
+  await expect(page.getByText(/1 ornament · 1 gift/)).toBeVisible();
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.getByText("Pasko fixture")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+test("owner can see a received gift without a removal control", async ({
+  page,
+}) => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  let removed = false;
+  await page.route("**/api/owner", (r) => {
+    const { command } = r.request().postDataJSON();
+    if (command.action === "home")
+      return r.fulfill({ json: { trees: [{ id, name: tree.name }] } });
+    if (command.action === "open")
+      return r.fulfill({
+        json: {
+          tree: {
+            ...tree,
+            id,
+            capacity: 2,
+            placements: [
+              { id: "original", slotId: slotIds[0], ornamentId: "bell" },
+            ],
+            received: [
+              {
+                id: "box",
+                kind: "gift",
+                sender: "Lola",
+                at: "2026-12-22T00:00:00Z",
+              },
+            ],
+          },
+        },
+      });
+    removed =
+      command.action === "remove" &&
+      command.placementId === "box" &&
+      command.treeId === id;
+    return r.fulfill({ json: {} });
+  });
+  await page.goto("/trees");
+  await page.getByRole("button", { name: tree.name }).click();
+  await expect(page.getByText("Wrapped gift")).toBeVisible();
+  await expect(page.getByText(/Received gifts can’t be removed/)).toBeVisible();
+  await expect(
+    page.getByRole("listitem").getByRole("button", { name: "Remove" }),
+  ).toHaveCount(0);
+  expect(removed).toBe(false);
 });
