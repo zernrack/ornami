@@ -1,8 +1,17 @@
+import { palette, type Finish, type Palette } from "./finish";
 import type { Ornament } from "./catalog";
 
 // Small vector counterparts keep the picker independent of the WebGL camera.
-export function Artwork({ item }: { item: Ornament }) {
-  const { color, trim } = item;
+export function Artwork({
+  item,
+  finish,
+  wrap,
+}: {
+  item: Ornament;
+  finish?: Finish;
+  wrap?: Palette;
+}) {
+  const { color, trim } = palette(wrap ?? item, finish);
   return (
     <svg
       viewBox="0 0 64 64"
@@ -66,11 +75,17 @@ export function Artwork({ item }: { item: Ornament }) {
           <path
             d="M32 19C0 16 24 -7 32 19C64 16 40 -7 32 19"
             fill="none"
-            stroke="#e39825"
+            stroke={trim}
             strokeWidth="5"
           />
           <rect x="11" y="24" width="42" height="33" rx="3" fill={color} />
-          <rect x="7" y="18" width="50" height="14" rx="3" fill="#e34236" />
+          <rect x="7" y="18" width="50" height="14" rx="3" fill={color} />
+          {finish?.pattern === "stripes" && (
+            <path d="M11 43h42M11 50h42" stroke={trim} strokeWidth="2.5" />
+          )}
+          {finish?.pattern === "diamonds" && (
+            <path d="M20 41l6 6-6 6-6-6ZM44 41l6 6-6 6-6-6Z" fill={trim} />
+          )}
           <path d="M32 18V57M11 35H53" stroke={trim} strokeWidth="7" />
         </>
       )}
@@ -209,7 +224,7 @@ export function Artwork({ item }: { item: Ornament }) {
             cx="32"
             cy="33"
             r="20"
-            fill="#dc8b43"
+            fill={finish?.color ? color : "#dc8b43"}
             stroke={trim}
             strokeWidth="3"
           />

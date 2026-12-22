@@ -87,6 +87,7 @@ export interface ManagedTree extends Summary {
   serverNow: number;
   revealAt: string;
   received: {
+    finish?: Placement["finish"];
     kind: "gift" | "hanging";
     id: string;
     sender: string | null;

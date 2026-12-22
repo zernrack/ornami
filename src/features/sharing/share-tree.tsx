@@ -26,7 +26,12 @@ function composition(tree: ManagedTree) {
     tree.appearance?.base,
     tree.appearance?.environment,
     tree.received.length,
-    tree.placements.map((p) => p.slotId + ":" + p.ornamentId).sort(),
+    tree.received.filter((r) => r.kind === "gift").map((r) => r.finish),
+    tree.placements
+      .map(
+        (p) => p.slotId + ":" + p.ornamentId + ":" + JSON.stringify(p.finish),
+      )
+      .sort(),
   ]);
 }
 

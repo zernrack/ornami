@@ -501,6 +501,10 @@ export function OwnerPage() {
                     tree.received?.some((r) => r.id === p.id),
                 )
                 .map((p) => p.id)}
+              giftFinishes={tree?.received
+                ?.filter((r) => r.kind === "gift")
+                .reverse()
+                .map((r) => r.finish)}
               giftCount={
                 mode !== "create"
                   ? tree?.received?.filter((p) => p.kind === "gift").length

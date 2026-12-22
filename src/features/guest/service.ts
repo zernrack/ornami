@@ -1,12 +1,13 @@
 import "server-only";
 import { NeonHttpDatabase } from "drizzle-orm/neon-http";
 import { limits } from "../tree/ornaments/gifts";
-import { eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { placements, trees } from "@/db/schema";
 import type { Database } from "@/db/types";
 import { availableOrnaments } from "../tree/persistence/queries";
 import {
   configuration,
+  readFinish,
   fits,
   ornamentId,
 } from "../tree/persistence/validation";
@@ -38,15 +39,21 @@ export async function visit(
       slot: placements.slotId,
       guest: placements.guestKey,
       kind: placements.kind,
+      finish: placements.finish,
     })
     .from(trees)
     .leftJoin(placements, eq(placements.treeId, trees.id))
-    .where(eq(trees.inviteCode, code));
+    .where(eq(trees.inviteCode, code))
+    .orderBy(placements.createdAt, desc(placements.id));
   if (!rows.length) return null;
   const { id, name, config } = rows[0];
   if (!configuration.safeParse(config).success) return null;
   const key = await guestKey(id, visitor);
   const designs = await availableOrnaments(db);
+  const gifts = rows.filter((r) => r.kind === "gift");
+  const giftFinishes = gifts
+    .slice(0, limits.visibleGifts)
+    .map((r) => readFinish(r.finish) ?? null);
   // No record IDs, sender details, guest hashes or owner data in this allowlist.
   return {
     name,
@@ -59,9 +66,18 @@ export async function visit(
       .filter((d) => d.id === d.model && ornamentId.safeParse(d.id).success)
       .map((d) => d.id),
     placements: rows.flatMap((r) =>
-      r.model && r.slot ? [{ ornamentId: r.model, slotId: r.slot }] : [],
+      r.model && r.slot
+        ? [
+            {
+              ornamentId: r.model,
+              slotId: r.slot,
+              finish: readFinish(r.finish),
+            },
+          ]
+        : [],
     ),
-    giftCount: rows.filter((r) => r.kind === "gift").length,
+    giftCount: gifts.length,
+    ...(giftFinishes.some(Boolean) ? { giftFinishes } : {}),
     limitReached:
       rows.filter((r) => r.guest !== null).length >= limits.greetings,
     ownGift: rows.some((r) => r.guest === key && r.kind === "gift"),
@@ -75,6 +91,9 @@ export async function contribute(
   visitor: string,
 ) {
   const { code, ornamentId: model, submissionId, message, sender } = input;
+  if (input.finish && !readFinish(input.finish)) return 400;
+  if (input.finish?.pattern && input.kind !== "gift" && model !== "gift")
+    return 400;
   const slotId = input.kind === "gift" ? null : input.slotId;
   const [tree] = await db
     .select({ id: trees.id, config: trees.config })
@@ -104,8 +123,8 @@ export async function contribute(
      and ${eligible}
      and (select count(*) from tree_ornaments p where p.tree_id=trees.id and p.guest_key is not null)<${limits.greetings}
  ), added as (
-   insert into tree_ornaments(tree_id,ornament_id,kind,slot_id,guest_key,submission_key)
-   select target.id, design.id, ${input.kind ?? "hanging"}, ${slotId}, ${key}, ${submission}
+   insert into tree_ornaments(tree_id,ornament_id,kind,slot_id,guest_key,submission_key,finish)
+   select target.id, design.id, ${input.kind ?? "hanging"}, ${slotId}, ${key}, ${submission}, ${input.finish ? JSON.stringify(input.finish) : null}::jsonb
    from target join ornament_catalog design on design.id=${model}
    where design.available and design.model=design.id
    on conflict do nothing returning id

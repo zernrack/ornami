@@ -13,6 +13,11 @@ const id = "00000000-0000-4000-8000-000000000001";
 async function setup(page: Page, delta = 0) {
   const received = Array.from({ length: 16 }, (_, i) => ({
     id: String(i),
+    finish: {
+      color: "ube",
+      trim: "mint",
+      ...(i ? { pattern: "diamonds" } : {}),
+    },
     sender: i ? "Tita " + i : null,
     kind: i ? "gift" : "hanging",
     revealAt,
@@ -125,6 +130,7 @@ test("open a 3D ornament, a visible present and a grouped gift individually on m
     .getByRole("button", { name: /Tita 1 Gift 15 Available/ })
     .press("Enter");
   await expect(card).toContainText("Private fixture 1");
+  await expect(card.locator('[fill="#9951ba"]').first()).toBeVisible();
   await expect.poll(() => state.acks.length).toBe(3);
   await page.keyboard.press("Escape");
   await expect(page.getByText(/13 unopened/)).toBeVisible();

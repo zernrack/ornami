@@ -1,8 +1,9 @@
+import type { Finish } from "./finish";
 import { memo, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { BufferGeometry, InstancedMesh, Object3D, Vector3 } from "three";
 import { limits, giftLayout, giftPose } from "./gifts";
-import { catalog, ornament, type Ornament } from "./catalog";
+import { ornament, type Ornament } from "./catalog";
 import type { Placement } from "./editor";
 import { facesViewer, slotMap, slots } from "./anchors";
 import { buildModel } from "./models";
@@ -12,12 +13,24 @@ function Instances({
   item,
   placed,
   wrap,
+  finish,
 }: {
   wrap?: Wrap;
+  finish?: Finish;
   item: Ornament;
   placed: readonly (Placement | number)[];
 }) {
-  const attributes = useMemo(() => buildModel(item, wrap), [item, wrap]);
+  // Refreshing a guest tree can return new objects for unchanged styles.
+  const { color, trim, pattern } = finish ?? {};
+  const attributes = useMemo(
+    () =>
+      buildModel(
+        item,
+        wrap,
+        color || trim || pattern ? { color, trim, pattern } : undefined,
+      ),
+    [item, wrap, color, trim, pattern],
+  );
   const mesh = useRef<InstancedMesh>(null);
   const geometry = useRef<BufferGeometry>(null);
   useLayoutEffect(() => geometry.current?.computeVertexNormals(), [attributes]);
@@ -92,33 +105,56 @@ export const Decorations = memo(function Decorations({
   wraps,
   placements,
   giftCount,
+  giftFinishes,
 }: {
   wraps: Wrap[];
   giftCount: number;
+  giftFinishes?: readonly (Finish | null | undefined)[];
   placements: readonly Placement[];
 }) {
   const { visible } = giftLayout(giftCount, placements);
-  const boxes = Array.from({ length: visible }, (_, i) => i);
+  // Group identical finishes. A newly occupied slot reuses its batch's mesh.
+  const batches = new Map<
+    string,
+    {
+      item: Ornament;
+      wrap?: Wrap;
+      finish?: Finish;
+      placed: (Placement | number)[];
+    }
+  >();
+  function include(
+    entry: Placement | number,
+    item: Ornament,
+    finish?: Finish,
+    wrap?: Wrap,
+  ) {
+    const key = [
+      item.id,
+      wrap ? (finish ? "custom" : "wrap" + wrap.color) : "",
+      finish?.color,
+      finish?.trim,
+      finish?.pattern,
+    ].join(":");
+    const batch = batches.get(key);
+    if (batch) batch.placed.push(entry);
+    else batches.set(key, { item, wrap, finish, placed: [entry] });
+  }
+  for (const entry of placements)
+    include(entry, ornament(entry.ornamentId), entry.finish);
+  for (let i = 0; i < visible; i++)
+    include(
+      i,
+      ornament("gift"),
+      giftFinishes?.[i] ?? undefined,
+      wraps[i % wraps.length],
+    );
   return (
     <>
-      {catalog.map((item) => {
-        const placed = placements.filter((p) => p.ornamentId === item.id);
-        return placed.length ? (
-          <Instances key={item.id} item={item} placed={placed} />
-        ) : null;
-      })}
       {visible > 0 && <GiftShadows count={visible} />}
-      {wraps.map((_, wrap) => {
-        const group = boxes.filter((i) => i % wraps.length === wrap);
-        return group.length ? (
-          <Instances
-            key={wrap}
-            wrap={wraps[wrap]}
-            item={ornament("gift")}
-            placed={group}
-          />
-        ) : null;
-      })}
+      {Array.from(batches, ([key, batch]) => (
+        <Instances key={key} {...batch} />
+      ))}
     </>
   );
 });

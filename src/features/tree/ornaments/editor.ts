@@ -1,7 +1,9 @@
+import type { Finish } from "./finish";
 import { facesViewer, nextAnchor, slotMap } from "./anchors";
 import { ornament, type OrnamentId } from "./catalog";
 
 export interface Placement {
+  finish?: Finish;
   id: string;
   ornamentId: OrnamentId;
   slotId: string;

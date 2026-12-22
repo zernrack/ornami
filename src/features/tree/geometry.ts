@@ -76,7 +76,11 @@ export function pineGeometry(shell = false) {
   return pine.attributes();
 }
 
-export function parolGeometry(shell = false, classic = false) {
+export function parolGeometry(
+  shell = false,
+  classic = false,
+  accents?: { color: string; trim: string },
+) {
   const star = new Facets();
   const rays = shell ? 8 : 5;
   const points: Triple[] = Array.from({ length: rays * 2 }, (_, i) => {
@@ -85,24 +89,20 @@ export function parolGeometry(shell = false, classic = false) {
       i % 2 ? (shell ? 0.29 : 0.235) : shell && i % 4 === 2 ? 0.46 : 0.56;
     return [radius * Math.sin(angle), radius * Math.cos(angle), 0];
   });
+  const front = accents
+    ? [accents.color, accents.trim]
+    : shell
+      ? ["#fff9df", "#acf0eb"]
+      : ["#fff0a1", "#ffac23"];
+  const back = accents
+    ? [accents.trim, accents.color]
+    : shell
+      ? ["#93d7cf", "#fff6d7"]
+      : ["#ff9920", "#ffe782"];
   points.forEach((point, i) => {
     const next = points[(i + 1) % points.length];
-    star.triangle(
-      next,
-      point,
-      [0, 0, 0.18],
-      new Color(
-        shell ? (i % 2 ? "#acf0eb" : "#fff9df") : i % 2 ? "#ffac23" : "#fff0a1",
-      ),
-    );
-    star.triangle(
-      point,
-      next,
-      [0, 0, -0.18],
-      new Color(
-        shell ? (i % 2 ? "#fff6d7" : "#93d7cf") : i % 2 ? "#ffe782" : "#ff9920",
-      ),
-    );
+    star.triangle(next, point, [0, 0, 0.18], new Color(front[i % 2]));
+    star.triangle(point, next, [0, 0, -0.18], new Color(back[i % 2]));
   });
   if (classic) return star.attributes();
   // A thin painted frame on both sides echoes the ribs of a capiz parol.

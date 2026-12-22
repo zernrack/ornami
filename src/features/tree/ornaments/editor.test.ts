@@ -105,3 +105,19 @@ test("every anchor can be occupied once and a full surface cannot overflow into 
     editor(editor(full, { type: "reset" }), { type: "undo" }).placements,
   ).toEqual(full.placements);
 });
+
+test("each keepsake accepts a new palette without changing size or attachment geometry", () => {
+  for (const item of catalog) {
+    const original = buildModel(item);
+    const styled = buildModel(item, undefined, { color: "ube", trim: "mint" });
+    expect(styled.position.array).toEqual(original.position.array);
+    expect(styled.color.array).not.toEqual(original.color.array);
+  }
+  const box = catalog.find((i) => i.id === "gift")!;
+  const styles = [undefined, "diamonds", "stripes"] as const;
+  const shapes = styles.map(
+    (pattern) => buildModel(box, undefined, { pattern }).position.array,
+  );
+  expect(shapes[1]).not.toEqual(shapes[2]);
+  expect(shapes[1].length).toBeGreaterThan(shapes[0].length);
+});

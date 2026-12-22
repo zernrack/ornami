@@ -11,7 +11,12 @@ import {
   restoreTree,
 } from "../tree/persistence/queries";
 import { treeThemes } from "../tree/themes";
-import { treeInput, fits, profile } from "../tree/persistence/validation";
+import {
+  treeInput,
+  fits,
+  profile,
+  readFinish,
+} from "../tree/persistence/validation";
 import { allow, cookie, digest, secret, lifetime } from "./security";
 import { clearLinks, enroll, verify, type Deliver } from "./mail";
 import type { Command, Reply } from "./contract";
@@ -249,6 +254,7 @@ export async function manage(
       .select({
         id: placements.id,
         kind: placements.kind,
+        finish: placements.finish,
         sender: greetings.sender,
         at: greetings.contributedAt,
         revealAt: greetings.revealAt,
@@ -257,7 +263,7 @@ export async function manage(
       .from(placements)
       .innerJoin(greetings, eq(greetings.placementId, placements.id))
       .where(eq(placements.treeId, treeId))
-      .orderBy(sql`${greetings.contributedAt} desc`, placements.id);
+      .orderBy(sql`${placements.createdAt} desc`, placements.id);
     return {
       body: {
         tree: {
@@ -272,6 +278,7 @@ export async function manage(
           revealAt: tree.revealAt.toISOString(),
           received: received.map((row) => ({
             ...row,
+            finish: readFinish(row.finish),
             at: row.at.toISOString(),
             revealAt: new Date(
               Math.max(tree.revealAt.getTime(), row.revealAt.getTime()),
@@ -280,16 +287,18 @@ export async function manage(
           })),
           verified: !!owner.verified,
           pending: !!owner.pending && owner.pending > new Date(),
-          placements: tree.placements.flatMap(({ id, slotId, ornamentId }) =>
-            slotId
-              ? [
-                  {
-                    id,
-                    slotId,
-                    ornamentId,
-                  },
-                ]
-              : [],
+          placements: tree.placements.flatMap(
+            ({ id, slotId, ornamentId, finish }) =>
+              slotId
+                ? [
+                    {
+                      id,
+                      slotId,
+                      ornamentId,
+                      finish: readFinish(finish),
+                    },
+                  ]
+                : [],
           ),
         },
       },

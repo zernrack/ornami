@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ornamentId } from "../tree/persistence/validation";
+import { finish, ornamentId } from "../tree/persistence/validation";
 import type { Appearance, Glow } from "../tree/themes";
 import type { Placement } from "../tree/ornaments/editor";
 
@@ -25,6 +25,7 @@ const fields = {
   code: invite,
   submissionId: z.uuid(),
   ornamentId,
+  finish: finish.optional(),
 
   sender: z
     .string()
@@ -56,7 +57,8 @@ export interface PublicTree {
   appearance?: Appearance;
   slotIds: string[];
   available: Placement["ornamentId"][];
-  placements: Pick<Placement, "slotId" | "ornamentId">[];
+  placements: Pick<Placement, "slotId" | "ornamentId" | "finish">[];
+  giftFinishes?: (Placement["finish"] | null)[];
   giftCount: number;
   limitReached: boolean;
   ownGift: boolean;

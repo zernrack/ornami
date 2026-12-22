@@ -1,9 +1,20 @@
+import { paints, trims, patterns } from "../ornaments/finish";
 import { z } from "zod";
 import { slots, slotMap } from "../ornaments/anchors";
 import { catalog, ornament, type OrnamentId } from "../ornaments/catalog";
 import { bases, environments, lightStyles, toppers } from "../themes";
 function option<T extends object>(choices: T) {
   return z.enum(Object.keys(choices) as (keyof T & string)[]);
+}
+export const finish = z
+  .strictObject({
+    color: option(paints).optional(),
+    trim: option(trims).optional(),
+    pattern: z.enum(patterns).optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0);
+export function readFinish(value: unknown) {
+  return finish.safeParse(value).data;
 }
 export const glow = option(lightStyles);
 export const appearance = z.strictObject({

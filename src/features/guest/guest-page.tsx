@@ -5,14 +5,16 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { useState, useEffect, useRef, useMemo, memo } from "react";
-import { giftLayout } from "../tree/ornaments/gifts";
+import { giftLayout, limits } from "../tree/ornaments/gifts";
 import { Mail, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Viewer } from "../tree/viewer";
-import { catalog, type OrnamentId } from "../tree/ornaments/catalog";
+import { Personalize } from "./personalize";
+import type { Finish } from "../tree/ornaments/finish";
+import { ornament, catalog, type OrnamentId } from "../tree/ornaments/catalog";
 import { Artwork } from "../tree/ornaments/artwork";
 import { slots } from "../tree/ornaments/anchors";
-import { backdrop } from "../tree/themes";
+import { backdrop, themeFor } from "../tree/themes";
 import { field, small, link } from "../owner/forms";
 import { Challenge } from "../owner/challenge";
 import { invite, type PublicTree, type Contribution } from "./contract";
@@ -121,6 +123,7 @@ const GuestViewer = memo(function GuestViewer({
       glow={tree.glow}
       appearance={tree.appearance}
       giftCount={tree.giftCount ?? 0}
+      giftFinishes={tree.giftFinishes}
       previewOnly
       saved={saved}
       guestSlots={{ available, selected, choose }}
@@ -133,6 +136,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
   const [tree, setTree] = useState(initial);
   const [step, setStep] = useState<"visit" | "write" | "place">("visit");
   const [model, setModel] = useState<OrnamentId>();
+  const [draft, setDraft] = useState<Finish>({});
   const [sender, setSender] = useState("");
   const [message, setMessage] = useState("");
   const [spot, setSpot] = useState("");
@@ -163,6 +167,15 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
     choices.find((i) => i.id === (model ?? (gift ? "gift" : undefined))) ??
     choices[0];
   const surface = item?.surface;
+  const design = gift ? ornament("gift") : item;
+  const style = {
+    color: draft.color,
+    trim: draft.trim,
+    pattern: design?.id === "gift" ? draft.pattern : undefined,
+  };
+  const finish = Object.values(style).some(Boolean) ? style : undefined;
+  const wraps = themeFor(tree.themeId).wraps;
+  const defaultWrap = gift && !finish ? wraps[gifts % wraps.length] : undefined;
   const available =
     step === "place" && !busy
       ? free.filter((s) => s.surface === surface).map((s) => s.id)
@@ -191,6 +204,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
           action: "contribute",
           code,
           submissionId: submission.current,
+          finish,
           ornamentId: item.id,
           ...(gift
             ? { kind: "gift" as const }
@@ -211,9 +225,22 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
           contributed: true,
           ownGift: gift,
           giftCount: gifts + Number(gift),
+          giftFinishes:
+            gift && gifts < limits.visibleGifts
+              ? [
+                  ...Array.from(
+                    { length: gifts },
+                    (_, i) => tree.giftFinishes?.[i],
+                  ),
+                  finish,
+                ]
+              : tree.giftFinishes,
           placements: gift
             ? tree.placements
-            : [...tree.placements, { slotId: spot, ornamentId: item.id }],
+            : [
+                ...tree.placements,
+                { slotId: spot, ornamentId: item.id, finish },
+              ],
         });
       }
       const fresh = await visit(code);
@@ -379,6 +406,12 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
                 ))}
               </div>
             </fieldset>
+            <Personalize
+              wrap={defaultWrap}
+              item={design}
+              value={draft}
+              change={setDraft}
+            />
             <label>
               {tr("Your name (optional)")}
               <input
@@ -415,7 +448,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
         ) : (
           <>
             <div className="flex items-center gap-3">
-              <Artwork item={item} />
+              <Artwork item={design} wrap={defaultWrap} finish={finish} />
               <h2 className="font-heading text-2xl">{tr(item.name)}</h2>
               <button
                 className={link + " ml-auto"}

@@ -43,6 +43,13 @@
       "when": 1797943699598,
       "tag": "0005_invite_registry",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797953317409,
+      "tag": "0006_guest_finishes",
+      "breakpoints": true
     }
   ]
 }

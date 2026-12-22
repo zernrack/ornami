@@ -1,3 +1,4 @@
+import { Artwork } from "../tree/ornaments/artwork";
 import { useLanguage } from "@/features/i18n/language";
 import { InviteActions } from "../sharing/actions";
 import { Button } from "@/components/ui/button";
@@ -118,6 +119,12 @@ export function Invites({
                   key={id}
                   className="flex items-center justify-between gap-3 py-3"
                 >
+                  {row.finish && (
+                    <Artwork
+                      item={ornament(placement?.ornamentId ?? "gift")}
+                      finish={row.finish}
+                    />
+                  )}
                   <span className="[overflow-wrap:anywhere]">
                     <strong>
                       {placement
