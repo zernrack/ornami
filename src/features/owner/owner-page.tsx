@@ -202,6 +202,7 @@ export function OwnerPage() {
           bump((n) => n + 1);
           break;
         case "open":
+          if (!data.tree) throw new RequestError(503);
           bump((n) => n + 1);
           if (data.tree) {
             setTree(data.tree);
@@ -253,7 +254,15 @@ export function OwnerPage() {
           break;
       }
     } catch (e) {
-      report(e);
+      if (
+        mode === "handoff" &&
+        command.action === "open" &&
+        (!(e instanceof RequestError) || e.status >= 500)
+      ) {
+        setError(
+          "Your tree is saved. Keep your private code and tap “I’ve saved my code” again to reopen it.",
+        );
+      } else report(e);
     } finally {
       setBusy(false);
       if (challenged.includes(command.action)) {

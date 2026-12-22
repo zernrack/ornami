@@ -61,6 +61,9 @@ async function establish(
     if (!treeThemes.some((t) => t.id === input.themeId)) throw new Denied(400);
     config.glow = input.glow;
     if (input.appearance) config.appearance = input.appearance;
+    // Check the placement projection without reading any rows. An out-of-date
+    // schema must fail before issuing a code for a tree that cannot be opened.
+    await db.select().from(placements).limit(0);
     // Both records are created by a single PostgreSQL statement.
     const result = await returning(
       db,

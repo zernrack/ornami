@@ -12,13 +12,19 @@ export type Deliver = (
 ) => Promise<boolean>;
 export function resend(env: Settings, origin: string): Deliver {
   return async (to, kind, token) => {
+    const key = env.RESEND_API_KEY?.trim();
+    const from = env.RESEND_FROM_EMAIL?.trim();
+    const url = env.NEXT_PUBLIC_APP_URL;
     if (
-      !env.RESEND_API_KEY ||
-      !env.RESEND_FROM_EMAIL ||
-      !env.NEXT_PUBLIC_APP_URL ||
-      new URL(env.NEXT_PUBLIC_APP_URL).origin !== origin
-    )
+      !key ||
+      !from ||
+      !url ||
+      !URL.canParse(url) ||
+      new URL(url).origin !== origin
+    ) {
+      console.warn("ornami.mail.configuration");
       return false;
+    }
     const subject =
       kind === "verify"
         ? "Verify your Ornami recovery email"
@@ -28,17 +34,23 @@ export function resend(env: Settings, origin: string): Deliver {
       redirect: "error",
       signal: AbortSignal.timeout(8000),
       headers: {
-        Authorization: "Bearer " + env.RESEND_API_KEY,
+        Authorization: "Bearer " + key,
+        "User-Agent": "Ornami/1.0",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: env.RESEND_FROM_EMAIL,
+        from,
         to: [to],
         subject,
         text: `${subject}\n\nOpen this private link and confirm within 15 minutes.\n${origin}/trees#${kind}=${token}\n\nIf you did not request this, ignore this email. Never forward this link.`,
       }),
-    });
-    return response.ok;
+    }).catch(() => null);
+    // Provider bodies and exceptions can contain recipient or link data.
+    if (!response?.ok) {
+      console.warn("ornami.mail.delivery", response?.status ?? "transport");
+      return false;
+    }
+    return true;
   };
 }
 

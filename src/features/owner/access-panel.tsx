@@ -110,7 +110,9 @@ export function AccessPanel({
             <p>
               {handoff.sent
                 ? tr("Check your email to verify it within 15 minutes.")
-                : tr("Email wasn’t sent. Try again in tree settings.")}
+                : tr(
+                    "We couldn’t confirm email delivery. Retry in Tree settings after opening your tree.",
+                  )}
             </p>
           )}
           <p className={small}>{tr(warning)}</p>
