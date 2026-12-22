@@ -39,8 +39,8 @@ const copy = {
     "Hindi kami gumagamit ng cookies para sa estadistika, nagre-record ng screen o nagpapadala ng mga ulat sa serbisyo ng pagsubaybay. Sa browser lang naka-save ang pinili mong tunog hanggang palitan mo ito o burahin ang datos ng site. Pindutin ang speaker para patayin ang tunog.",
   ],
   participation: [
-    "Only guests may add ornaments and gifts to a saved tree. Owners may change the tree’s appearance and manage existing decorations. Use invitations respectfully. Do not try to identify anyone from aggregate statistics.",
-    "Mga bisita lang ang maaaring magdagdag ng palamuti at regalo sa naka-save na puno. Maaaring baguhin ng may-ari ang hitsura ng puno at ayusin ang mga palamuti. Igalang ang imbitasyon. Huwag subukang kilalanin ang sinuman mula sa mga pinagsama-samang bilang.",
+    "Owners decorate their trees. Only guests may leave gifts with greetings. Use invitations respectfully. Do not try to identify anyone from aggregate statistics.",
+    "Ang may-ari ang nagpapalamuti ng puno. Mga bisita lang ang puwedeng mag-iwan ng regalong may pagbati. Igalang ang imbitasyon. Huwag subukang kilalanin ang sinuman mula sa mga pinagsama-samang bilang.",
   ],
   removal: ["Removal and retention", "Pagbura at pagtatago"],
   retention: [

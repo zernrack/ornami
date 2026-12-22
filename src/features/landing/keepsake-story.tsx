@@ -11,7 +11,7 @@ const steps = [
   ],
   [
     "A keepsake arrives",
-    "Maya hangs a little parol. Her greeting stays sealed until Christmas.",
+    "Maya wraps a little parol with a greeting that stays sealed until Christmas.",
   ],
   [
     "Open on Christmas Day",

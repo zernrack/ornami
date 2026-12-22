@@ -34,9 +34,7 @@ afterAll(async () => {
   await client.close();
 });
 async function run(
-  command:
-    | Command
-    | { action: "add"; treeId: string; ornamentId: string; slotId: string },
+  command: Command,
   cookie = "",
   headers: Record<string, string> = {},
   env: Settings = {},
@@ -108,7 +106,7 @@ it("scopes edits, decorations, deletion, multiple sessions and guest reads", asy
     slotId: slots[0].id,
     ornamentId: "bell",
   } as const;
-  for (const cmd of [edit, remove, { action: "open", treeId } as const]) {
+  for (const cmd of [edit, remove, add, { action: "open", treeId } as const]) {
     for (const invalid of [
       "",
       b.cookie,
@@ -117,18 +115,11 @@ it("scopes edits, decorations, deletion, multiple sessions and guest reads", asy
       expect((await run(cmd, invalid)).status).toBe(401);
   }
   expect((await run(edit, both)).status).toBe(200);
-  for (const cookie of ["", both, b.cookie])
-    expect((await run(add, cookie)).status).toBe(400);
-  expect(
-    (await run({ action: "open", treeId }, both)).body.tree.placements,
-  ).toEqual([]);
-  // Previously saved decorations remain editable.
-  const placement = {
-    id: crypto.randomUUID(),
-    slotId: add.slotId,
-    ornamentId: add.ornamentId,
-  };
-  await db.insert(placements).values({ ...placement, treeId });
+  const added = await run(add, both);
+  expect(added.status).toBe(200);
+  const placement = added.body.placement;
+  expect(placement).toMatchObject({ ornamentId: "bell", slotId: add.slotId });
+  expect((await run(add, both)).status).toBe(409);
   expect(
     (
       await run(

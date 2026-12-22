@@ -53,6 +53,7 @@ function supported() {
 }
 
 export default function Scene({
+  available: designs,
   themeId,
   appearance,
   glow = "gold",
@@ -62,7 +63,7 @@ export default function Scene({
   saved,
   persist,
   previewOnly,
-  guestSlots,
+  publicTree,
   reveal,
   giftCount = 0,
   giftFinishes,
@@ -102,15 +103,7 @@ export default function Scene({
 
   const layer = useRef<HTMLDivElement>(null);
   const [state, setState] = useState(() =>
-    saved
-      ? {
-          ...initialEditor,
-          placements: saved,
-          message: saved.length
-            ? "Tap a decoration to edit it."
-            : "Only guests can add ornaments and gifts. Share your invite to get started.",
-        }
-      : initialEditor,
+    saved ? { ...initialEditor, placements: saved } : initialEditor,
   );
   const saving = useRef(false);
   function dispatch(action: Action) {
@@ -184,8 +177,10 @@ export default function Scene({
 
   return (
     <>
-      {!previewOnly && !persist && (
+      {!previewOnly && (
         <Picker
+          available={designs}
+          managed={!!persist}
           state={state}
           act={act}
           getAngle={() => orbit.current?.getAzimuthalAngle() ?? 0}
@@ -205,7 +200,7 @@ export default function Scene({
               .filter(Boolean)
               .join(","),
           }}
-          className={`relative rounded-3xl bg-[length:100%_100%] bg-no-repeat mx-auto w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-14rem),48rem)] ${guestSlots || reveal ? "h-[clamp(17rem,40svh,26rem)]" : editing ? "h-[clamp(9rem,29svh,21rem)]" : previewOnly ? "h-56" : "h-[clamp(16rem,calc(100svh-30rem),34rem)]"}`}
+          className={`relative rounded-3xl bg-[length:100%_100%] bg-no-repeat mx-auto w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-14rem),48rem)] ${publicTree || reveal ? "h-[clamp(17rem,40svh,26rem)]" : editing ? "h-[clamp(9rem,29svh,21rem)]" : previewOnly ? "h-56" : "h-[clamp(16rem,calc(100svh-30rem),34rem)]"}`}
         >
           {!setting.art && (
             <div
@@ -278,15 +273,8 @@ export default function Scene({
           {reveal && (
             <RevealButtons layer={layer} reveal={reveal} pause={pause} />
           )}
-          {(!previewOnly || guestSlots) && (
-            <SlotButtons
-              guestSlots={guestSlots}
-              layer={layer}
-              state={
-                guestSlots && saved ? { ...state, placements: saved } : state
-              }
-              act={act}
-            />
+          {!previewOnly && (
+            <SlotButtons layer={layer} state={state} act={act} />
           )}
         </div>
         <p className="mb-2 px-3 text-center text-xs font-medium text-foreground/80">
@@ -333,7 +321,6 @@ export default function Scene({
         )}
         {!previewOnly && (
           <Instructions
-            managed={!!persist}
             state={state}
             act={act}
             receivedGiftIds={receivedGiftIds}

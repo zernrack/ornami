@@ -8,7 +8,6 @@ import { availableOrnaments } from "../tree/persistence/queries";
 import {
   configuration,
   readFinish,
-  fits,
   ornamentId,
 } from "../tree/persistence/validation";
 import { digest } from "../owner/security";
@@ -105,9 +104,7 @@ export async function contribute(
 ) {
   const { code, ornamentId: model, submissionId, message, sender } = input;
   if (input.finish && !readFinish(input.finish)) return 400;
-  if (input.finish?.pattern && input.kind !== "gift" && model !== "gift")
-    return 400;
-  const slotId = input.kind === "gift" ? null : input.slotId;
+  if (input.kind !== "gift" || "slotId" in input) return 400;
   const [tree] = await db
     .select({
       id: trees.id,
@@ -118,31 +115,19 @@ export async function contribute(
     .where(eq(trees.inviteCode, code));
   if (!tree) return 404;
   if (tree.viewOnly) return 403;
-  if (
-    !configuration.safeParse(tree.config).success ||
-    (slotId !== null && !fits(tree.config, model, slotId))
-  )
-    return 400;
+  if (!configuration.safeParse(tree.config).success) return 400;
   const key = await guestKey(tree.id, visitor);
   const submission = await digest("submission", tree.id + ":" + submissionId);
   // Lock in a separate statement. Under READ COMMITTED the subsequent count
   // sees the preceding writer's commit, even if we waited for its tree lock.
   const lock = sql`select id from trees where id=${tree.id} for update`;
-  const eligible =
-    slotId === null
-      ? sql`not exists (
-    select 1 from jsonb_array_elements_text(config->'slotIds') as enabled(slot)
-    where not exists (select 1 from tree_ornaments p where p.tree_id=trees.id and p.slot_id=enabled.slot)
-  )`
-      : sql`config->'slotIds' @> jsonb_build_array(${slotId}::text)`;
   const write = sql`
  with target as (
    select id, reveal_at from trees where id=${tree.id} and invite_code=${code}
-     and ${eligible}
      and (select count(*) from tree_ornaments p where p.tree_id=trees.id and p.guest_key is not null)<${limits.greetings}
  ), added as (
    insert into tree_ornaments(tree_id,ornament_id,kind,slot_id,guest_key,submission_key,finish)
-   select target.id, design.id, ${input.kind ?? "hanging"}, ${slotId}, ${key}, ${submission}, ${input.finish ? JSON.stringify(input.finish) : null}::jsonb
+   select target.id, design.id, 'gift', null, ${key}, ${submission}, ${input.finish ? JSON.stringify(input.finish) : null}::jsonb
    from target join ornament_catalog design on design.id=${model}
    where design.available and design.model=design.id
    on conflict do nothing returning id

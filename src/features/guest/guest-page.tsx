@@ -6,14 +6,13 @@ import { useParams } from "next/navigation";
 import Image from "next/image";
 import { useState, useEffect, useRef, useMemo, memo } from "react";
 import { giftLayout, limits } from "../tree/ornaments/gifts";
-import { Mail, Gift } from "lucide-react";
+import { Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Viewer } from "../tree/viewer";
 import { Personalize } from "./personalize";
 import type { Finish } from "../tree/ornaments/finish";
 import { ornament, catalog, type OrnamentId } from "../tree/ornaments/catalog";
 import { Artwork } from "../tree/ornaments/artwork";
-import { slots } from "../tree/ornaments/anchors";
 import { backdrop, themeFor } from "../tree/themes";
 import { field, small, link } from "../owner/forms";
 import { Challenge } from "../owner/challenge";
@@ -43,7 +42,7 @@ function notice(status: unknown) {
     case 429:
       return "Too many attempts. Please try again in 15 minutes.";
     case 400:
-      return "Check your name, greeting and spot, then try again.";
+      return "Check your name and greeting, then try again.";
     default:
       return "We couldn’t confirm the tree’s status. Please refresh to check it.";
   }
@@ -101,18 +100,7 @@ function Visit({ code }: { code: string }) {
   );
 }
 
-const noSpots: string[] = [];
-const GuestViewer = memo(function GuestViewer({
-  tree,
-  available,
-  selected,
-  choose,
-}: {
-  tree: PublicTree;
-  available: string[];
-  selected: string;
-  choose: (id: string) => void;
-}) {
+const GuestViewer = memo(function GuestViewer({ tree }: { tree: PublicTree }) {
   const saved = useMemo(
     () => tree.placements.map((p) => ({ ...p, id: p.slotId })),
     [tree],
@@ -126,7 +114,7 @@ const GuestViewer = memo(function GuestViewer({
       giftFinishes={tree.giftFinishes}
       previewOnly
       saved={saved}
-      guestSlots={{ available, selected, choose }}
+      publicTree
     />
   );
 });
@@ -139,60 +127,28 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
   const [draft, setDraft] = useState<Finish>({});
   const [sender, setSender] = useState("");
   const [message, setMessage] = useState("");
-  const [spot, setSpot] = useState("");
   const [proof, setProof] = useState("");
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submission = useRef("");
   const lock = useRef(false);
-  const free = useMemo(
-    () =>
-      slots.filter(
-        (s) =>
-          tree.slotIds.includes(s.id) &&
-          !tree.placements.some((p) => p.slotId === s.id),
-      ),
-    [tree],
-  );
-  const gift = free.length === 0;
   const gifts = tree.giftCount ?? 0;
   const { hidden } = giftLayout(gifts, tree.placements);
-  const choices = catalog.filter(
-    (item) =>
-      tree.available.includes(item.id) &&
-      (gift || free.some((s) => s.surface === item.surface)),
-  );
-  const item =
-    choices.find((i) => i.id === (model ?? (gift ? "gift" : undefined))) ??
-    choices[0];
-  const surface = item?.surface;
-  const design = gift ? ornament("gift") : item;
-  const style = {
-    color: draft.color,
-    trim: draft.trim,
-    pattern: design?.id === "gift" ? draft.pattern : undefined,
-  };
-  const finish = Object.values(style).some(Boolean) ? style : undefined;
+  const choices = catalog.filter((item) => tree.available.includes(item.id));
+  const item = choices.find((i) => i.id === (model ?? "gift")) ?? choices[0];
+  const design = ornament("gift");
+  const finish = Object.values(draft).some(Boolean) ? draft : undefined;
   const wraps = themeFor(tree.themeId).wraps;
-  const defaultWrap = gift && !finish ? wraps[gifts % wraps.length] : undefined;
-  const available =
-    step === "place" && !busy
-      ? free.filter((s) => s.surface === surface).map((s) => s.id)
-      : noSpots;
+  const defaultWrap = !finish ? wraps[gifts % wraps.length] : undefined;
   function change(next: typeof step) {
     setProof("");
-    setSpot("");
     setError("");
     setStep(next);
-    requestAnimationFrame(() =>
-      document
-        .getElementById(next === "place" && !gift ? "tree" : "card")
-        ?.focus(),
-    );
+    requestAnimationFrame(() => document.getElementById("card")?.focus());
   }
   async function send() {
-    if (lock.current || !proof || (!gift && !available.includes(spot))) return;
+    if (lock.current || !proof) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -206,9 +162,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
           submissionId: submission.current,
           finish,
           ornamentId: item.id,
-          ...(gift
-            ? { kind: "gift" as const }
-            : { kind: "hanging" as const, slotId: spot }),
+          kind: "gift",
           sender,
           message,
           challenge: proof,
@@ -223,10 +177,10 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
         setTree({
           ...tree,
           contributed: true,
-          ownGift: gift,
-          giftCount: gifts + Number(gift),
+          ownGift: true,
+          giftCount: gifts + 1,
           giftFinishes:
-            gift && gifts < limits.visibleGifts
+            gifts < limits.visibleGifts
               ? [
                   ...Array.from(
                     { length: gifts },
@@ -235,12 +189,6 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
                   finish,
                 ]
               : tree.giftFinishes,
-          placements: gift
-            ? tree.placements
-            : [
-                ...tree.placements,
-                { slotId: spot, ornamentId: item.id, finish },
-              ],
         });
         // A successful write is final even when the follow-up read fails.
         change("visit");
@@ -251,15 +199,10 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
       const fresh = await visit(code);
       setTree(fresh);
       if (!fresh.contributed) {
-        const filled = fresh.placements.length === fresh.slotIds.length;
         setModel(item.id);
         change("write");
         if (!fresh.limitReached)
-          setError(
-            filled
-              ? "The last spot was taken. We kept your greeting and ornament so you can leave a gift instead."
-              : "The tree changed. We refreshed the available ornaments and spots. Please choose again.",
-          );
+          setError("The tree changed. Please review your gift and try again.");
       } else {
         setMessage("");
         setSender("");
@@ -290,7 +233,6 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
         </h1>
         <p className="mt-2">
           {quantity(count, "ornament")} · {quantity(gifts, "gift")}
-          {!gift && <> · {quantity(free.length, "open spot")}</>}
         </p>
         {tree.revealAt && (
           <p className="mt-2 text-sm">
@@ -303,31 +245,19 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
             {hidden === 1 ? tr("gift") : tr("gifts")} {tr("beyond the 3D view")}
           </p>
         )}
-        {step === "place" && !gift && (
-          <p role="status" className="mt-2 font-semibold text-primary">
-            {spot
-              ? tr("Spot selected. Confirm below.")
-              : tr("Tap a + on the tree or choose a spot below.")}
-          </p>
-        )}
       </div>
-      <GuestViewer
-        tree={tree}
-        selected={spot}
-        choose={setSpot}
-        available={available}
-      />
+      <GuestViewer tree={tree} />
       <section
         id="card"
         tabIndex={-1}
-        aria-label={tr("Guest ornament")}
+        aria-label={tr("Guest gift")}
         className="mx-auto grid w-full min-w-0 max-w-md gap-4 px-5 outline-none lg:self-start"
       >
         {tree.viewOnly ? (
           <>
             <p role="status">
               {tr(
-                "Only guests can add ornaments and gifts. Share your invite to get started.",
+                "Only guests can leave gifts. Decorate your tree in My trees.",
               )}
             </p>
             <InviteActions guest code={code} />
@@ -364,30 +294,17 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
             )}
           </>
         ) : !tree.siteKey || !choices.length ? (
-          <p>{tr("Decorating is temporarily unavailable.")}</p>
+          <p>{tr("Gifts are temporarily unavailable.")}</p>
         ) : step === "visit" ? (
           <>
             <p className="text-center text-lg lg:text-left">
-              {gift
-                ? tr(
-                    "This tree is full of ornaments, but there’s room for Christmas gifts underneath. Tuck a sealed greeting inside.",
-                  )
-                : tr(
-                    "Leave a little Christmas cheer. Pick an ornament and tuck a sealed greeting inside.",
-                  )}
+              {tr(
+                "Leave a gift under the tree with a sealed Christmas greeting.",
+              )}
             </p>
             <Button size="hero" onClick={() => change("write")}>
-              {gift ? (
-                <>
-                  <Gift aria-hidden />
-                  {tr("Leave a Gift")}
-                </>
-              ) : (
-                <>
-                  <Mail aria-hidden />
-                  {tr("Decorate Tree")}
-                </>
-              )}
+              <Gift aria-hidden />
+              {tr("Leave a Gift")}
             </Button>
           </>
         ) : step === "write" ? (
@@ -401,9 +318,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
           >
             <fieldset className="min-w-0">
               <legend className="mb-2 font-heading text-2xl">
-                {gift
-                  ? tr("Choose a keepsake for your gift")
-                  : tr("Choose an ornament")}
+                {tr("Choose a keepsake for your gift")}
               </legend>
               <div className="grid grid-cols-3 gap-2">
                 {choices.map((i) => (
@@ -456,7 +371,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
               )}
             </p>
             <Button type="submit" size="hero" disabled={!message.trim()}>
-              {gift ? tr("Review gift") : tr("Choose a spot")}
+              {tr("Review gift")}
             </Button>
           </form>
         ) : (
@@ -472,48 +387,16 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
                 {tr("Edit greeting")}
               </button>
             </div>
-            {gift ? (
-              <p>
-                {tr("We’ll wrap your keepsake and place it under the tree.")}
-              </p>
-            ) : (
-              <label>
-                {tr("Available spot")}
-                <select
-                  className={field}
-                  disabled={busy}
-                  value={spot}
-                  onChange={(e) => setSpot(e.target.value)}
-                >
-                  <option value="">{tr("Choose a spot")}</option>
-                  {slots.map(
-                    (s, i) =>
-                      available.includes(s.id) && (
-                        <option key={s.id} value={s.id}>
-                          {tr("Spot")} {i + 1}
-                        </option>
-                      ),
-                  )}
-                </select>
-              </label>
-            )}
+            <p>{tr("We’ll wrap your keepsake and place it under the tree.")}</p>
             <p className={small}>
-              {tr("Your")} {gift ? tr("gift") : tr("ornament")}{" "}
+              {tr("Your")} {tr("gift")}{" "}
               {tr(
                 "will be public. Once sealed, your greeting can’t be edited.",
               )}
             </p>
             <Challenge key={round} siteKey={tree.siteKey} onToken={setProof} />
-            <Button
-              size="hero"
-              disabled={busy || (!gift && !spot) || !proof}
-              onClick={send}
-            >
-              {busy
-                ? tr("Sealing…")
-                : gift
-                  ? tr("Confirm and seal gift")
-                  : tr("Confirm and seal")}
+            <Button size="hero" disabled={busy || !proof} onClick={send}>
+              {busy ? tr("Sealing…") : tr("Confirm and seal gift")}
             </Button>
           </>
         )}

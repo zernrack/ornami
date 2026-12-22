@@ -386,7 +386,7 @@ export function OwnerPage() {
           className={`mx-auto grid max-w-7xl grid-cols-1 items-center gap-y-4 pb-8 lg:min-h-[calc(100svh-8rem)] lg:grid-cols-[44%_56%] lg:px-10 ${mode === "manage" ? "lg:grid-rows-[1fr_2fr]" : ""}`}
         >
           <div
-            className={`mx-auto w-full max-w-md px-5 text-center lg:text-left ${mode === "manage" && !showCollection ? "lg:row-span-2 lg:self-center" : display ? "lg:self-end" : ""}`}
+            className={`mx-auto w-full max-w-md px-5 text-center lg:text-left ${display ? "lg:self-end" : ""}`}
           >
             <p className="text-xs font-bold tracking-[.2em] text-primary uppercase">
               <span className="text-gold" aria-hidden>
@@ -500,6 +500,7 @@ export function OwnerPage() {
               glow={glow}
               appearance={appearance}
               editing={(mode === "create" && !details) || mode === "settings"}
+              available={mode === "manage" ? home.available : undefined}
               capture={mode === "manage" ? capture : undefined}
               key={mode + tree?.id + revision}
               receivedGiftIds={tree?.placements

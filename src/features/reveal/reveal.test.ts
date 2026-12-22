@@ -82,9 +82,13 @@ async function setup(season = 2001) {
     submissionId: crypto.randomUUID(),
     ornamentId: "bell",
     message: "Private branch fixture",
-    slotId,
+    kind: "gift",
   } as const;
   expect(await contribute(db, payload, secret())).toBe(201);
+  // Preserve coverage of pre-existing hanging greetings.
+  await db.execute(
+    sql`update tree_ornaments set kind='hanging', slot_id=${slotId} where tree_id=${treeId}`,
+  );
   const open = { action: "open", treeId } as const;
   const tree = (await manage(db, open, auth, send)).body.tree!;
   const placementId = tree.received[0].id;
