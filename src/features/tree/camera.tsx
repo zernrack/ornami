@@ -24,6 +24,7 @@ function syncSpeed(controls: Orbit, delta: number) {
 
 interface Props {
   orbit: RefObject<Orbit | null>;
+  hasPet: boolean;
   hasGifts: boolean;
   spinning: boolean;
   reduced: boolean;
@@ -35,6 +36,7 @@ export function CameraControls({
   spinning,
   reduced,
   pause,
+  hasPet,
   hasGifts,
 }: Props) {
   const get = useThree((s) => s.get);
@@ -42,21 +44,22 @@ export function CameraControls({
   const invalidate = useThree((s) => s.invalidate);
 
   useLayoutEffect(() => {
-    // Expand the vertical field on narrow phones to keep the widest skirt visible.
+    // Leave room beside the skirt or outer gift ring on narrow screens.
+    const aspectFloor = hasPet ? (hasGifts ? 1.04 : 0.93) : 0.66;
     const { camera } = get();
     if ("fov" in camera) {
       camera.fov =
         (2 *
           Math.atan(
             Math.tan(((view.fov + (hasGifts ? 4 : 0)) * Math.PI) / 360) *
-              Math.max(1, (0.66 * size.height) / size.width),
+              Math.max(1, (aspectFloor * size.height) / size.width),
           ) *
           180) /
         Math.PI;
       camera.updateProjectionMatrix();
       invalidate();
     }
-  }, [get, size, invalidate, hasGifts]);
+  }, [get, size, invalidate, hasGifts, hasPet]);
 
   useFrame((_, delta) => {
     if (spinning && orbit.current) {

@@ -25,6 +25,7 @@ function composition(tree: ManagedTree) {
     tree.appearance?.topper,
     tree.appearance?.base,
     tree.appearance?.environment,
+    tree.appearance?.companion,
     tree.received.length,
     tree.received.filter((r) => r.kind === "gift").map((r) => r.finish),
     tree.placements

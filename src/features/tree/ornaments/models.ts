@@ -1,10 +1,9 @@
+import { paintedModel } from "../painted-model";
 import { palette, type Finish } from "./finish";
 import {
   BoxGeometry,
   BufferGeometry,
-  Color,
   CylinderGeometry,
-  Float32BufferAttribute,
   LatheGeometry,
   SphereGeometry,
   TorusGeometry,
@@ -21,21 +20,7 @@ export function buildModel(
 ) {
   const { id } = item;
   const { color, trim } = palette(finish ? item : (wrapping ?? item), finish);
-  const positions: number[] = [];
-  const colors: number[] = [];
-  function part(shape: BufferGeometry, tint?: string, x = 0, y = 0, z = 0) {
-    shape.translate(x, y, z);
-    const { position, color } = shape.attributes;
-    const pigment = new Color(tint);
-    const index = shape.getIndex();
-    for (let i = 0; i < (index?.count ?? position.count); i++) {
-      const j = index ? index.getX(i) : i;
-      positions.push(position.getX(j), position.getY(j), position.getZ(j));
-      if (color) colors.push(color.getX(j), color.getY(j), color.getZ(j));
-      else colors.push(pigment.r, pigment.g, pigment.b);
-    }
-    shape.dispose();
-  }
+  const { part, attributes } = paintedModel();
   const ring = (r: number, t: number) => new TorusGeometry(r, t, 5, 18);
   const ball = (r: number) => new SphereGeometry(r, 12, 8);
   const gold = "#f6ae28";
@@ -248,8 +233,5 @@ export function buildModel(
       part(ball(0.095), trim, 0, 0, 0.08);
       break;
   }
-  return {
-    position: new Float32BufferAttribute(positions, 3),
-    color: new Float32BufferAttribute(colors, 3),
-  };
+  return attributes();
 }

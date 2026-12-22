@@ -1,4 +1,10 @@
 export const filipino: Readonly<Record<string, string>> = {
+  Pet: "Alaga",
+  "No pet": "Wala",
+  Aspin: "Aspin",
+  Puspin: "Puspin",
+  "Aspin and Puspin are affectionate names for local Filipino dogs and cats.":
+    "Aspin at Puspin ang magiliw na tawag sa mga asong Pinoy at pusang Pinoy.",
   "{name} added.": "Nailagay na ang {name}.",
   "Ornami | A Christmas tree full of love": "Ornami | Isang puno ng pagmamahal",
   "Invite loved ones to hang a greeting on your Christmas tree and open their messages on Christmas Day.":

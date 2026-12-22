@@ -401,6 +401,7 @@ it("validates all appearance fields, persists custom styles and accepts older ed
   const appearance = {
     topper: "classic",
     base: "brass",
+    companion: "aspin",
     environment: "simbang-gabi",
   } as const;
   const custom = { ...create, glow: "multicolor", appearance } as const;
@@ -419,6 +420,7 @@ it("validates all appearance fields, persists custom styles and accepts older ed
   } as const;
   for (const patch of [
     { glow: "bad" },
+    { appearance: { companion: "not-a-pet" } },
     { appearance: { base: "spoof" } },
     { appearance: { topper: "bad" } },
     { appearance: { environment: "url" } },

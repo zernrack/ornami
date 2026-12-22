@@ -43,6 +43,7 @@ async function setup(page: Page, delta = 0) {
             id,
             name,
             glow: "gold",
+            appearance: { companion: "aspin" },
             capacity: 50,
             serverNow: instant + state.delta,
             revealAt,

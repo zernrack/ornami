@@ -47,6 +47,8 @@ During development, enable **Show attachment slots** to inspect the 42 magenta b
 
 ## Create and manage a tree
 
+In the appearance editor, choose **Pet** (Filipino **Alaga**) to seat an [Aspin](docs/companions/aspin.png) or [Puspin](docs/companions/puspin.png) beside the tree. **No pet** is the default for new and existing trees. Owners can change this later in Tree settings. The choice is stored in the existing appearance JSON and appears on the interactive tree and exported cards. It uses no decoration slots. The illustrated WebGL fallback stays unchanged.
+
 **Paskong Pinoy** and **Capiz Christmas** share the original `pasko-v1` branch and floor layout. Change the theme in **Tree settings** to preview existing decorations in place, then save. Both themes support the original designs plus Bibingka, Puto bumbong and Capiz star. The theme also sets the gift wrapping, lighting and exported card background.
 
 This catalog update uses the existing tables. Refresh the development catalog using the seed instructions below. Before making the new designs available in another environment, arrange a separately approved catalog update there. The development seed must never run against production.

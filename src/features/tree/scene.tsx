@@ -1,5 +1,6 @@
 import { useLanguage } from "@/features/i18n/language";
 import {
+  companions,
   themeFor,
   capiz,
   appearanceFor,
@@ -30,6 +31,7 @@ import { Decorations, ProjectSlots } from "./ornaments/decorations";
 import { editor, initialEditor, type Action } from "./ornaments/editor";
 import { RevealButtons } from "./ornaments/reveal-buttons";
 import { Picker, Instructions, SlotButtons } from "./ornaments/picker";
+import { Pet } from "./pet";
 import { TreeModel } from "./tree-model";
 import type { ReactNode } from "react";
 
@@ -153,7 +155,10 @@ export default function Scene({
   const shell = theme === capiz;
   const { base, topper, environment } = appearanceFor(themeId, appearance);
   const setting: Environment = environments[environment];
-  const custom = glow !== "gold" || appearance?.base || appearance?.topper;
+  const pet = appearance?.companion ?? "none";
+  const hasPet = pet !== "none";
+  const custom =
+    hasPet || glow !== "gold" || appearance?.base || appearance?.topper;
   const actions = [
     [
       "Rotate left",
@@ -221,6 +226,7 @@ export default function Scene({
                     tr(toppers[topper]),
                     tr(lightStyles[glow].label),
                     tr(bases[base]),
+                    ...(hasPet ? [companions[pet]] : []),
                   ].join(", ")
                 : shell
                   ? tr(
@@ -239,6 +245,14 @@ export default function Scene({
               inspect={inspect}
               shell={shell}
             />
+            {pet !== "none" && (
+              <Pet
+                key={pet}
+                kind={pet}
+                gifts={giftCount > 0}
+                reduced={reduced}
+              />
+            )}
             <Decorations
               wraps={theme.wraps}
               giftCount={giftCount}
@@ -248,6 +262,7 @@ export default function Scene({
             {capture && !inspect && <CaptureFrame capture={capture} />}
             <ProjectSlots layer={layer} />
             <CameraControls
+              hasPet={hasPet}
               hasGifts={giftCount > 0}
               orbit={orbit}
               spinning={spinning}
