@@ -22,18 +22,21 @@ function Instances({
 }) {
   // Refreshing a guest tree can return new objects for unchanged styles.
   const { color, trim, pattern } = finish ?? {};
-  const attributes = useMemo(
-    () =>
-      buildModel(
-        item,
-        wrap,
-        color || trim || pattern ? { color, trim, pattern } : undefined,
-      ),
-    [item, wrap, color, trim, pattern],
-  );
+  const geometry = useMemo(() => {
+    const { position, color: colors } = buildModel(
+      item,
+      wrap,
+      color || trim || pattern ? { color, trim, pattern } : undefined,
+    );
+    const model = new BufferGeometry();
+    model.setAttribute("position", position);
+    model.setAttribute("color", colors);
+    model.computeVertexNormals();
+    return model;
+  }, [item, wrap, color, trim, pattern]);
   const mesh = useRef<InstancedMesh>(null);
-  const geometry = useRef<BufferGeometry>(null);
-  useLayoutEffect(() => geometry.current?.computeVertexNormals(), [attributes]);
+  // Dispose while attributes are attached so Three can release their GPU buffers.
+  useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useLayoutEffect(() => {
     const instances = mesh.current!;
     const transform = new Object3D();
@@ -57,11 +60,11 @@ function Instances({
     instances.computeBoundingSphere();
   }, [item, placed]);
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, slots.length]}>
-      <bufferGeometry ref={geometry}>
-        <primitive object={attributes.position} attach="attributes-position" />
-        <primitive object={attributes.color} attach="attributes-color" />
-      </bufferGeometry>
+    <instancedMesh
+      ref={mesh}
+      args={[undefined, undefined, slots.length]}
+      geometry={geometry}
+    >
       <meshStandardMaterial vertexColors flatShading roughness={0.44} />
     </instancedMesh>
   );

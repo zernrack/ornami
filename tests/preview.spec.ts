@@ -97,15 +97,46 @@ test("touch drag and pinch change the view without scrolling", async ({
       ),
     ).toBeLessThanOrEqual(1.51);
     const frame = () => canvas.screenshot({ scale: "css" });
-    const session = await page.context().newCDPSession(page);
+    const session =
+      browser.browserType().name() === "chromium"
+        ? await page.context().newCDPSession(page)
+        : null;
+    let active: number[] = [];
     const touch = (
       type: "touchStart" | "touchMove" | "touchEnd",
       xs: number[],
-    ) =>
-      session.send("Input.dispatchTouchEvent", {
-        type,
-        touchPoints: xs.map((x, id) => ({ x, y: 400, id })),
-      });
+    ) => {
+      if (session)
+        return session.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: xs.map((x, id) => ({ x, y: 400, id })),
+        });
+      // WebKit has no CDP. Exercise the same controls with synthetic touch pointers.
+      const points = type === "touchEnd" ? active : xs;
+      active = xs;
+      return canvas.evaluate(
+        (element, { type, points }) => {
+          const event = {
+            touchStart: "pointerdown",
+            touchMove: "pointermove",
+            touchEnd: "pointerup",
+          }[type];
+          points.forEach((clientX, i) =>
+            element.dispatchEvent(
+              new PointerEvent(event, {
+                bubbles: true,
+                pointerType: "touch",
+                pointerId: points.length - i,
+                clientX,
+                clientY: 400,
+                buttons: type === "touchEnd" ? 0 : 1,
+              }),
+            ),
+          );
+        },
+        { type, points },
+      );
+    };
     const start = await frame();
     await touch("touchStart", [100]);
     await touch("touchMove", [150]);
@@ -286,4 +317,41 @@ test.describe("mobile decorations", () => {
       .toBe(320);
     expect(errors).toEqual([]);
   });
+});
+
+test("undo releases ornament attribute buffers", async ({ page }) => {
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    const create = gl.createBuffer,
+      drop = gl.deleteBuffer;
+    const live = new Set<WebGLBuffer>();
+    gl.createBuffer = function () {
+      const b = create.call(this);
+      if (b) live.add(b);
+      return b;
+    };
+    gl.deleteBuffer = function (b) {
+      if (b) live.delete(b);
+      drop.call(this, b);
+    };
+    Object.assign(window, { countBuffers: () => live.size });
+  });
+  await observe(page);
+  await page.goto("/preview");
+  await rendered(page);
+  const buffers = () =>
+    page.evaluate(() =>
+      (window as typeof window & { countBuffers: () => number }).countBuffers(),
+    );
+  const cycle = async () => {
+    const before = await buffers();
+    await page
+      .getByRole("button", { name: "Classic bauble", exact: true })
+      .click();
+    await expect.poll(buffers).toBeGreaterThan(before);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect.poll(buffers).toBeLessThanOrEqual(before);
+  };
+  await cycle();
+  await cycle();
 });

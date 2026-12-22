@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 test.use({
+  timezoneId: "Pacific/Kiritimati",
   baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
   channel: process.env.PLAYWRIGHT_CHANNEL,
   reducedMotion: "reduce",

@@ -78,6 +78,18 @@ export async function handle(
     if (outcome.cookie) response.headers.set("Set-Cookie", outcome.cookie);
     return response;
   } catch (e) {
+    if (!(e instanceof Denied || e instanceof SyntaxError)) {
+      const cause = e instanceof Error ? e.cause : undefined;
+      console.warn(
+        "ornami.owner.failure",
+        cause &&
+          typeof cause === "object" &&
+          "code" in cause &&
+          cause.code === "42703"
+          ? "missing_column"
+          : "unavailable",
+      );
+    }
     return reply(
       {},
       e instanceof Denied ? e.status : e instanceof SyntaxError ? 400 : 503,

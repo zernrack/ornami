@@ -1,3 +1,4 @@
+import { resend } from "./mail";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -437,4 +438,37 @@ it("validates all appearance fields, persists custom styles and accepts older ed
   expect(await open()).toMatchObject({ appearance, glow: "pine" });
   expect((await run({ ...edit, appearance: {} }, cookie)).status).toBe(200);
   expect((await open()).appearance).toEqual({});
+});
+
+it("isolates provider failures without logging private verification details", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const transport = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(email, { status: 403 }))
+    .mockRejectedValueOnce(new Error(email))
+    .mockResolvedValueOnce(new Response(null, { status: 200 }));
+  vi.stubGlobal("fetch", transport);
+  try {
+    const env = {
+      NEXT_PUBLIC_APP_URL: origin,
+      RESEND_API_KEY: "key",
+      RESEND_FROM_EMAIL: "Ornami <hello@example.org>",
+    };
+    const deliver = resend(env, origin);
+    const token = secret();
+    expect(
+      await resend(env, "https://other.example")(email, "verify", token),
+    ).toBe(false);
+    expect(transport).not.toHaveBeenCalled();
+    for (const expected of [false, false, true])
+      expect(await deliver(email, "verify", token)).toBe(expected);
+    expect(warn.mock.calls).toEqual([
+      ["ornami.mail.configuration"],
+      ["ornami.mail.delivery", 403],
+      ["ornami.mail.delivery", "transport"],
+    ]);
+  } finally {
+    warn.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });

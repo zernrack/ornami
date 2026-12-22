@@ -132,8 +132,10 @@ export const filipino: Readonly<Record<string, string>> = {
   "Copy private code": "Kopyahin ang pribadong code",
   "Check your email to verify it within 15 minutes.":
     "Tingnan ang email at kumpirmahin sa loob ng 15 minuto.",
-  "Email wasn’t sent. Try again in tree settings.":
-    "Hindi naipadala ang email. Subukan ulit sa mga setting ng puno.",
+  "We couldn’t confirm email delivery. Retry in Tree settings after opening your tree.":
+    "Hindi namin matiyak kung naipadala ang email. Subukan ulit sa mga setting ng puno kapag nabuksan mo na ito.",
+  "Your tree is saved. Keep your private code and tap “I’ve saved my code” again to reopen it.":
+    "Naka-save na ang puno mo. Itago ang pribadong code at pindutin ulit ang button para buksan ang puno.",
   "Your session has ended.": "Tapos na ang sesyon mo.",
   "Private recovery code": "Pribadong code sa pagbawi",
   "Use your verified email. Requesting a link won’t sign you out. Confirming recovery will.":

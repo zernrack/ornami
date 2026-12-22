@@ -580,3 +580,63 @@ it("restyles a legacy tree without changing sealed gifts, hanging contributions 
     /a second secret|synthetic sealed contents/,
   );
 });
+
+it("protects handoff during schema drift and restores the existing session after 0006", async () => {
+  const legacy = new PGlite("memory://");
+  try {
+    const migrations = readMigrationFiles({ migrationsFolder: "./drizzle" });
+    for (const migration of migrations.slice(0, 6))
+      await legacy.exec(migration.sql.join(";"));
+    const store = drizzle(legacy);
+    await seedCatalog(store);
+    const create = {
+      action: "create",
+      themeId: "pasko-v1",
+      glow: "gold",
+      name: "Pasko",
+    } as const;
+    await expect(manage(store, create, new Map(), send)).rejects.toMatchObject({
+      cause: { code: "42703" },
+    });
+    expect(await store.select().from(trees)).toHaveLength(0);
+    const treeId = crypto.randomUUID();
+    const hash = "a".repeat(64);
+    await legacy.query(
+      "insert into trees(id,name,theme_id,config,season) values ($1,'Test','pasko-v1',$2,2026)",
+      [treeId, JSON.stringify({ profile: "pasko-v1", slotIds: [slotId] })],
+    );
+    await legacy.query(
+      "insert into tree_owners(tree_id,code_hash,session_hash,expires) values ($1,$2,$2,now()+interval '1 day')",
+      [treeId, hash],
+    );
+    const open = () =>
+      manage(
+        store,
+        { action: "open", treeId },
+        new Map([[treeId, hash]]),
+        send,
+      );
+    await expect(open()).rejects.toMatchObject({ cause: { code: "42703" } });
+    await legacy.exec(migrations[6].sql.join(";"));
+    expect((await open()).body.tree?.id).toBe(treeId);
+    const created = await manage(
+      store,
+      { ...create, email: "test@example.org" },
+      new Map(),
+      send,
+    );
+    expect(created.body.sent).toBe(false);
+    expect(
+      (
+        await manage(
+          store,
+          { action: "open", treeId: created.body.treeId! },
+          await sessions(created.cookie!),
+          send,
+        )
+      ).body.tree?.name,
+    ).toBe("Pasko");
+  } finally {
+    await legacy.close();
+  }
+}, 30000);

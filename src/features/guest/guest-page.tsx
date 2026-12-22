@@ -242,10 +242,15 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
                 { slotId: spot, ornamentId: item.id, finish },
               ],
         });
+        // A successful write is final even when the follow-up read fails.
+        change("visit");
+        const refreshed = await visit(code).catch(() => null);
+        if (refreshed) setTree(refreshed);
+        return;
       }
       const fresh = await visit(code);
       setTree(fresh);
-      if (conflict && !fresh.contributed) {
+      if (!fresh.contributed) {
         const filled = fresh.placements.length === fresh.slotIds.length;
         setModel(item.id);
         change("write");

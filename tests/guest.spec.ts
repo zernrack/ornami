@@ -31,9 +31,14 @@ test("join on mobile, choose a branch, recover from a race and confirm once", as
   );
   const placements: { slotId: string; ornamentId: string }[] = [];
   const ids: string[] = [];
+  let failedRefresh = false;
   await page.route("**/api/guest", (route) => {
     const body = route.request().postDataJSON();
     expect(body.code).toBe(code);
+    if (body.action === "visit" && ids.length === 2 && !failedRefresh) {
+      failedRefresh = true;
+      return route.fulfill({ status: 503, json: {} });
+    }
     if (body.action === "visit")
       return route.fulfill({
         json: { ...tree, placements, contributed: ids.length === 2 },
@@ -73,6 +78,8 @@ test("join on mobile, choose a branch, recover from a race and confirm once", as
   await expect(page.getByText(/Salamat/)).toBeVisible();
   expect(ids).toHaveLength(2);
   expect(ids[0]).toBe(ids[1]);
+  await expect.poll(() => failedRefresh).toBe(true);
+  await expect(page.getByText(/couldn’t confirm/)).toHaveCount(0);
   await page.reload();
   await expect(page.getByText(/2 ornaments/)).toBeVisible();
   await expect(page.getByText(/Salamat/)).toBeVisible();

@@ -271,3 +271,40 @@ it("keeps missing contributions private and never records an opening after a fai
   );
   expect(await request(ack, cookie)).toMatchObject({ status: 404, body: {} });
 });
+
+it("enforces midnight in Manila for Christmas 2026 using the database clock", async () => {
+  const { tree, treeId, read, ack, auth } = await setup(2026);
+  const midnight = "2026-12-24T16:00:00.000Z";
+  expect(tree.revealAt).toBe(midnight);
+  await db.transaction(async (tx) => {
+    await tx
+      .update(owners)
+      .set({ expires: new Date("2027-01-01T00:00:00Z") })
+      .where(eq(owners.treeId, treeId));
+    // Shadow now() only in this isolated database transaction.
+    await tx.execute(sql`create schema fixture_clock`);
+    await tx.execute(
+      sql`create function fixture_clock.now() returns timestamptz language sql stable as $$ select current_setting('fixture.instant')::timestamptz $$`,
+    );
+    await tx.execute(
+      sql`set local search_path=fixture_clock,pg_catalog,public`,
+    );
+    const clock = (iso: string) =>
+      tx.execute(sql`select set_config('fixture.instant',${iso},true)`);
+    await clock("2026-12-24T15:59:59Z");
+    for (const command of [read, ack])
+      await expect(manage(tx, command, auth, send)).rejects.toMatchObject({
+        status: 404,
+      });
+    await clock(midnight);
+    expect((await manage(tx, read, auth, send)).body.card?.openedAt).toBeNull();
+    expect((await manage(tx, ack, auth, send)).body.openedAt).toBe(midnight);
+    await clock("2026-12-26T12:00:00Z");
+    await expect(manage(tx, read, new Map(), send)).rejects.toMatchObject({
+      status: 401,
+    });
+    expect((await manage(tx, read, auth, send)).body.card?.openedAt).toBe(
+      midnight,
+    );
+  });
+});

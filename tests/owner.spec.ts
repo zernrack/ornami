@@ -17,11 +17,16 @@ test("phone creation, private handoff, settings and deliberate deletion", async 
     const { command } = route.request().postDataJSON();
     actions.push(command.action);
     expect(route.request().headers()["x-ornami"]).toBe("1");
+    if (
+      command.action === "open" &&
+      actions.filter((a) => a === "open").length === 1
+    )
+      return route.fulfill({ status: 503, json: {} });
     const data =
       command.action === "home"
         ? { themes, trees: [] }
         : command.action === "create"
-          ? { treeId, code: "synthetic-only" }
+          ? { treeId, code: "synthetic-only", sent: false }
           : command.action === "open"
             ? {
                 tree: {
@@ -45,7 +50,13 @@ test("phone creation, private handoff, settings and deliberate deletion", async 
   expect(
     await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
   ).not.toContain("synthetic");
-  await page.getByText("I’ve saved my code").click();
+  await expect(page.getByText(/couldn’t confirm email delivery/)).toBeVisible();
+  const saved = page.getByRole("button", { name: "I’ve saved my code" });
+  await saved.click();
+  await expect(page.getByText(/Your tree is saved/)).toBeVisible();
+  await expect(page.getByText("synthetic-only")).toBeVisible();
+  await saved.click();
+  expect(actions.filter((a) => a === "create")).toHaveLength(1);
   await expect(page.getByText("synthetic-only")).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Invite friends" }),
