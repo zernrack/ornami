@@ -1,4 +1,5 @@
 "use client";
+import { ShareTree } from "../sharing/share-tree";
 import { Collection } from "../reveal/collection";
 import { RevealSummary } from "../reveal/summary";
 import { Invites, removal } from "./invites";
@@ -55,6 +56,7 @@ export function OwnerPage() {
   const [reading, setReading] = useState(false);
   const [revision, bump] = useState(0);
   const [mode, setMode] = useState<Mode>("list");
+  const capture = useRef<(() => ImageData) | null>(null);
   const [home, setHome] = useState<Reply>();
   const [tree, setTree] = useState<ManagedTree>();
   const [glow, setGlow] = useState<Glow>("gold");
@@ -340,6 +342,14 @@ export function OwnerPage() {
                     {reading ? "Edit tree" : "Read greetings"}
                   </button>
                 )}
+                {tree.inviteCode && (
+                  <ShareTree
+                    key={tree.id + tree.inviteCode}
+                    tree={tree}
+                    capture={capture}
+                    busy={busy}
+                  />
+                )}
                 <a className={link + " mr-4"} href="#invites">
                   Invite friends
                 </a>
@@ -373,6 +383,7 @@ export function OwnerPage() {
           </div>
           {showCollection && tree ? (
             <Collection
+              capture={capture}
               tree={tree}
               expired={report}
               opened={(id, at) =>
@@ -390,6 +401,7 @@ export function OwnerPage() {
             />
           ) : display ? (
             <Viewer
+              capture={mode === "manage" ? capture : undefined}
               key={mode + tree?.id + revision}
               receivedGiftIds={tree?.placements
                 .filter(

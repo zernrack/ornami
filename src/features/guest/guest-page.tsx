@@ -1,4 +1,5 @@
 "use client";
+import { InviteActions } from "../sharing/actions";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import Image from "next/image";
@@ -279,13 +280,22 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
         className="mx-auto grid w-full min-w-0 max-w-md gap-4 px-5 outline-none lg:self-start"
       >
         {tree.contributed ? (
-          <p role="status" className="text-lg font-semibold">
-            Salamat!{" "}
-            {tree.ownGift
-              ? "Your gift is under the tree."
-              : "Your ornament is on the tree."}{" "}
-            Your greeting is private to the tree owner.
-          </p>
+          <>
+            <p role="status" className="text-lg font-semibold">
+              Salamat!{" "}
+              {tree.ownGift
+                ? "Your gift is under the tree."
+                : "Your ornament is on the tree."}{" "}
+              Your greeting is private to the tree owner.
+            </p>
+            <InviteActions guest code={code} />
+            <Link
+              className="flex min-h-12 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground"
+              href="/trees?new"
+            >
+              Create Your Own Tree
+            </Link>
+          </>
         ) : tree.limitReached ? (
           <>
             <p role="status">

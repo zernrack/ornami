@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { InviteActions } from "../sharing/actions";
 import { Button } from "@/components/ui/button";
 import { greetingState } from "../reveal/status";
-import { displayCode } from "../guest/contract";
+
 import { ornament } from "../tree/ornaments/catalog";
 import { giftLayout, limits } from "../tree/ornaments/gifts";
 import { slots } from "../tree/ornaments/anchors";
-import { field, link, small, type FormProps } from "./forms";
+import { link, small, type FormProps } from "./forms";
 import type { ManagedTree } from "./contract";
 
 export const removal =
@@ -15,7 +15,6 @@ export function Invites({
   run,
   busy,
 }: { tree: ManagedTree } & Pick<FormProps, "run" | "busy">) {
-  const [status, setStatus] = useState("");
   const received = tree.received ?? [];
   const free = (tree.capacity ?? slots.length) - tree.placements.length;
   const gifts = received.filter((r) => r.kind === "gift").length;
@@ -30,16 +29,8 @@ export function Invites({
       )
     )
       return;
-    setStatus("");
+
     void run({ action: "invite", treeId, enabled });
-  }
-  async function copy(label: string, value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      setStatus(label + " copied.");
-    } catch {
-      setStatus("Select the public " + label + " above and copy it manually.");
-    }
   }
   return (
     <section
@@ -54,29 +45,7 @@ export function Invites({
         </p>
         {code ? (
           <>
-            {(
-              [
-                ["link", location.origin + "/t/" + code],
-                ["code", displayCode(code)],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label} className="flex items-center gap-2">
-                <input
-                  aria-label={"Public invite " + label}
-                  className={field + " min-w-0"}
-                  value={value}
-                  readOnly
-                  onFocus={(e) => e.target.select()}
-                />
-                <Button
-                  className="min-h-11"
-                  variant="outline"
-                  onClick={() => copy(label, value)}
-                >
-                  Copy {label}
-                </Button>
-              </div>
-            ))}
+            <InviteActions key={code} code={code} />
             <div className="flex gap-5">
               <button
                 className={link}
@@ -99,7 +68,6 @@ export function Invites({
             Create invite link
           </Button>
         )}
-        <p role="status">{status}</p>
       </div>
       <div className="min-w-0">
         <div className="flex items-center justify-between">
