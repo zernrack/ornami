@@ -31,6 +31,7 @@ export const requests = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("recover"), token }),
   z.strictObject({ action: z.literal("email"), treeId, email }),
   z.strictObject({ action: z.literal("open"), treeId }),
+  z.strictObject({ action: z.literal("invite"), treeId, enabled: z.boolean() }),
   z.strictObject({ action: z.literal("edit"), treeId, name, glow }),
   z.strictObject({
     action: z.literal("delete"),
@@ -60,6 +61,9 @@ export interface Summary {
 export interface ManagedTree extends Summary {
   glow: Glow;
   placements: Placement[];
+  inviteCode: string | null;
+  capacity: number;
+  received: { id: string; sender: string | null; at: string }[];
   verified: boolean;
   pending: boolean;
 }
@@ -69,6 +73,7 @@ export interface Reply {
   tree?: ManagedTree;
   treeId?: string;
   code?: string;
+  inviteCode?: string | null;
   sent?: boolean;
   placement?: Placement;
   siteKey?: string;

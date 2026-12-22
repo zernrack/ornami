@@ -1,5 +1,10 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
+const branch = process.env.WORKERS_CI_BRANCH;
+const preview = Boolean(
+  (branch && branch !== "main") || process.env.ORNAMI_PREVIEW === "1",
+);
+
 export default defineConfig({
   worker: defineWorker({
     name: "ornami",
@@ -14,7 +19,14 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
       VINEXT_KV_CACHE: bindings.kv(),
-      DATABASE_URL_POOLED: bindings.secret(),
+      ...(preview
+        ? {
+            PREVIEW_NEON_BRANCH_ID: bindings.text(
+              process.env.PREVIEW_NEON_BRANCH_ID ?? "",
+            ),
+            PREVIEW_DATABASE_URL_POOLED: bindings.secret(),
+          }
+        : { DATABASE_URL_POOLED: bindings.secret() }),
       RESEND_API_KEY: bindings.secret(),
       RESEND_FROM_EMAIL: bindings.secret(),
       NEXT_PUBLIC_APP_URL: bindings.text(process.env.NEXT_PUBLIC_APP_URL ?? ""),

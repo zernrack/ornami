@@ -1,5 +1,7 @@
 import "server-only";
 export interface Settings {
+  PREVIEW_NEON_BRANCH_ID?: string;
+  PREVIEW_DATABASE_URL_POOLED?: string;
   DATABASE_URL_POOLED?: string;
   NEXT_PUBLIC_APP_URL?: string;
   RESEND_API_KEY?: string;

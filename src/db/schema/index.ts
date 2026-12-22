@@ -51,6 +51,7 @@ export const trees = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     name: text().notNull(),
+    inviteCode: text("invite_code").unique(),
     themeId: text("theme_id")
       .notNull()
       .references(() => themes.id),
@@ -77,6 +78,9 @@ export const placements = pgTable(
       .notNull()
       .references(() => ornaments.id),
     slotId: text("slot_id").notNull(),
+    // These digests are scoped to the tree. Owner decorations leave both null.
+    guestKey: text("guest_key").unique(),
+    submissionKey: text("submission_key").unique(),
     ...timestamps(),
   },
   (t) => [
@@ -115,4 +119,27 @@ export const limits = pgTable(
     until: timestamp("until", { withTimezone: true }).notNull(),
   },
   (t) => [index("limit_expiry_idx").on(t.until)],
+);
+
+// Write-only until the authorized reveal feature exists. No rendering joins.
+export const greetings = pgTable(
+  "sealed_greetings",
+  {
+    placementId: uuid("placement_id")
+      .primaryKey()
+      .references(() => placements.id, { onDelete: "cascade" }),
+    sender: text("sender"),
+    message: text("message").notNull(),
+    revealAt: timestamp("reveal_at", { withTimezone: true }).notNull(),
+    contributedAt: timestamp("contributed_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      "greeting_length",
+      sql`length(btrim(${t.message})) between 1 and 500`,
+    ),
+    check("sender_length", sql`length(${t.sender}) between 1 and 60`),
+  ],
 );

@@ -42,6 +42,7 @@ export default function Scene({
   saved,
   persist,
   previewOnly,
+  guestSlots,
 }: ViewerProps & { fallback: ReactNode }) {
   const [available, setAvailable] = useState(supported);
   const [inspect, setInspect] = useState(false);
@@ -154,7 +155,7 @@ export default function Scene({
         className="row-start-2 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1"
       >
         <div
-          className={`relative mx-auto w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-14rem),48rem)] ${previewOnly ? "h-56" : "h-[clamp(16rem,calc(100svh-30rem),34rem)]"}`}
+          className={`relative mx-auto w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-14rem),48rem)] ${guestSlots ? "h-[clamp(17rem,40svh,26rem)]" : previewOnly ? "h-56" : "h-[clamp(16rem,calc(100svh-30rem),34rem)]"}`}
         >
           <div
             aria-hidden
@@ -175,7 +176,9 @@ export default function Scene({
           >
             <Lighting />
             <TreeModel inspect={inspect} />
-            <Decorations placements={state.placements} />
+            <Decorations
+              placements={previewOnly && saved ? saved : state.placements}
+            />
             <ProjectSlots layer={layer} />
             <CameraControls
               orbit={orbit}
@@ -184,7 +187,16 @@ export default function Scene({
               pause={pause}
             />
           </Canvas>
-          <SlotButtons layer={layer} state={state} act={act} />
+          {(!previewOnly || guestSlots) && (
+            <SlotButtons
+              guestSlots={guestSlots}
+              layer={layer}
+              state={
+                guestSlots && saved ? { ...state, placements: saved } : state
+              }
+              act={act}
+            />
+          )}
         </div>
         <p className="mb-2 text-center text-xs text-muted-foreground">
           Drag to rotate · Pinch or scroll to zoom
@@ -221,7 +233,7 @@ export default function Scene({
           </Button>
         </div>
         {!previewOnly && <Instructions state={state} act={act} />}
-        {process.env.NODE_ENV === "development" && (
+        {process.env.NODE_ENV === "development" && !previewOnly && (
           <label className="mx-auto flex min-h-11 w-fit items-center gap-2 text-sm">
             <input
               type="checkbox"

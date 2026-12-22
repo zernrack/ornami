@@ -8,6 +8,8 @@ afterEach(() => {
 it.each(["", "test-site"])(
   "keeps credentials out of Worker config values with site key %j",
   async (siteKey) => {
+    vi.stubEnv("WORKERS_CI_BRANCH", "main");
+    vi.stubEnv("ORNAMI_PREVIEW", undefined);
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", siteKey);
     const { default: config } = await import("../../../cloudflare.config");
     const bindings = config.worker.env;
@@ -31,3 +33,17 @@ it.each(["", "test-site"])(
     }
   },
 );
+
+it("excludes the production database binding on preview branches", async () => {
+  vi.stubEnv("WORKERS_CI_BRANCH", "feat/example");
+  vi.stubEnv("PREVIEW_NEON_BRANCH_ID", "br-example");
+  const { default: config } = await import("../../../cloudflare.config");
+  expect(config.worker.env).not.toHaveProperty("DATABASE_URL_POOLED");
+  expect(config.worker.env).toHaveProperty("PREVIEW_DATABASE_URL_POOLED", {
+    type: "secret",
+  });
+  expect(config.worker.env).toHaveProperty("PREVIEW_NEON_BRANCH_ID", {
+    type: "text",
+    value: "br-example",
+  });
+});

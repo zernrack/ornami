@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
-import { owners, trees, placements, ornaments } from "@/db/schema";
+import { newCode } from "../guest/service";
+import { owners, trees, placements, ornaments, greetings } from "@/db/schema";
 import type { Database } from "@/db/types";
 import { availableThemes, restoreTree } from "../tree/persistence/queries";
 import { treeInput, fits } from "../tree/persistence/validation";
@@ -142,6 +143,29 @@ export async function manage(
   const authorized = sql`exists(select 1 from tree_owners where ${guard} for update)`;
   const ownTree = and(eq(trees.id, treeId), authorized);
   switch (input.action) {
+    case "invite": {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const [row] = await db
+            .update(trees)
+            .set({ inviteCode: input.enabled ? newCode() : null })
+            .where(ownTree)
+            .returning({ inviteCode: trees.inviteCode });
+          if (!row) throw new Denied();
+          return { body: row };
+        } catch (error) {
+          const cause = error instanceof Error ? (error.cause ?? error) : error;
+          if (
+            !cause ||
+            typeof cause !== "object" ||
+            !("code" in cause) ||
+            cause.code !== "23505"
+          )
+            throw error;
+        }
+      }
+      throw new Denied(409);
+    }
     case "logout": {
       const rows = await db
         .update(owners)
@@ -187,13 +211,29 @@ export async function manage(
   const result = await restoreTree(db, treeId);
   if (!result.ok) throw new Denied(409);
   const tree = result.value;
-  if (input.action === "open")
+  if (input.action === "open") {
+    const received = await db
+      .select({
+        id: placements.id,
+        sender: greetings.sender,
+        at: greetings.contributedAt,
+      })
+      .from(placements)
+      .innerJoin(greetings, eq(greetings.placementId, placements.id))
+      .where(eq(placements.treeId, treeId))
+      .orderBy(sql`${greetings.contributedAt} desc`);
     return {
       body: {
         tree: {
           id: tree.id,
           name: tree.name,
           glow: tree.config.glow ?? "gold",
+          inviteCode: tree.inviteCode,
+          capacity: tree.config.slotIds.length,
+          received: received.map((row) => ({
+            ...row,
+            at: row.at.toISOString(),
+          })),
           verified: !!owner.verified,
           pending: !!owner.pending && owner.pending > new Date(),
           placements: tree.placements.map(({ id, slotId, ornamentId }) => ({
@@ -204,6 +244,7 @@ export async function manage(
         },
       },
     };
+  }
   const scope = (id: string) =>
     and(eq(placements.treeId, treeId), eq(placements.id, id), authorized);
   if (input.action === "remove") {
