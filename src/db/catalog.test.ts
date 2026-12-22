@@ -37,7 +37,9 @@ it("pins the target, fills gaps once and preserves retired designs and owner dat
     expect((await home()).themes?.map((t) => t.id)).toEqual(
       themeRows.map((t) => t.id),
     );
-    expect(await home()).not.toHaveProperty("available");
+    expect((await home()).available?.sort()).toEqual(
+      ornamentRows.map((o) => o.id).sort(),
+    );
     const { body, cookie } = await manage(
       db,
       {

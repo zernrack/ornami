@@ -8,8 +8,8 @@ export const filipino: Readonly<Record<string, string>> = {
     "Aspin at Puspin ang magiliw na tawag sa mga asong Pinoy at pusang Pinoy.",
   "{name} added.": "Nailagay na ang {name}.",
   "Ornami | A Christmas tree full of love": "Ornami | Isang puno ng pagmamahal",
-  "Invite loved ones to hang a greeting on your Christmas tree and open their messages on Christmas Day.":
-    "Anyayahan ang mga mahal sa buhay na magsabit ng pagbati sa iyong puno at basahin ang kanilang mga mensahe sa Pasko.",
+  "Invite loved ones to leave a gift under your Christmas tree and open their messages on Christmas Day.":
+    "Anyayahan ang mga mahal sa buhay na mag-iwan ng regalo sa ilalim ng puno mo at basahin ang kanilang mga mensahe sa Pasko.",
   "Privacy, terms and abuse reports":
     "Pagkapribado, mga tuntunin at pagsumbong",
   "Decorate a Tree | Ornami": "Palamutian ang puno | Ornami",
@@ -25,19 +25,17 @@ export const filipino: Readonly<Record<string, string>> = {
     "Tiyaking pinapayagan ang cookies at ulitin ang pagsusuri sa seguridad.",
   "Too many attempts. Please try again in 15 minutes.":
     "Napakaraming pagsubok. Subukan ulit pagkalipas ng 15 minuto.",
-  "Check your name, greeting and spot, then try again.":
-    "Suriin ang pangalan, pagbati at puwesto, saka subukan ulit.",
+  "Check your name and greeting, then try again.":
+    "Suriin ang pangalan at pagbati, saka subukan ulit.",
   "We couldn’t confirm the tree’s status. Please refresh to check it.":
     "Hindi makumpirma ang kalagayan ng puno. I-refresh ang pahina.",
-  "The last spot was taken. We kept your greeting and ornament so you can leave a gift instead.":
-    "May nauna sa huling puwesto. Maaari mong gawing regalo ang palamuti. Narito pa rin ang pagbati mo.",
-  "The tree changed. We refreshed the available ornaments and spots. Please choose again.":
-    "Nagbago ang puno. Na-update na ang mga palamuti at puwesto. Pumili ulit.",
+  "The tree changed. Please review your gift and try again.":
+    "Nagbago ang puno. Suriin ang regalo mo at subukan ulit.",
   "✦ Christmas tree ✦": "✦ Punong Pamasko ✦",
   "Spot selected. Confirm below.": "May puwesto na. Kumpirmahin sa ibaba.",
   "Tap a + on the tree or choose a spot below.":
     "Pindutin ang + sa puno o pumili ng puwesto sa ibaba.",
-  "Guest ornament": "Palamuti ng bisita",
+  "Guest gift": "Regalo ng bisita",
   "Your gift is under the tree.": "Nasa ilalim na ng puno ang regalo mo.",
   "Your ornament is on the tree.": "Nakasabit na ang palamuti mo.",
   "Your greeting is private to the tree owner.":
@@ -47,12 +45,10 @@ export const filipino: Readonly<Record<string, string>> = {
     "Naabot na ang dami ng pagbating matatanggap ngayong Pasko. Salamat sa pagbisita!",
   "Keep a copy of your unsent greeting":
     "Kopyahin ang hindi pa naipapadalang pagbati",
-  "Decorating is temporarily unavailable.":
-    "Pansamantalang hindi puwedeng maglagay ng palamuti.",
-  "This tree is full of ornaments, but there’s room for Christmas gifts underneath. Tuck a sealed greeting inside.":
-    "Puno na ang mga sanga pero may lugar pa sa ilalim para sa mga regalo. Maglagay ng lihim na pagbati sa loob.",
-  "Leave a little Christmas cheer. Pick an ornament and tuck a sealed greeting inside.":
-    "Maghatid ng saya ngayong Pasko. Pumili ng palamuti at maglagay ng lihim na pagbati.",
+  "Gifts are temporarily unavailable.":
+    "Pansamantalang hindi makapag-iwan ng regalo.",
+  "Leave a gift under the tree with a sealed Christmas greeting.":
+    "Mag-iwan ng regalo sa ilalim ng puno na may selyadong pagbati sa Pasko.",
   "Leave a Gift": "Mag-iwan ng regalo",
   "Decorate Tree": "Maglagay ng palamuti",
   "Choose a keepsake for your gift": "Pumili ng alaala para sa regalo",
@@ -80,8 +76,8 @@ export const filipino: Readonly<Record<string, string>> = {
   "Skip to content": "Lumaktaw sa nilalaman",
   "How it works": "Paano ito?",
   "A Christmas tree": "Punong Pamasko",
-  "Invite friends to hang ornaments with secret messages. Open each one on Christmas Day.":
-    "Anyayahan ang mga kaibigan na magsabit ng palamuting may lihim na mensahe. Buksan ang bawat isa sa Pasko.",
+  "Decorate your tree and invite friends to leave gifts with secret messages. Open each one on Christmas Day.":
+    "Palamutian ang puno mo at anyayahan ang mga kaibigan na mag-iwan ng mga regalong may lihim na mensahe. Buksan ang bawat isa sa Pasko.",
   "An example from Maya’s Christmas": "Isang halimbawa mula sa Pasko ni Maya",
   "You name your tree “Pasko at Home” and choose a warm golden glow.":
     "Pinangalanan mong “Pasko sa Bahay” ang puno mo at pinili ang gintong liwanag.",
@@ -89,8 +85,8 @@ export const filipino: Readonly<Record<string, string>> = {
   "You send Maya your public invite link. Your recovery code stays private.":
     "Ipinadala mo kay Maya ang pampublikong link ng imbitasyon. Ikaw lang ang may alam ng code sa pagbawi.",
   "A keepsake arrives": "May bagong alaala",
-  "Maya hangs a little parol. Her greeting stays sealed until Christmas.":
-    "Nagsabit si Maya ng munting parol. Mananatiling selyado ang pagbati niya hanggang Pasko.",
+  "Maya wraps a little parol with a greeting that stays sealed until Christmas.":
+    "Ibinalot ni Maya ang munting parol kasama ang pagbating mananatiling selyado hanggang Pasko.",
   "Open on Christmas Day": "Buksan sa araw ng Pasko",
   "“Remember the parol we made with Lola? I still light it every December.” — Maya":
     "“Naalala mo pa ba ang parol na ginawa natin kasama si Lola? Sinisindihan ko pa rin iyon tuwing Disyembre.” — Maya",
@@ -98,8 +94,8 @@ export const filipino: Readonly<Record<string, string>> = {
   "My trees": "Mga puno ko",
   "Preview in 3D": "Silipin sa 3D",
   "Join a Tree": "Bumisita sa puno",
-  "Use a friend’s invite code to visit their tree. Pick an ornament and tuck a greeting inside. Only the tree owner can open it from Christmas Day.":
-    "Gamitin ang code ng kaibigan mo para bisitahin ang puno niya. Pumili ng palamuti at maglagay ng pagbati. Ang may-ari lang ang makabubukas nito mula sa araw ng Pasko.",
+  "Visit a friend’s tree with their invite code. Wrap a gift with a greeting only they can open starting Christmas Day.":
+    "Gamitin ang code ng kaibigan mo para bisitahin ang puno niya. Magbalot ng regalo na may pagbating siya lang ang makabubukas mula sa araw ng Pasko.",
   "Create Your Tree": "Gumawa ng puno",
   "Enter the 12 letters and numbers from your invite.":
     "Ilagay ang 12 titik at numero ng imbitasyon.",
@@ -107,8 +103,8 @@ export const filipino: Readonly<Record<string, string>> = {
   "Visit tree": "Bisitahin ang puno",
   "Frequently asked questions": "Mga madalas itanong",
   "About Ornami": "Tungkol sa Ornami",
-  "Create a tree and invite friends to decorate it.":
-    "Gumawa ng puno at anyayahan ang mga kaibigan na palamutian ito.",
+  "Decorate your tree and invite friends to leave gifts.":
+    "Palamutian ang puno mo at anyayahan ang mga kaibigan na mag-iwan ng regalo.",
   "Do I need an account?": "Kailangan ko ba ng account?",
   "No. Save your private recovery code after creating your tree.":
     "Hindi. Itago ang pribadong code pagkatapos gumawa ng puno.",
@@ -176,8 +172,8 @@ export const filipino: Readonly<Record<string, string>> = {
   "The current code and link will stop working immediately. Continue?":
     "Agad na mawawalan ng bisa ang kasalukuyang code at link. Magpatuloy?",
   "Invite friends": "Mag-imbita ng mga kaibigan",
-  "Guests can use your link or invite code to decorate your tree. Keep your recovery code private.":
-    "Magagamit ng mga bisita ang link o code ng imbitasyon para palamutian ang puno mo. Ilihim ang code sa pagbawi.",
+  "Guests can use your link or invite code to leave a gift with a greeting. Keep your recovery code private.":
+    "Magagamit ng mga bisita ang link o code ng imbitasyon para mag-iwan ng regalong may pagbati. Ilihim ang code sa pagbawi.",
   "Regenerate link": "Palitan ang link",
   "Disable invites": "Ihinto ang mga imbitasyon",
   "Create invite link": "Gumawa ng imbitasyon",
@@ -366,8 +362,10 @@ export const filipino: Readonly<Record<string, string>> = {
   "This clears every ornament on your preview tree. You can undo this once.":
     "Mawawala ang lahat ng palamuti sa silip na ito. Maaari itong ibalik nang isang beses.",
   "Remove all": "Alisin lahat",
-  "Only guests can add ornaments and gifts. Share your invite to get started.":
-    "Mga bisita lang ang puwedeng magdagdag ng mga palamuti at regalo. Ibahagi ang imbitasyon mo.",
+  "Only guests can leave gifts. Decorate your tree in My trees.":
+    "Mga bisita lang ang puwedeng mag-iwan ng regalo. Palamutian ang puno mo sa Mga puno ko.",
+  "Owner decorations save automatically.":
+    "Kusang nase-save ang mga palamuti ng may-ari.",
   "Sound effects": "Mga tunog",
   "Refreshing clears your decorations.":
     "Mawawala ang mga palamuti kapag nag-refresh.",

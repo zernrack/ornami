@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Appearance } from "../tree/themes";
-import { appearance, glow } from "../tree/persistence/validation";
+import { ornamentId, appearance, glow } from "../tree/persistence/validation";
 import type { Placement } from "../tree/ornaments/editor";
 
 const email = z
@@ -58,6 +58,7 @@ export const requests = z.discriminatedUnion("action", [
     confirmation: z.literal("DELETE"),
   }),
   z.strictObject({ action: z.literal("logout"), treeId }),
+  z.strictObject({ action: z.literal("add"), treeId, ornamentId, slotId }),
   z.strictObject({
     action: z.literal("move"),
     treeId,
@@ -106,6 +107,7 @@ export interface Reply {
   card?: GreetingCardData;
   openedAt?: string;
   themes?: Summary[];
+  available?: Placement["ornamentId"][];
   trees?: Summary[];
   tree?: ManagedTree;
   treeId?: string;

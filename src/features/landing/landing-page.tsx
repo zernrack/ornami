@@ -66,7 +66,7 @@ export function LandingPage() {
           </div>
           <div className="w-full min-w-0 max-w-md lg:self-start">
             <p className="mx-auto mb-4 max-w-sm leading-snug text-pretty text-muted-foreground sm:text-lg lg:mx-0 lg:mb-7 lg:max-w-md lg:leading-relaxed">
-              <Text copy="Invite friends to hang ornaments with secret messages. Open each one on Christmas Day." />
+              <Text copy="Decorate your tree and invite friends to leave gifts with secret messages. Open each one on Christmas Day." />
             </p>
             <TreeActions />
             <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-sm text-muted-foreground lg:mt-3 lg:justify-start">

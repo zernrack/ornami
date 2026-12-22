@@ -22,6 +22,16 @@ test("phone creation, private handoff, settings and deliberate deletion", async 
       actions.filter((a) => a === "open").length === 1
     )
       return route.fulfill({ status: 503, json: {} });
+    if (command.action === "add")
+      return route.fulfill({
+        json: {
+          placement: {
+            id: "owner-1",
+            ornamentId: command.ornamentId,
+            slotId: command.slotId,
+          },
+        },
+      });
     const data =
       command.action === "home"
         ? { themes, trees: [] }
@@ -63,8 +73,16 @@ test("phone creation, private handoff, settings and deliberate deletion", async 
   ).toBeFocused();
   expect(actions).not.toContain("invite");
   await expect(page.getByText("0 / 50 placed")).toBeVisible();
-  await expect(page.getByLabel("Ornament picker")).toHaveCount(0);
-  await expect(page.getByText(/Only guests can add/)).toBeVisible();
+  await expect(page.getByLabel("Ornament picker")).toBeVisible();
+  await page
+    .getByRole("button", { name: /Mini parol/ })
+    .first()
+    .click();
+  await expect(page.getByText("1 / 50 placed")).toBeVisible();
+  expect(actions).toContain("add");
+  await page
+    .getByLabel("Ornament picker")
+    .screenshot({ path: test.info().outputPath("picker.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );

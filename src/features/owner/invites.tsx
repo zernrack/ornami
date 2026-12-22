@@ -54,13 +54,18 @@ export function Invites({
         </h2>
         <p className={small}>
           {tr(
-            "Guests can use your link or invite code to decorate your tree. Keep your recovery code private.",
+            "Guests can use your link or invite code to leave a gift with a greeting. Keep your recovery code private.",
           )}
         </p>
         {code ? (
           <>
             <InviteActions key={code} code={code} copyOnly />
-            <ShareTree key={tree.id + code} tree={tree} capture={capture} busy={busy} />
+            <ShareTree
+              key={tree.id + code}
+              tree={tree}
+              capture={capture}
+              busy={busy}
+            />
             <div className="flex flex-wrap gap-x-5">
               <button
                 className={link}
@@ -101,7 +106,7 @@ export function Invites({
         </p>
         <p>
           {quantity(tree.placements.length, "ornament")} ·{" "}
-          {quantity(gifts, "overflow gift")} · {received.length}/
+          {quantity(gifts, "gift")} · {received.length}/
           {limits.greetings} {tr("greetings")}
         </p>
         {hidden > 0 && (

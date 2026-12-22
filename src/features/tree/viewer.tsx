@@ -54,17 +54,14 @@ export interface ViewerProps {
   glow?: Glow;
   appearance?: Appearance;
   editing?: boolean;
+  available?: readonly Placement["ornamentId"][];
   capture?: import("./capture").Capture;
   reveal?: { targets: RevealTarget[]; select: (id: string) => void };
   previewOnly?: boolean;
   giftCount?: number;
   giftFinishes?: readonly (Placement["finish"] | null)[];
   receivedGiftIds?: readonly string[];
-  guestSlots?: {
-    available: readonly string[];
-    selected: string;
-    choose: (slot: string) => void;
-  };
+  publicTree?: boolean;
   saved?: readonly Placement[];
   persist?: (
     previous: readonly Placement[],

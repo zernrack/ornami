@@ -49,7 +49,7 @@ async function setup() {
   const input = {
     action: "contribute",
     code,
-    slotId,
+    kind: "gift",
     ornamentId: "parol",
     submissionId: crypto.randomUUID(),
     message: "synthetic sealed contents",
@@ -139,7 +139,8 @@ it("isolates sealed text, permits owner-only moderation and cascades deletion", 
     { finish: {} },
     { finish: { color: "url(unsafe)" } },
     { finish: { trim: "<svg>" } },
-    { finish: { pattern: "diamonds" } },
+    { kind: "hanging", slotId },
+    { kind: undefined, slotId },
     { finish: { pattern: "script" } },
     { finish: { message: "private" } },
     { finish: { placementId: crypto.randomUUID() } },
@@ -148,7 +149,7 @@ it("isolates sealed text, permits owner-only moderation and cascades deletion", 
     { sender: "a".repeat(61) },
     { ornamentId: "missing" },
     { slotId: "invalid" },
-    { ornamentId: "gift" },
+    { slotId },
     { action: "remove" },
     { action: "move" },
   ])
@@ -160,7 +161,8 @@ it("isolates sealed text, permits owner-only moderation and cascades deletion", 
   });
   const data = (await post(read, cookie)).body;
   expect(data.contributed).toBe(true);
-  expect(data.placements).toEqual([{ ornamentId: "parol", slotId }]);
+  expect(data.placements).toEqual([]);
+  expect(data.giftCount).toBe(1);
   expect(Object.keys(data).sort()).toEqual([
     "available",
     "contributed",
@@ -197,51 +199,45 @@ it("isolates sealed text, permits owner-only moderation and cascades deletion", 
   await expect(
     manage(db, { ...remove, treeId: stranger.treeId }, stranger.auth, send),
   ).rejects.toMatchObject({ status: 409 });
-  await manage(db, remove, auth, send);
-  expect(await stored()).toHaveLength(0);
+  await expect(manage(db, remove, auth, send)).rejects.toMatchObject({
+    status: 403,
+  });
+  expect(await stored()).toHaveLength(1);
 });
-it("enforces configured capacity, concurrent slot uniqueness, browser and retry keys", async () => {
-  const { treeId, code, input } = await setup();
-  await db
-    .update(trees)
-    .set({ config: { profile: "pasko-v1", slotIds: [slotId, other] } })
-    .where(eq(trees.id, treeId));
-  const visitors = [secret(), secret()];
-  const attempts = visitors.map(() => ({
+it("keeps owner slots and anonymous gifts independent under contention", async () => {
+  const { treeId, code, input, auth } = await setup();
+  const visitor = secret();
+  const results = await Promise.all(
+    [visitor, secret()].map((id) => contribute(db, input, id)),
+  );
+  expect(results.sort()).toEqual([201, 409]);
+  const second = {
     ...input,
     submissionId: crypto.randomUUID(),
-  }));
-  const results = await Promise.all(
-    attempts.map((a, i) => contribute(db, a, visitors[i])),
-  );
-  expect([...results].sort()).toEqual([201, 409]);
-  const i = results.indexOf(201);
-  expect(
-    await contribute(db, { ...attempts[i], slotId: other }, secret()),
-  ).toBe(409);
-  expect(await contribute(db, { ...input, slotId: other }, visitors[i])).toBe(
-    409,
-  );
-  expect(
-    await contribute(db, { ...input, slotId: slots[2].id }, secret()),
-  ).toBe(400);
+    message: "x".repeat(500),
+  };
+  const browser = secret();
+  expect(await contribute(db, second, browser)).toBe(201);
   expect(
     await contribute(
       db,
-      { ...input, slotId: other, message: "x".repeat(500) },
-      secret(),
-    ),
-  ).toBe(201);
-  expect(
-    await contribute(
-      db,
-      { ...input, submissionId: crypto.randomUUID() },
-      secret(),
+      { ...second, submissionId: crypto.randomUUID() },
+      browser,
     ),
   ).toBe(409);
-  const full = await visit(db, code, secret());
-  expect(full?.placements).toHaveLength(2);
-  expect(full?.contributed).toBe(false);
+  const add = { action: "add", treeId, ornamentId: "bell", slotId } as const;
+  const placed = await Promise.allSettled([
+    manage(db, add, auth, send),
+    manage(db, add, auth, send),
+  ]);
+  expect(placed.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  expect(placed.find((r) => r.status === "rejected")?.reason.status).toBe(409);
+  const view = await visit(db, code, secret());
+  expect(view?.placements).toEqual([{ ornamentId: "bell", slotId }]);
+  expect(view?.giftCount).toBe(2);
+  const saved = (await manage(db, { action: "open", treeId }, auth, send)).body
+    .tree!;
+  expect(saved.received.map((r) => r.kind)).toEqual(["gift", "gift"]);
 });
 it("rolls back placement when the greeting constraint rejects the write", async () => {
   const { treeId, input } = await setup();
@@ -270,24 +266,20 @@ it("fills every slot, then stores independent sealed gifts and enforces the fina
     ...gift(),
     finish: { color: "ube", trim: "mint", pattern: "diamonds" } as const,
   };
-  expect(await contribute(db, first, browser)).toBe(409);
-  // These existing owner decorations use visual capacity only.
+  const finish = { color: "lagoon", trim: "gold" } as const;
   await db.insert(placements).values(
-    slots.slice(1).map((s) => ({
+    slots.map((s, i) => ({
       treeId,
       slotId: s.id,
       ornamentId:
-        s.surface === "ground" ? ("gift" as const) : ("bell" as const),
+        i === 0
+          ? ("parol" as const)
+          : s.surface === "ground"
+            ? ("gift" as const)
+            : ("bell" as const),
+      finish: i === 0 ? finish : undefined,
     })),
   );
-  const finish = { color: "lagoon", trim: "gold" } as const;
-  const contenders = await Promise.all(
-    [
-      { ...input, finish },
-      { ...input, finish, submissionId: crypto.randomUUID() },
-    ].map((entry) => contribute(db, entry, secret())),
-  );
-  expect(contenders.sort()).toEqual([201, 409]);
   const read = { action: "visit", code };
   const { cookie } = await post(read);
   vi.stubGlobal("fetch", async () =>
@@ -321,7 +313,7 @@ it("fills every slot, then stores independent sealed gifts and enforces the fina
   );
   expect(JSON.stringify([view, saved])).not.toContain(input.message);
   // Exercise the actual write path up to the configured ceiling.
-  for (let n = 2; n < limits.greetings - 1; n++)
+  for (let n = 1; n < limits.greetings - 1; n++)
     expect(await contribute(db, gift(), secret())).toBe(201);
   const results = await Promise.all(
     [secret(), secret()].map((id) => contribute(db, gift(), id)),
@@ -329,7 +321,7 @@ it("fills every slot, then stores independent sealed gifts and enforces the fina
   expect(results.sort()).toEqual([201, 409]);
   const full = await visit(db, code, browser);
   expect(full).toMatchObject({
-    giftCount: limits.greetings - 1,
+    giftCount: limits.greetings,
     limitReached: true,
   });
   expect(full?.placements).toHaveLength(slots.length);
@@ -346,7 +338,7 @@ it("fills every slot, then stores independent sealed gifts and enforces the fina
     .from(placements)
     .innerJoin(greetings, eq(greetings.placementId, placements.id))
     .where(and(eq(placements.treeId, treeId), eq(placements.kind, "gift")));
-  expect(boxes).toHaveLength(limits.greetings - 1);
+  expect(boxes).toHaveLength(limits.greetings);
   expect(boxes.every((b) => b.slot === null && b.model === "parol")).toBe(true);
   const remove = {
     action: "remove",
@@ -431,13 +423,13 @@ it("upgrades an existing task 6 ornament in place and rejects mismatched placeme
 it("protects received Christmas gift decorations while owner-added presents remain editable", async () => {
   const { treeId, auth, input } = await setup();
   const floor = slots.filter((s) => s.surface === "ground");
-  expect(
-    await contribute(
-      db,
-      { ...input, ornamentId: "gift", slotId: floor[0].id },
-      secret(),
-    ),
-  ).toBe(201);
+  expect(await contribute(db, { ...input, ornamentId: "gift" }, secret())).toBe(
+    201,
+  );
+  await db
+    .update(placements)
+    .set({ kind: "hanging", slotId: floor[0].id })
+    .where(eq(placements.treeId, treeId));
   const guest = (await manage(db, { action: "open", treeId }, auth, send)).body
     .tree!.received[0];
   await expect(
@@ -527,6 +519,11 @@ it("restyles a legacy tree without changing sealed gifts, hanging contributions 
     .set({ config: { profile: "pasko-v1", slotIds: [slotId] } })
     .where(eq(trees.id, treeId));
   expect(await contribute(db, input, secret())).toBe(201);
+  // Simulate a pre-change guest ornament with its original sealed greeting.
+  await db
+    .update(placements)
+    .set({ kind: "hanging", slotId })
+    .where(eq(placements.treeId, treeId));
   expect(
     await contribute(
       db,
@@ -655,8 +652,6 @@ it("blocks self-contribution through the public link only for the active owner o
     Response.json({ success: true, hostname: "app.example" }),
   );
   expect((await post(a.input, cookies)).status).toBe(403);
-  const gift = { ...a.input, kind: "gift", slotId: undefined };
-  expect((await post(gift, cookies)).status).toBe(403);
   expect((await post(read, b.ownerCookie)).body.viewOnly).toBeUndefined();
   expect(
     (await post(a.input, visit.cookie + "; " + b.ownerCookie)).status,

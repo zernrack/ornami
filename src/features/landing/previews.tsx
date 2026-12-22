@@ -68,7 +68,7 @@ export function TreeActions() {
           </DialogTitle>
           <DialogDescription className="text-base leading-relaxed">
             {tr(
-              "Use a friend’s invite code to visit their tree. Pick an ornament and tuck a greeting inside. Only the tree owner can open it from Christmas Day.",
+              "Visit a friend’s tree with their invite code. Wrap a gift with a greeting only they can open starting Christmas Day.",
             )}
           </DialogDescription>
           <form
@@ -133,7 +133,7 @@ export function Help() {
           {tr("About Ornami")}
         </DialogTitle>
         <DialogDescription>
-          {tr("Create a tree and invite friends to decorate it.")}
+          {tr("Decorate your tree and invite friends to leave gifts.")}
         </DialogDescription>
         <dl className="grid gap-2 leading-relaxed [&_dt]:font-bold">
           <dt>{tr("Do I need an account?")}</dt>

@@ -15,7 +15,7 @@ const tree = {
   slotIds,
   siteKey: "mock",
 };
-test("join on mobile, choose a branch, recover from a race and confirm once", async ({
+test("join on mobile, wrap a gift, recover from a race and confirm once", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -41,13 +41,20 @@ test("join on mobile, choose a branch, recover from a race and confirm once", as
     }
     if (body.action === "visit")
       return route.fulfill({
-        json: { ...tree, placements, contributed: ids.length === 2 },
+        json: {
+          ...tree,
+          placements,
+          giftCount: Number(ids.length === 2),
+          ownGift: true,
+          contributed: ids.length === 2,
+        },
       });
     expect(body.ornamentId).toBe("parol");
     expect(body.challenge).toBe("mock");
-    expect(body.slotId).toBe(slotIds[ids.length]);
+    expect(body.kind).toBe("gift");
+    expect(body).not.toHaveProperty("slotId");
     ids.push(body.submissionId);
-    placements.push({ slotId: body.slotId, ornamentId: body.ornamentId });
+
     return route.fulfill({ status: ids.length === 1 ? 409 : 201, json: {} });
   });
   await page.goto("/");
@@ -55,25 +62,18 @@ test("join on mobile, choose a branch, recover from a race and confirm once", as
   await page.getByLabel("Invite code").fill("abcd-efgh-2345");
   await page.getByRole("button", { name: "Visit tree" }).press("Enter");
   await expect(page).toHaveURL("/t/" + code);
-  await page.getByText("Decorate Tree").tap();
+  await page.getByRole("button", { name: "Leave a Gift" }).tap();
   await page.getByRole("button", { name: "Mini parol" }).tap();
   await page.getByLabel("Christmas greeting").fill("synthetic draft");
-  await page.getByRole("button", { name: "Choose a spot" }).tap();
-  await page.getByRole("button", { name: "Choose spot 1", exact: true }).tap();
+  await page.getByRole("button", { name: "Review gift" }).tap();
+  await expect(page.getByLabel("Available spot")).toHaveCount(0);
   const submit = page.getByRole("button", { name: "Confirm and seal" });
   await submit.tap();
   await expect(page.getByText(/tree changed/)).toBeVisible();
   await expect(page.getByLabel("Christmas greeting")).toHaveValue(
     "synthetic draft",
   );
-  await page.getByRole("button", { name: "Choose a spot" }).click();
-  await expect(
-    page.locator('button[aria-label="Choose spot 1"]'),
-  ).toBeDisabled();
-  await expect(page.getByLabel("Available spot").locator("option")).toHaveCount(
-    2,
-  );
-  await page.getByLabel("Available spot").selectOption(slotIds[1]);
+  await page.getByRole("button", { name: "Review gift" }).click();
   await submit.click();
   await expect(page.getByText(/Salamat/)).toBeVisible();
   expect(ids).toHaveLength(2);
@@ -81,7 +81,7 @@ test("join on mobile, choose a branch, recover from a race and confirm once", as
   await expect.poll(() => failedRefresh).toBe(true);
   await expect(page.getByText(/couldn’t confirm/)).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText(/2 ornaments/)).toBeVisible();
+  await expect(page.getByText(/0 ornaments · 1 gift/)).toBeVisible();
   await expect(page.getByText(/Salamat/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Edit Mini parol|Remove|Tree settings/ }),
@@ -113,7 +113,7 @@ test("invalid invites, full branches and the greeting ceiling show distinct stat
     }),
   );
   await page.reload();
-  await expect(page.getByText(/tree is full/)).toBeVisible();
+  await expect(page.getByText(/Leave a gift under/)).toBeVisible();
   await expect(page.getByText("Decorate Tree")).toHaveCount(0);
   await page.getByRole("button", { name: "Leave a Gift" }).click();
   await expect(page.getByText("Review gift")).toBeDisabled();
@@ -202,7 +202,7 @@ test("owner can share, rotate, disable and moderate without executing sender mar
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(page.getByText("0 received · 50 spots left")).toBeVisible();
 });
-test("a small phone can select a spot without WebGL", async ({ page }) => {
+test("a small phone can review a gift without WebGL", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 730 });
   await page.addInitScript(() => {
     Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
@@ -225,14 +225,14 @@ test("a small phone can select a spot without WebGL", async ({ page }) => {
   );
   await page.goto("/t/" + code);
   await expect(page.getByText(/3D is unavailable/)).toBeVisible();
-  await page.getByText("Decorate Tree").tap();
+  await page.getByRole("button", { name: "Leave a Gift" }).tap();
   await page.getByRole("button", { name: "Christmas gift" }).tap();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
   await page.getByLabel("Christmas greeting").fill("Merry Christmas");
-  await page.getByRole("button", { name: "Choose a spot" }).tap();
-  await page.getByLabel("Available spot").selectOption("ground-v1-0");
+  await page.getByRole("button", { name: "Review gift" }).tap();
+  await expect(page.getByLabel("Available spot")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Confirm and seal" }),
   ).toBeDisabled();
@@ -272,23 +272,22 @@ test("a mobile guest keeps their selected keepsake, name and greeting when the l
     return r.fulfill({ status: submitted.length === 1 ? 409 : 201, json: {} });
   });
   await page.goto("/t/" + code);
-  await page.getByText("Decorate Tree").tap();
+  await page.getByRole("button", { name: "Leave a Gift" }).tap();
   await page.getByRole("button", { name: "Mini parol" }).tap();
   await page.getByLabel("Your name").fill("Lola");
   await page.getByLabel("Christmas greeting").fill("Pasko fixture");
   await page
     .locator("summary")
-    .filter({ hasText: "Personalize ornament" })
+    .filter({ hasText: "Personalize wrapping" })
     .tap();
   await page.getByRole("button", { name: "ube", exact: true }).tap();
   await page.getByRole("button", { name: "mint", exact: true }).tap();
-  await expect(page.locator('summary svg [fill="#9951ba"]')).toBeVisible();
+  await expect(page.locator('summary svg:has([fill="#9951ba"])')).toBeVisible();
   await page.locator("#card").evaluate((e) => e.scrollIntoView());
   await page.screenshot({ path: test.info().outputPath("ornament.png") });
-  await page.getByRole("button", { name: "Choose a spot" }).tap();
-  await page.getByLabel("Available spot").selectOption(slotIds[0]);
-  await page.getByText("Confirm and seal").tap();
-  await expect(page.getByText(/last spot was taken/)).toBeVisible();
+  await page.getByRole("button", { name: "Review gift" }).tap();
+  await page.getByText("Confirm and seal gift").tap();
+  await expect(page.getByText(/tree changed/)).toBeVisible();
   await expect(page.getByLabel("Your name")).toHaveValue("Lola");
   await expect(page.getByLabel("Christmas greeting")).toHaveValue(
     "Pasko fixture",
@@ -406,7 +405,7 @@ test("language persists across visits without changing invite, names, draft or r
     page.getByRole("heading", { name: "Open", exact: true }),
   ).toBeVisible();
   await expect(page.getByText(/Oras sa Maynila/)).toContainText("Oras mo");
-  await page.getByText("Maglagay ng palamuti", { exact: true }).tap();
+  await page.getByText("Mag-iwan ng regalo", { exact: true }).tap();
   await page.getByLabel("Pagbati sa Pasko").fill("Christmas gift");
   await language.selectOption("en");
   await expect(page.getByLabel("Christmas greeting")).toHaveValue(
@@ -440,7 +439,7 @@ test("own invite is view only even when the tree has room for gifts", async ({
       }),
     );
     await page.goto("/t/" + code);
-    await expect(page.getByText(/Only guests can add/)).toBeVisible();
+    await expect(page.getByText(/Only guests can leave gifts/)).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Decorate Tree|Leave a Gift/ }),
     ).toHaveCount(0);

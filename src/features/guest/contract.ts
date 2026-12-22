@@ -36,14 +36,10 @@ const fields = {
   message,
   challenge: z.string().min(1).max(2048).optional(),
 };
-export const contribution = z.union([
-  z.strictObject({
-    ...fields,
-    kind: z.literal("hanging").optional(),
-    slotId: z.string().min(1).max(64),
-  }),
-  z.strictObject({ ...fields, kind: z.literal("gift") }),
-]);
+export const contribution = z.strictObject({
+  ...fields,
+  kind: z.literal("gift"),
+});
 export const guestRequest = z.union([
   z.strictObject({ action: z.literal("visit"), code: invite }),
   contribution,
