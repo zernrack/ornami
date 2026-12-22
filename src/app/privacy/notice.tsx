@@ -13,8 +13,8 @@ const copy = {
     "Makikita agad ng may-ari ang pangalan mo kung naglagay ka nito, pati ang oras ng pagpapadala. Nakaimbak ang pagbati kasama ng palamuti. Mababasa ito ng may-ari pagsapit ng hatinggabi ng Disyembre 25 sa Maynila para sa Paskong iyon. Agad mababasa ang mga susunod na pagbati. May kontrol sa access sa mga mensahe pero walang end-to-end encryption.",
   ],
   cards: [
-    "Story and square images are made on your device. They include public tree details, the invite code and greeting count. Disabling an invite stops new visits through that link. We can’t recall copies or screenshots.",
-    "Ginagawa sa device mo ang mga larawan para sa Story at parisukat na post. Kasama ang pampublikong detalye ng puno, code ng imbitasyon at bilang ng pagbati. Kapag pinatay ang imbitasyon, hindi na magagamit ang link sa pagbisita. Hindi na mababawi ang mga kopya o screenshot.",
+    "Story and square images are made on your device. They include public tree details and the invite link or code. Disabling an invite stops new visits through that link. We can’t recall copies or screenshots.",
+    "Ginagawa sa device mo ang mga larawan para sa Story at parisukat na post. Kasama ang pampublikong detalye ng puno at link o code ng imbitasyon. Kapag pinatay ang imbitasyon, hindi na magagamit ang link sa pagbisita. Hindi na mababawi ang mga kopya o screenshot.",
   ],
   storage: ["What we store and why", "Ano ang iniimbak at bakit"],
   cookies: [

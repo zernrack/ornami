@@ -6,7 +6,7 @@ export const metadata = {
   referrer: "no-referrer",
 } as const;
 
-const support = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "rackhold@proton.me";
+const support = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "report@ornami.xyz";
 
 export default function Privacy() {
   return (

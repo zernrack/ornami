@@ -131,7 +131,7 @@ In **Workers & Pages → ornami → Settings → Build**, review the repository,
 | --- | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | `https://ornami.rackhold.workers.dev` if confirmed as canonical, otherwise the exact authorized custom origin | Exact approved HTTPS origin of this Preview from the Previews tab |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Existing public site key of the production widget | Separate public site key authorized for that preview hostname |
-| `NEXT_PUBLIC_SUPPORT_EMAIL` | `rackhold@proton.me` | Same approved public address |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | `report@ornami.xyz` | Same approved public address |
 | `VINEXT_KV_PRODUCTION_ID` | ID currently bound to production `VINEXT_KV_CACHE` | Same ID for comparison only |
 | `VINEXT_KV_PREVIEW_ID` | Omit | Distinct, existing nonproduction namespace ID |
 | `PREVIEW_NEON_BRANCH_ID` | Omit | Independently verified nonproduction Neon branch ID starting with `br-` |
@@ -251,7 +251,7 @@ Future features must preserve registration-free participation. The public invite
 
 ### Sharing a tree
 
-In **My trees**, enable an invite under **Invite friends**, then choose **Share tree**. Rotate the tree before opening the dialog to choose a view. Story (1080 × 1920) and square (1080 × 1080) PNGs are composed locally with the public name, visible decorations, greeting count and public code. After the server’s Christmas reveal instant the invitation becomes a celebration. Private messages and sender details are excluded. No upload or database migration is required.
+In **My trees**, enable an invite under **Invite friends**, then choose **Share tree**. Rotate the tree before opening the dialog to choose a view. Story (1080 × 1920) and square (1080 × 1080) PNGs are composed locally with the public name, visible decorations and public invite address (or the code if the address is unavailable). After the server’s Christmas reveal instant the invitation becomes a celebration. Private messages and sender details are excluded. No upload or database migration is required.
 
 The browser needs WebGL for personalized images. Copy the invite even if capture fails. File and URL sharing depend on device support and a secure context. For Stories, download the PNG and add the copied link manually with the app’s link sticker. Regenerating or disabling an invite invalidates its code, but cannot recall downloaded cards or previews cached by other platforms.
 

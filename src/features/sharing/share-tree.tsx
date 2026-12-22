@@ -55,7 +55,7 @@ export function ShareTree({ tree, capture, busy }: Props & { busy: boolean }) {
             {tr("Share your tree")}
           </DialogTitle>
           <DialogDescription className="mt-1">
-            {tr("Only your public tree and greeting count appear.")}
+            {tr("Only your public tree and invite appear.")}
           </DialogDescription>
         </div>
         <div className="grid grid-cols-2 rounded-full bg-muted p-1">
@@ -124,7 +124,6 @@ function Preview({ tree, capture, format }: Props & { format: Format }) {
             appearance: fresh.appearance,
             themeId: fresh.themeId,
             locale,
-            count: fresh.received.length,
             celebrating: fresh.serverNow >= Date.parse(fresh.revealAt),
           },
           () => {

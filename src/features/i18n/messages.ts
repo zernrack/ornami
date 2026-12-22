@@ -310,8 +310,8 @@ export const filipino: Readonly<Record<string, string>> = {
   "Ornami Christmas parol": "Parol ng Ornami",
   "Share tree": "Ibahagi",
   "Share your tree": "Ibahagi ang puno",
-  "Only your public tree and greeting count appear.":
-    "Puno at bilang lang ng mga pagbati ang makikita.",
+  "Only your public tree and invite appear.":
+    "Pampublikong puno at imbitasyon mo lang ang makikita.",
   "This is taking too long. Try again or copy the invite.":
     "Matagal ang paghihintay. Subukan ulit o kopyahin ang imbitasyon.",
   "This tree or invite changed. Reopen the tree to refresh.":

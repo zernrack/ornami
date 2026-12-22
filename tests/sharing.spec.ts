@@ -122,7 +122,11 @@ async function checkCards(
   await page.evaluate(() =>
     Object.defineProperty(navigator, "share", { value: undefined }),
   );
-  const trigger = page.getByRole("button", { name: "Share tree" });
+  const invites = page.locator("#invites");
+  await expect(invites.getByText("Share link")).toHaveCount(0);
+  const trigger = backdrop === "simbang-gabi"
+    ? invites.getByRole("button", { name: "Share tree" })
+    : page.getByRole("button", { name: "Share tree" }).first();
   await trigger.tap();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Share image")).toHaveCount(0);
@@ -171,8 +175,9 @@ async function checkCards(
     ]);
     expect(data.includes("PRIVATE")).toBe(false);
     const labels = await page.locator("body").getAttribute("data-labels");
-    expect(labels).toContain("24 greetings");
-    expect(labels).toContain("ABCD-EFGH-2345");
+    expect(labels).not.toContain("24 greetings");
+    const host = new URL(process.env.NEXT_PUBLIC_APP_URL || page.url()).host;
+    expect(labels).toContain(`Join  ·  ${host}/t/${code}`);
     expect(labels).toContain("Leave a wish");
     expect(labels).not.toContain("PRIVATE");
     await file.saveAs(info.outputPath(format + ".png"));
@@ -210,7 +215,7 @@ test("celebration, native sharing, cancellation and manual copy", async ({
       clipboard: { value: undefined },
     });
   });
-  await page.getByText("Share tree").tap();
+  await page.getByText("Share tree").first().tap();
   const d = page.getByRole("dialog");
   const download = page.waitForEvent("download");
   await d.getByText("Download story").tap();
@@ -227,7 +232,7 @@ test("celebration, native sharing, cancellation and manual copy", async ({
   await d.getByText("Share link").tap();
   await expect(page.locator("body")).toHaveAttribute(
     "data-shared",
-    new URL("/t/" + code, page.url()).href,
+    new URL("/t/" + code, process.env.NEXT_PUBLIC_APP_URL || page.url()).href,
   );
   await expect(d.getByText(/Couldn’t share/)).toHaveCount(0);
   await d.getByText("Copy link").tap();
@@ -245,7 +250,7 @@ test("image failure can retry and a disabled invite cannot export", async ({
       throw new DOMException("tainted", "SecurityError");
     };
   });
-  await page.getByText("Share tree").click();
+  await page.getByText("Share tree").first().click();
   const d = page.getByRole("dialog");
   await expect(d.getByRole("alert")).toContainText("Couldn’t make");
   await d.getByText("Try again").click();
@@ -276,7 +281,7 @@ test("missing artwork and URL-only sharing keep a public fallback", async ({
       throw Error();
     };
   });
-  await page.getByText("Share tree").click();
+  await page.getByText("Share tree").first().click();
   const d = page.getByRole("dialog");
   await expect(d.getByRole("alert")).toContainText("Couldn’t make");
   await d.getByText("Share link").click();
@@ -299,7 +304,7 @@ test("without WebGL owners can still copy the link", async ({ page }) => {
   });
   await setup(page, false, false);
   await expect(page.getByText(/3D is unavailable/)).toBeVisible();
-  await page.getByText("Share tree").click();
+  await page.getByText("Share tree").first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Copy link")).toBeVisible();
   await expect(dialog.getByRole("alert")).toContainText("Couldn’t make", {
@@ -314,7 +319,7 @@ test("Filipino cards keep the original name and public code in both formats", as
   await page.setViewportSize({ width: 360, height: 800 });
   await setup(page, true);
   await page.getByLabel("Language / Wika").selectOption("fil");
-  await page.getByRole("button", { name: "Ibahagi", exact: true }).click();
+  await page.locator("#invites").getByRole("button", { name: "Ibahagi", exact: true }).click();
   const dialog = page.getByRole("dialog");
   for (const height of [1920, 1080]) {
     if (height === 1080) {
@@ -332,9 +337,10 @@ test("Filipino cards keep the original name and public code in both formats", as
       .toBe(height);
     const text = await page.locator("body").getAttribute("data-labels");
     expect(text).toContain("Pasko sa Bahay");
-    expect(text).toContain("24 pagbati");
+    expect(text).not.toContain("24 pagbati");
     expect(text).toContain("Dalawin ang puno ko");
-    expect(text).toContain("ABCD-EFGH-2345");
+    const host = new URL(process.env.NEXT_PUBLIC_APP_URL || page.url()).host;
+    expect(text).toContain(`Sumali  ·  ${host}/t/${code}`);
     expect(text).not.toContain("PRIVATE_");
     expect(await page.locator("body").getAttribute("data-overflow")).toBeNull();
     expect(

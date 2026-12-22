@@ -562,7 +562,7 @@ export function OwnerPage() {
             </div>
           )}
           {mode === "manage" && tree && (
-            <Invites tree={tree} run={run} busy={busy} />
+            <Invites tree={tree} capture={capture} run={run} busy={busy} />
           )}
           {(mode === "create" || mode === "settings") && (
             <TreeForm
