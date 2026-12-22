@@ -1,0 +1,241 @@
+import { Check, Plus, Trash2, Undo2, X } from "lucide-react";
+import { useRef, type Dispatch, type RefObject } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogClose,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Artwork } from "./artwork";
+import { catalog, ornament } from "./catalog";
+import { capacity, slots } from "./anchors";
+import { selectedPlacement, type Action, type Editor } from "./editor";
+
+interface Props {
+  state: Editor;
+  act: Dispatch<Action>;
+}
+
+function isFull(state: Editor, surface: "branch" | "ground") {
+  return (
+    state.placements.filter((p) => ornament(p.ornamentId).surface === surface)
+      .length >= capacity[surface]
+  );
+}
+
+export function Picker({
+  state,
+  act,
+  getAngle,
+}: Props & { getAngle: () => number }) {
+  const current = selectedPlacement(state)?.ornamentId ?? state.lastAdded;
+  return (
+    <section
+      aria-label="Ornament picker"
+      className="mx-auto w-full max-w-md px-3 lg:col-start-1 lg:row-start-2 lg:self-start"
+    >
+      <div
+        role="group"
+        aria-label="Ornaments"
+        className="grid grid-cols-3 gap-2 lg:gap-3"
+      >
+        {catalog.map((item) => {
+          const active = current === item.id;
+          const full = isFull(state, item.surface);
+          return (
+            <button
+              type="button"
+              key={item.id}
+              aria-current={active}
+              disabled={full}
+              onClick={() =>
+                act({ type: "add", ornamentId: item.id, azimuth: getAngle() })
+              }
+              className="relative flex flex-col items-center justify-center gap-1 rounded-2xl border bg-background py-2 text-xs font-semibold text-balance shadow-sm hover:border-gold aria-[current=true]:border-primary aria-[current=true]:bg-muted aria-[current=true]:ring-1 aria-[current=true]:ring-primary lg:min-h-28 lg:text-sm disabled:opacity-60"
+            >
+              <Artwork item={item} />
+              <span>{item.name}</span>
+              {full && <span aria-hidden className="text-xs">Full</span>}
+              {active && (
+                <Check
+                  aria-hidden
+                  className="absolute top-1 right-1 size-5 rounded-full bg-primary p-0.5 text-primary-foreground"
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-1 lg:mt-4">
+        <span aria-live="polite" className="text-sm tabular-nums">
+          {state.placements.length} / {slots.length} placed
+        </span>
+        <Button
+          variant="ghost"
+          className="ml-auto min-h-11"
+          disabled={!state.previous}
+          onClick={() => act({ type: "undo" })}
+        >
+          <Undo2 aria-hidden />
+          Undo
+        </Button>
+        <Dialog>
+          <DialogTrigger
+            render={
+              <Button
+                variant="ghost"
+                className="min-h-11"
+                disabled={!state.placements.length}
+              />
+            }
+          >
+            Reset all
+          </DialogTrigger>
+          <DialogContent>
+            <DialogTitle>Remove all decorations?</DialogTitle>
+            <DialogDescription>
+              This clears every ornament on your preview tree. You can undo this
+              once.
+            </DialogDescription>
+            <DialogFooter>
+              <DialogClose
+                render={<Button variant="outline" className="min-h-11" />}
+              >
+                Cancel
+              </DialogClose>
+              <DialogClose
+                render={<Button className="min-h-11" />}
+                onClick={() => act({ type: "reset" })}
+              >
+                Remove all
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+      <p className="text-center text-sm text-muted-foreground lg:mt-3 lg:text-left">
+        Refreshing clears your decorations.
+      </p>
+    </section>
+  );
+}
+
+export function Instructions({ state, act }: Props) {
+  const selected = selectedPlacement(state);
+  const full = state.placements.length === slots.length;
+  return (
+    <div className="flex min-h-12 items-center justify-center gap-1 px-1 text-center text-sm font-semibold">
+      {selected && state.selection?.kind === "edit" ? (
+        <>
+          <span role="status">{ornament(selected.ornamentId).name}</span>
+          <Button
+            className="min-h-11"
+            disabled={isFull(state, ornament(selected.ornamentId).surface)}
+            onClick={() => act({ type: "move" })}
+          >
+            Move
+          </Button>
+          <Button
+            className="min-h-11"
+            variant="ghost"
+            onClick={() => act({ type: "remove" })}
+          >
+            <Trash2 aria-hidden />
+            Remove
+          </Button>
+        </>
+      ) : (
+        <span role="status">
+          {full ? "Tree full. Select a decoration to edit." : state.message}
+        </span>
+      )}
+      {state.selection && (
+        <Button
+          size="icon-lg"
+          variant="ghost"
+          aria-label="Cancel selection"
+          className="size-11"
+          onClick={() => act({ type: "cancel" })}
+        >
+          <X aria-hidden />
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export function SlotButtons({
+  state,
+  act,
+  layer,
+}: Props & { layer: RefObject<HTMLDivElement | null> }) {
+  const occupied = new Map(state.placements.map((p) => [p.slotId, p]));
+  const moving =
+    state.selection?.kind === "move" ? selectedPlacement(state) : undefined;
+  const start = useRef<{ x: number; y: number } | null>(null);
+  return (
+    <div
+      ref={layer}
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      {slots.map(({ id, surface }, index) => {
+        const placed = occupied.get(id);
+        const selected = placed && state.selection?.id === placed.id;
+        const active = moving
+          ? !placed && surface === ornament(moving.ornamentId).surface
+          : !!placed;
+        const label = placed
+          ? `Edit ${ornament(placed.ornamentId).name} at spot ${index + 1}`
+          : `Move to spot ${index + 1}`;
+        return (
+          <button
+            key={id}
+            type="button"
+            disabled={!active}
+            aria-label={label}
+            aria-pressed={!!selected}
+            className="pointer-events-auto invisible absolute top-0 left-0 grid size-8 touch-manipulation place-items-center rounded-full hover:ring-2 hover:ring-white focus-visible:ring-2 focus-visible:ring-white aria-pressed:ring-2 aria-pressed:ring-white disabled:pointer-events-none lg:size-10"
+            onPointerDown={(event) => {
+              start.current = event.isPrimary
+                ? { x: event.clientX, y: event.clientY }
+                : null;
+            }}
+            onPointerMove={(event) => {
+              if (
+                start.current &&
+                Math.hypot(
+                  event.clientX - start.current.x,
+                  event.clientY - start.current.y,
+                ) > 6
+              )
+                start.current = null;
+            }}
+            onPointerCancel={() => {
+              start.current = null;
+            }}
+            onClick={(event) => {
+              if (event.detail && !start.current) return;
+              start.current = null;
+              act(
+                placed
+                  ? { type: "select", id: placed.id }
+                  : { type: "attach", slotId: id },
+              );
+            }}
+          >
+            {active && !placed && (
+              <Plus
+                aria-hidden
+                className="size-5 rounded-full border border-gold bg-background text-foreground shadow-sm lg:size-6"
+              />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

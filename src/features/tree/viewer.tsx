@@ -15,7 +15,7 @@ const Scene = dynamic(() => import("./scene"), {
 
 export function StaticTree() {
   return (
-    <div className="m-auto flex w-full max-w-md flex-col items-center gap-2 text-center">
+    <div className="m-auto flex lg:col-start-2 lg:row-span-2 lg:row-start-1 w-full max-w-md flex-col items-center gap-2 text-center">
       <ChristmasTree />
       <p role="status" className="text-sm">
         3D is unavailable. Showing the illustrated tree.
