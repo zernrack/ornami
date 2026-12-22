@@ -29,6 +29,13 @@
       "when": 1797939454688,
       "tag": "0003_overflow_gifts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797940744184,
+      "tag": "0004_christmas_reveal",
+      "breakpoints": true
     }
   ]
 }

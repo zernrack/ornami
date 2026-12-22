@@ -284,7 +284,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
             {tree.ownGift
               ? "Your gift is under the tree."
               : "Your ornament is on the tree."}{" "}
-            Your greeting is sealed.
+            Your greeting is private to the tree owner.
           </p>
         ) : tree.limitReached ? (
           <>
@@ -376,8 +376,8 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
               />
             </label>
             <p className={small}>
-              {message.length}/500 · Greetings stay sealed. Only the owner can
-              see your name.
+              {message.length}/500 · Only the owner can see your name and read
+              your greeting from Christmas Day.
             </p>
             <Button type="submit" size="hero" disabled={!message.trim()}>
               {gift ? "Review gift" : "Choose a spot"}

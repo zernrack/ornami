@@ -1,0 +1,129 @@
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import Image from "next/image";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { call, RequestError } from "../owner/client";
+import type { GreetingCardData } from "../owner/contract";
+import type { Received } from "./status";
+
+interface Props {
+  treeId: string;
+  row: Received;
+  close: () => void;
+  expired: (e: RequestError) => void;
+  opened: (at: string) => void;
+}
+
+export function GreetingCard({ treeId, row, close, expired, opened }: Props) {
+  const [card, setCard] = useState<GreetingCardData>();
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const onClose = useEffectEvent(close);
+  const onExpired = useEffectEvent(expired);
+  // Keep the receipt tied to the selected ID even if the owner closes the card while saving.
+  const onOpened = useRef(opened);
+  const closed = useRef(false);
+  useEffect(() => {
+    let active = true;
+    const current = () => active && !closed.current && !document.hidden;
+    const target = { treeId, placementId: row.id };
+    function hide() {
+      if (document.hidden) {
+        closed.current = true;
+        onClose();
+      }
+    }
+    document.addEventListener("visibilitychange", hide);
+    async function read() {
+      try {
+        const { card } = await call({ ...target, action: "readGreeting" });
+        if (!current()) return;
+        if (!card) throw Error();
+        setCard(card);
+        const at =
+          card.openedAt ??
+          (await call({ ...target, action: "acknowledgeGreeting" })).openedAt;
+        if (!at) throw Error();
+        onOpened.current(at);
+      } catch (e) {
+        if (!current()) return;
+        if (e instanceof RequestError && e.status === 401) {
+          onExpired(e);
+          return;
+        }
+        setError(
+          e instanceof RequestError && e.status === 404
+            ? "This greeting is sealed or no longer available. Refresh the tree to check."
+            : e instanceof RequestError && e.status === 429
+              ? e.message
+              : "We couldn’t confirm this opening. Check your connection and try again.",
+        );
+      }
+    }
+    void read();
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, [treeId, row.id, attempt]);
+  return (
+    <Dialog
+      open
+      onOpenChange={(value) => {
+        if (!value) {
+          closed.current = true;
+          close();
+        }
+      }}
+    >
+      <DialogContent className="max-h-[88svh] overflow-y-auto rounded-3xl border-4 border-double border-gold bg-background px-6 py-7 text-center sm:max-w-md motion-reduce:animate-none">
+        <Image
+          className="mx-auto"
+          src="/parol.svg"
+          width={50}
+          height={60}
+          alt=""
+        />
+        <DialogTitle className="font-heading text-3xl italic leading-tight text-primary">
+          Maligayang Pasko!
+        </DialogTitle>
+        <DialogDescription className="text-base font-semibold text-foreground [overflow-wrap:anywhere]">
+          From {(card ? card.sender : row.sender) || "Anonymous"}
+        </DialogDescription>
+        {card ? (
+          <p
+            dir="auto"
+            className="border-y border-gold/50 py-5 text-start font-heading text-xl leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
+          >
+            {card.message}
+          </p>
+        ) : (
+          !error && <p role="status">Opening your greeting…</p>
+        )}
+        {error && (
+          <>
+            <p role="alert">{error}</p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setError("");
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Try again
+            </Button>
+          </>
+        )}
+        <DialogClose render={<Button size="hero" />}>
+          Back to my tree
+        </DialogClose>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -42,7 +42,11 @@ class SceneBoundary extends Component<{ children: ReactNode }> {
   }
 }
 
+export type RevealTarget = { id: string; opened: boolean; label: string } & (
+  { slotId: string } | { gift: number }
+);
 export interface ViewerProps {
+  reveal?: { targets: RevealTarget[]; select: (id: string) => void };
   previewOnly?: boolean;
   giftCount?: number;
   receivedGiftIds?: readonly string[];

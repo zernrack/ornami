@@ -57,6 +57,11 @@ export const trees = pgTable(
       .references(() => themes.id),
     config: jsonb().$type<TreeConfig>().notNull(),
     season: integer().notNull(),
+    revealAt: timestamp("reveal_at", { withTimezone: true })
+      .notNull()
+      .generatedAlwaysAs(
+        sql`make_timestamp(season,12,25,0,0,0) at time zone 'Asia/Manila'`,
+      ),
     ...timestamps(),
   },
   (t) => [
@@ -128,7 +133,7 @@ export const limits = pgTable(
   (t) => [index("limit_expiry_idx").on(t.until)],
 );
 
-// Write-only until the authorized reveal feature exists. No rendering joins.
+// Greeting text is selected only by the authorized single-message read.
 export const greetings = pgTable(
   "sealed_greetings",
   {
@@ -138,6 +143,7 @@ export const greetings = pgTable(
     sender: text("sender"),
     message: text("message").notNull(),
     revealAt: timestamp("reveal_at", { withTimezone: true }).notNull(),
+    openedAt: timestamp("opened_at", { withTimezone: true }),
     contributedAt: timestamp("contributed_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

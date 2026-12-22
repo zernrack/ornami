@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { greetingOperation } from "../reveal/service";
 import { removablePlacement } from "../tree/persistence/commands";
 import { newCode } from "../guest/service";
 import { owners, trees, placements, ornaments, greetings } from "@/db/schema";
@@ -136,7 +137,11 @@ export async function manage(
   if (!hash) throw new Denied();
   const guard = access(treeId, hash);
   const [owner] = await db
-    .select({ verified: owners.verifiedAt, pending: owners.verifyUntil })
+    .select({
+      verified: owners.verifiedAt,
+      pending: owners.verifyUntil,
+      serverNow: sql`floor(extract(epoch from now())*1000)`.mapWith(Number),
+    })
     .from(owners)
     .where(guard);
   if (!owner) throw new Denied();
@@ -144,6 +149,13 @@ export async function manage(
   const authorized = sql`exists(select 1 from tree_owners where ${guard} for update)`;
   const ownTree = and(eq(trees.id, treeId), authorized);
   switch (input.action) {
+    case "readGreeting":
+    case "acknowledgeGreeting": {
+      const result = await greetingOperation(db, input, authorized);
+      // Same response for a sealed, removed or unrelated contribution.
+      if (!result) throw new Denied(404);
+      return { body: result };
+    }
     case "invite": {
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
@@ -219,11 +231,13 @@ export async function manage(
         kind: placements.kind,
         sender: greetings.sender,
         at: greetings.contributedAt,
+        revealAt: greetings.revealAt,
+        openedAt: greetings.openedAt,
       })
       .from(placements)
       .innerJoin(greetings, eq(greetings.placementId, placements.id))
       .where(eq(placements.treeId, treeId))
-      .orderBy(sql`${greetings.contributedAt} desc`);
+      .orderBy(sql`${greetings.contributedAt} desc`, placements.id);
     return {
       body: {
         tree: {
@@ -232,9 +246,15 @@ export async function manage(
           glow: tree.config.glow ?? "gold",
           inviteCode: tree.inviteCode,
           capacity: tree.config.slotIds.length,
+          serverNow: owner.serverNow,
+          revealAt: tree.revealAt.toISOString(),
           received: received.map((row) => ({
             ...row,
             at: row.at.toISOString(),
+            revealAt: new Date(
+              Math.max(tree.revealAt.getTime(), row.revealAt.getTime()),
+            ).toISOString(),
+            openedAt: row.openedAt?.toISOString() ?? null,
           })),
           verified: !!owner.verified,
           pending: !!owner.pending && owner.pending > new Date(),

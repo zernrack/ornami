@@ -95,7 +95,7 @@ export async function contribute(
       : sql`config->'slotIds' @> jsonb_build_array(${slotId}::text)`;
   const write = sql`
  with target as (
-   select id, season from trees where id=${tree.id} and invite_code=${code}
+   select id, reveal_at from trees where id=${tree.id} and invite_code=${code}
      and ${eligible}
      and (select count(*) from tree_ornaments p where p.tree_id=trees.id and p.guest_key is not null)<${limits.greetings}
  ), added as (
@@ -106,7 +106,7 @@ export async function contribute(
    on conflict do nothing returning id
  )
  insert into sealed_greetings(placement_id,sender,message,reveal_at)
- select added.id,${sender || null},${message},make_timestamptz(target.season,12,25,0,0,0,'Asia/Manila')
+ select added.id,${sender || null},${message},target.reveal_at
  from added cross join target returning placement_id`;
   // Neon HTTP batches execute as one transaction. Local PostgreSQL tests use
   // the interactive transaction API to run the same statements in order.

@@ -1,0 +1,182 @@
+import { test, expect, type Page } from "@playwright/test";
+test.use({
+  baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
+  channel: process.env.PLAYWRIGHT_CHANNEL,
+  reducedMotion: "reduce",
+  hasTouch: true,
+  launchOptions: { args: ["--enable-unsafe-swiftshader"] },
+});
+const instant = Date.UTC(2033, 11, 24, 16);
+const revealAt = new Date(instant).toISOString();
+const name = "Pasko ng Pamilya";
+const id = "00000000-0000-4000-8000-000000000001";
+async function setup(page: Page, delta = 0) {
+  const received = Array.from({ length: 16 }, (_, i) => ({
+    id: String(i),
+    sender: i ? "Tita " + i : null,
+    kind: i ? "gift" : "hanging",
+    revealAt,
+    at: revealAt,
+    openedAt: null as string | null,
+  }));
+  const state = {
+    delta,
+    fail: 0,
+    opens: 0,
+    reads: [] as string[],
+    acks: [] as string[],
+  };
+  await page.route("**/api/owner", (r) => {
+    const { command } = r.request().postDataJSON();
+    if (command.action === "home")
+      return r.fulfill({ json: { trees: [{ id, name }] } });
+    if (command.action === "open") {
+      state.opens++;
+      return r.fulfill({
+        json: {
+          tree: {
+            id,
+            name,
+            glow: "gold",
+            capacity: 50,
+            serverNow: instant + state.delta,
+            revealAt,
+            received,
+            placements: [
+              { id: "0", slotId: "pasko-v1-0-0", ornamentId: "parol" },
+            ],
+          },
+        },
+      });
+    }
+    const row = received[Number(command.placementId)];
+    if (command.action === "readGreeting") {
+      state.reads.push(row.id);
+      if (state.fail) return r.fulfill({ status: state.fail, json: {} });
+      return r.fulfill({
+        json: {
+          card: {
+            sender: row.sender,
+            openedAt: row.openedAt,
+            message: "<b>Private fixture " + row.id + "</b>",
+          },
+        },
+      });
+    }
+    expect(command.action).toBe("acknowledgeGreeting");
+    state.acks.push(row.id);
+    row.openedAt = revealAt;
+    return r.fulfill({ json: { openedAt: revealAt } });
+  });
+  await page.goto("/trees");
+  await page.getByRole("button", { name }).click();
+  await expect(
+    page.getByRole("region", { name: "Greeting collection" }),
+  ).toBeVisible();
+  return state;
+}
+test("fast device clock cannot reveal, countdown rechecks the server and resume refreshes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.setFixedTime(new Date("2099-12-26T00:00:00Z"));
+  const state = await setup(page, -900);
+  const row = page.getByRole("button", { name: /Anonymous Mini parol/ });
+  await expect(row).toBeDisabled();
+  await expect(page.getByText(/Manila time/)).toContainText("2033");
+  await expect.poll(() => state.opens).toBeGreaterThan(1);
+  expect(state.reads).toEqual([]);
+  await expect(row).toBeDisabled();
+  state.delta = 0;
+  await expect(row).toBeEnabled();
+  const before = state.opens;
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect.poll(() => state.opens).toBeGreaterThan(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+test("open a 3D ornament, a visible present and a grouped gift individually on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.name));
+  const state = await setup(page);
+  await page
+    .getByRole("button", { name: "Open Mini parol", exact: true })
+    .tap();
+  const card = page.getByRole("dialog");
+  await expect(card).toContainText("From Anonymous");
+  await expect(card).toContainText("<b>Private fixture 0</b>");
+  await expect(card.locator("b")).toHaveCount(0);
+  await expect.poll(() => state.acks).toEqual(["0"]);
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+  await page.getByRole("button", { name: "Open Gift 1", exact: true }).tap();
+  await expect(card).toContainText("Private fixture 15");
+  await expect.poll(() => state.acks.length).toBe(2);
+  await page.getByRole("button", { name: "Back to my tree" }).tap();
+  await page.getByRole("button", { name: "Gifts (15)" }).click();
+  await expect(page.getByText("3 more gifts in this collection")).toBeVisible();
+  await page
+    .getByRole("button", { name: /Tita 1 Gift 15 Available/ })
+    .press("Enter");
+  await expect(card).toContainText("Private fixture 1");
+  await expect.poll(() => state.acks.length).toBe(3);
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(/13 unopened/)).toBeVisible();
+  await page.getByRole("button", { name: /Tita 1 Gift 15 Opened/ }).click();
+  await expect(card).toContainText("Private fixture 1");
+  await page.keyboard.press("Escape");
+  expect(state.reads).toEqual(["0", "15", "1", "1"]);
+  expect(state.acks).toEqual(["0", "15", "1"]);
+  expect(
+    await page.evaluate(() =>
+      JSON.stringify([localStorage, sessionStorage, document.body.innerText]),
+    ),
+  ).not.toContain("Private fixture");
+  expect(errors).toEqual([]);
+});
+test("unavailable greetings, retry and expired sessions never mark failures opened", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  state.fail = 404;
+  await page.getByRole("button", { name: /Anonymous Mini parol/ }).click();
+  await expect(page.getByRole("alert")).toContainText("no longer available");
+  state.fail = 503;
+  await page.getByText("Try again", { exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("connection");
+  state.fail = 401;
+  await page.getByText("Try again", { exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(/no longer valid/)).toBeVisible();
+  expect(state.acks).toEqual([]);
+});
+test("the collection works without WebGL and closing a backgrounded card clears the private text", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript(() =>
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value: () => null,
+    }),
+  );
+  const state = await setup(page);
+  await expect(page.getByText(/3D is unavailable/)).toBeVisible();
+  await page.getByRole("button", { name: /Tita 1 Gift 15 Available/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("Private fixture 1");
+  await expect.poll(() => state.acks.length).toBe(1);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      value: true,
+      configurable: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(/Private fixture/)).toHaveCount(0);
+});

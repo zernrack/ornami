@@ -31,6 +31,16 @@ export const requests = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("recover"), token }),
   z.strictObject({ action: z.literal("email"), treeId, email }),
   z.strictObject({ action: z.literal("open"), treeId }),
+  z.strictObject({
+    action: z.literal("readGreeting"),
+    treeId,
+    placementId: z.uuid(),
+  }),
+  z.strictObject({
+    action: z.literal("acknowledgeGreeting"),
+    treeId,
+    placementId: z.uuid(),
+  }),
   z.strictObject({ action: z.literal("invite"), treeId, enabled: z.boolean() }),
   z.strictObject({ action: z.literal("edit"), treeId, name, glow }),
   z.strictObject({
@@ -63,16 +73,27 @@ export interface ManagedTree extends Summary {
   placements: Placement[];
   inviteCode: string | null;
   capacity: number;
+  serverNow: number;
+  revealAt: string;
   received: {
     kind: "gift" | "hanging";
     id: string;
     sender: string | null;
     at: string;
+    revealAt: string;
+    openedAt: string | null;
   }[];
   verified: boolean;
   pending: boolean;
 }
+export interface GreetingCardData {
+  sender: string | null;
+  message: string;
+  openedAt: string | null;
+}
 export interface Reply {
+  card?: GreetingCardData;
+  openedAt?: string;
   themes?: Summary[];
   trees?: Summary[];
   tree?: ManagedTree;

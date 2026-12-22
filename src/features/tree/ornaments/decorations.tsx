@@ -1,7 +1,7 @@
 import { memo, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { BufferGeometry, InstancedMesh, Object3D, Vector3 } from "three";
-import { giftLayout, giftPose } from "./gifts";
+import { limits, giftLayout, giftPose } from "./gifts";
 import { catalog, ornament, type Ornament } from "./catalog";
 import type { Placement } from "./editor";
 import { facesViewer, slotMap, slots } from "./anchors";
@@ -93,6 +93,15 @@ export const Decorations = memo(function Decorations({
   );
 });
 
+const giftAnchors = Array.from({ length: limits.visibleGifts }, (_, index) => {
+  const { position, rotation } = giftPose(index);
+  return {
+    id: String(index),
+    surface: "ground" as const,
+    position,
+    rotation: [0, rotation, 0] as [number, number, number],
+  };
+});
 // Project the same local anchors as the meshes after OrbitControls updates.
 // Move native buttons without a React state update on every drag frame.
 export function ProjectSlots({
@@ -116,7 +125,13 @@ export function ProjectSlots({
         if (button.style.visibility) button.style.removeProperty("visibility");
         continue;
       }
-      const slot = slots[i];
+      const slot =
+        button.dataset.gift !== undefined
+          ? giftAnchors[Number(button.dataset.gift)]
+          : button.dataset.slot
+            ? slotMap.get(button.dataset.slot)
+            : slots[i];
+      if (!slot) continue;
       point.fromArray(slot.position).project(camera);
       const visible =
         facesViewer(slot, angle) &&
