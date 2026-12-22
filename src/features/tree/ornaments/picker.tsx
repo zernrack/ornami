@@ -33,11 +33,7 @@ export function Picker({
   state,
   act,
   getAngle,
-  managed,
-  available,
 }: Props & {
-  managed?: boolean;
-  available?: ViewerProps["available"];
   getAngle: () => number;
 }) {
   const { tr } = useLanguage();
@@ -54,7 +50,6 @@ export function Picker({
         className="grid grid-cols-3 gap-2 lg:gap-3"
       >
         {catalog.map((item) => {
-          if (available && !available.includes(item.id)) return null;
           const active = current === item.id;
           const full = isFull(state, item.surface);
           return (
@@ -89,58 +84,53 @@ export function Picker({
         <span aria-live="polite" className="text-sm tabular-nums">
           {state.placements.length} / {slots.length} {tr("placed")}
         </span>
-        {!managed && (
-          <>
-            <Button
-              variant="ghost"
-              className="ml-auto min-h-11"
-              disabled={!state.previous}
-              onClick={() => act({ type: "undo" })}
-            >
-              <Undo2 aria-hidden />
-              {tr("Undo")}
-            </Button>
-            <Dialog>
-              <DialogTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    className="min-h-11"
-                    disabled={!state.placements.length}
-                  />
-                }
+
+        <Button
+          variant="ghost"
+          className="ml-auto min-h-11"
+          disabled={!state.previous}
+          onClick={() => act({ type: "undo" })}
+        >
+          <Undo2 aria-hidden />
+          {tr("Undo")}
+        </Button>
+        <Dialog>
+          <DialogTrigger
+            render={
+              <Button
+                variant="ghost"
+                className="min-h-11"
+                disabled={!state.placements.length}
+              />
+            }
+          >
+            {tr("Reset all")}
+          </DialogTrigger>
+          <DialogContent>
+            <DialogTitle>{tr("Remove all decorations?")}</DialogTitle>
+            <DialogDescription>
+              {tr(
+                "This clears every ornament on your preview tree. You can undo this once.",
+              )}
+            </DialogDescription>
+            <DialogFooter>
+              <DialogClose
+                render={<Button variant="outline" className="min-h-11" />}
               >
-                {tr("Reset all")}
-              </DialogTrigger>
-              <DialogContent>
-                <DialogTitle>{tr("Remove all decorations?")}</DialogTitle>
-                <DialogDescription>
-                  {tr(
-                    "This clears every ornament on your preview tree. You can undo this once.",
-                  )}
-                </DialogDescription>
-                <DialogFooter>
-                  <DialogClose
-                    render={<Button variant="outline" className="min-h-11" />}
-                  >
-                    {tr("Cancel")}
-                  </DialogClose>
-                  <DialogClose
-                    render={<Button className="min-h-11" />}
-                    onClick={() => act({ type: "reset" })}
-                  >
-                    {tr("Remove all")}
-                  </DialogClose>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </>
-        )}
+                {tr("Cancel")}
+              </DialogClose>
+              <DialogClose
+                render={<Button className="min-h-11" />}
+                onClick={() => act({ type: "reset" })}
+              >
+                {tr("Remove all")}
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
       <p className="text-center text-sm text-muted-foreground lg:mt-3 lg:text-left">
-        {managed
-          ? tr("Owner decorations save automatically.")
-          : tr("Refreshing clears your decorations.")}
+        {tr("Refreshing clears your decorations.")}
       </p>
     </section>
   );
@@ -150,13 +140,19 @@ export function Instructions({
   state,
   act,
   receivedGiftIds,
-}: Props & Pick<ViewerProps, "receivedGiftIds">) {
+  managed,
+}: Props & { managed: boolean } & Pick<ViewerProps, "receivedGiftIds">) {
   const { tr } = useLanguage();
 
   const selected = selectedPlacement(state);
   const full = state.placements.length === slots.length;
   return (
     <div className="flex min-h-12 flex-wrap items-center justify-center gap-1 px-1 text-center text-sm font-semibold">
+      {managed && !selected && (
+        <span className="tabular-nums">
+          {state.placements.length} / {slots.length} {tr("placed")}
+        </span>
+      )}
       {selected && state.selection?.kind === "edit" ? (
         <>
           <span role="status">{tr(ornament(selected.ornamentId).name)}</span>

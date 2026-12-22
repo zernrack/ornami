@@ -1,4 +1,5 @@
 export const filipino: Readonly<Record<string, string>> = {
+  "Made with ❤️": "Ginawa nang may ❤️",
   Pet: "Alaga",
   "No pet": "Wala",
   Aspin: "Aspin",
@@ -175,8 +176,8 @@ export const filipino: Readonly<Record<string, string>> = {
   "The current code and link will stop working immediately. Continue?":
     "Agad na mawawalan ng bisa ang kasalukuyang code at link. Magpatuloy?",
   "Invite friends": "Mag-imbita ng mga kaibigan",
-  "Anyone with the link or code can see your tree and leave an ornament. Keep your recovery code private.":
-    "Sinumang may link o code ay makakakita ng puno at makapaglalagay ng palamuti. Ilihim ang pribadong code.",
+  "Guests can use your link or invite code to decorate your tree. Keep your recovery code private.":
+    "Magagamit ng mga bisita ang link o code ng imbitasyon para palamutian ang puno mo. Ilihim ang code sa pagbawi.",
   "Regenerate link": "Palitan ang link",
   "Disable invites": "Ihinto ang mga imbitasyon",
   "Create invite link": "Gumawa ng imbitasyon",
@@ -365,8 +366,9 @@ export const filipino: Readonly<Record<string, string>> = {
   "This clears every ornament on your preview tree. You can undo this once.":
     "Mawawala ang lahat ng palamuti sa silip na ito. Maaari itong ibalik nang isang beses.",
   "Remove all": "Alisin lahat",
-  "Owner decorations save automatically.":
-    "Kusang nase-save ang mga palamuti ng may-ari.",
+  "Only guests can add ornaments and gifts. Share your invite to get started.":
+    "Mga bisita lang ang puwedeng magdagdag ng mga palamuti at regalo. Ibahagi ang imbitasyon mo.",
+  "Sound effects": "Mga tunog",
   "Refreshing clears your decorations.":
     "Mawawala ang mga palamuti kapag nag-refresh.",
   Move: "Ilipat",

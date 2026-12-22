@@ -10,18 +10,29 @@ export type Deliver = (
   kind: "verify" | "recover",
   token: string,
 ) => Promise<boolean>;
-export function resend(env: Settings, origin: string): Deliver {
+function mailOrigin(env: Settings, requestOrigin: string) {
+  const configured = env.NEXT_PUBLIC_APP_URL;
+  if (!configured || !URL.canParse(configured)) return;
+  const url = new URL(configured);
+  if (
+    url.origin !== requestOrigin ||
+    configured.replace(/\/$/, "") !== url.origin
+  )
+    return;
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (local) {
+    if (env.ORNAMI_DATABASE_MODE === "production") return;
+    if (url.protocol !== "http:" && url.protocol !== "https:") return;
+  } else if (url.protocol !== "https:") return;
+  return url.origin;
+}
+
+export function resend(env: Settings, requestOrigin: string): Deliver {
   return async (to, kind, token) => {
     const key = env.RESEND_API_KEY?.trim();
     const from = env.RESEND_FROM_EMAIL?.trim();
-    const url = env.NEXT_PUBLIC_APP_URL;
-    if (
-      !key ||
-      !from ||
-      !url ||
-      !URL.canParse(url) ||
-      new URL(url).origin !== origin
-    ) {
+    const origin = mailOrigin(env, requestOrigin);
+    if (!key || !from || !origin) {
       console.warn("ornami.mail.configuration");
       return false;
     }

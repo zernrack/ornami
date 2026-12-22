@@ -117,3 +117,67 @@ test("200% text reflows and keyboard users can skip to the welcome", async ({
     ).toBe(320);
   }
 });
+
+test("sound effects play once per activation and respect mute across visits", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const create = AudioContext.prototype.createOscillator;
+    let notes = 0;
+    AudioContext.prototype.createOscillator = function () {
+      document.documentElement.dataset.notes = String(++notes);
+      return create.call(this);
+    };
+  });
+  await page.goto(process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer).toContainText("Ornami 2026");
+  await expect(footer).toContainText("Made with ❤️");
+  const mute = page.getByRole("button", { name: "Sound effects" });
+  const notes = () => page.locator("html").getAttribute("data-notes");
+  expect(await notes()).toBeNull();
+  await page.getByRole("button", { name: "Join a Tree" }).press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await notes()).toBe("1");
+  await page.keyboard.press("Escape");
+  await page.locator("summary").first().click();
+  expect(await notes()).toBe("2");
+  await mute.click();
+  await expect(mute).toHaveAttribute("aria-pressed", "false");
+  await page.locator("summary").first().click();
+  expect(await notes()).toBe("2");
+  await page.reload();
+  await expect(mute).toHaveAttribute("aria-pressed", "false");
+  await mute.click();
+  await page.getByLabel("Language / Wika").selectOption("fil");
+  await expect(footer).toContainText("Ginawa nang may ❤️");
+  await expect(page.getByRole("button", { name: "Mga tunog" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(await notes()).toBe("2");
+});
+
+test("blocked Web Audio does not interrupt actions", async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "AudioContext", { value: undefined }),
+  );
+  await page.goto(process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000");
+  await page.getByRole("button", { name: "Join a Tree" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test.describe("before hydration", () => {
+  test.use({ javaScriptEnabled: false });
+  test("dialog buttons wait for handlers while the creation link remains available", async ({
+    page,
+  }) => {
+    await page.goto(process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000");
+    for (const name of ["Join a Tree", "Frequently asked questions"]) {
+      await expect(page.getByRole("button", { name })).toBeDisabled();
+    }
+    await expect(
+      page.getByRole("link", { name: "Create Your Tree" }),
+    ).toHaveAttribute("href", "/trees?new");
+  });
+});

@@ -53,7 +53,6 @@ function supported() {
 }
 
 export default function Scene({
-  available: designs,
   themeId,
   appearance,
   glow = "gold",
@@ -103,7 +102,15 @@ export default function Scene({
 
   const layer = useRef<HTMLDivElement>(null);
   const [state, setState] = useState(() =>
-    saved ? { ...initialEditor, placements: saved } : initialEditor,
+    saved
+      ? {
+          ...initialEditor,
+          placements: saved,
+          message: saved.length
+            ? "Tap a decoration to edit it."
+            : "Only guests can add ornaments and gifts. Share your invite to get started.",
+        }
+      : initialEditor,
   );
   const saving = useRef(false);
   function dispatch(action: Action) {
@@ -177,10 +184,8 @@ export default function Scene({
 
   return (
     <>
-      {!previewOnly && (
+      {!previewOnly && !persist && (
         <Picker
-          available={designs}
-          managed={!!persist}
           state={state}
           act={act}
           getAngle={() => orbit.current?.getAzimuthalAngle() ?? 0}
@@ -328,6 +333,7 @@ export default function Scene({
         )}
         {!previewOnly && (
           <Instructions
+            managed={!!persist}
             state={state}
             act={act}
             receivedGiftIds={receivedGiftIds}

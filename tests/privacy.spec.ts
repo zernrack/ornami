@@ -13,6 +13,11 @@ test("the public notice is keyboard accessible and has a reporting channel", asy
     page.getByRole("heading", { name: "Privacy and terms" }),
   ).toBeVisible();
   await expect(page.locator('a[href^="mailto:"]')).toBeVisible();
+  await expect(page.getByText(/Only dates and counts/)).toBeVisible();
+  await expect(page.getByText(/Only guests may add/)).toBeVisible();
+  await page.getByLabel("Language / Wika").selectOption("fil");
+  await expect(page.getByText(/Petsa at bilang lang/)).toBeVisible();
+  await expect(page.getByText(/Mga bisita lang/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );

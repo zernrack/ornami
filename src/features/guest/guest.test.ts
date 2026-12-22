@@ -55,7 +55,14 @@ async function setup() {
     message: "synthetic sealed contents",
     challenge: "mock",
   } as const;
-  return { treeId, auth, rotate, code, input };
+  return {
+    treeId,
+    auth,
+    rotate,
+    code,
+    input,
+    ownerCookie: created.cookie!.split(";")[0],
+  };
 }
 async function post(
   body: object,
@@ -436,14 +443,10 @@ it("protects received Christmas gift decorations while owner-added presents rema
   await expect(
     manage(db, { action: "remove", treeId, placementId: guest.id }, auth, send),
   ).rejects.toMatchObject({ status: 403 });
-  const own = (
-    await manage(
-      db,
-      { action: "add", treeId, ornamentId: "gift", slotId: floor[1].id },
-      auth,
-      send,
-    )
-  ).body.placement!;
+  const [own] = await db
+    .insert(placements)
+    .values({ treeId, ornamentId: "gift", slotId: floor[1].id })
+    .returning();
   await manage(
     db,
     { action: "remove", treeId, placementId: own.id },
@@ -640,3 +643,24 @@ it("protects handoff during schema drift and restores the existing session after
     await legacy.close();
   }
 }, 30000);
+
+it("blocks self-contribution through the public link only for the active owner of that tree", async () => {
+  const a = await setup(),
+    b = await setup();
+  const read = { action: "visit", code: a.code };
+  const visit = await post(read, a.ownerCookie);
+  expect(visit.body.viewOnly).toBe(true);
+  const cookies = [visit.cookie, a.ownerCookie, b.ownerCookie].join("; ");
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ success: true, hostname: "app.example" }),
+  );
+  expect((await post(a.input, cookies)).status).toBe(403);
+  const gift = { ...a.input, kind: "gift", slotId: undefined };
+  expect((await post(gift, cookies)).status).toBe(403);
+  expect((await post(read, b.ownerCookie)).body.viewOnly).toBeUndefined();
+  expect(
+    (await post(a.input, visit.cookie + "; " + b.ownerCookie)).status,
+  ).toBe(201);
+  await manage(db, { action: "logout", treeId: a.treeId }, a.auth, send);
+  expect((await post(read, a.ownerCookie)).body.viewOnly).toBeUndefined();
+});

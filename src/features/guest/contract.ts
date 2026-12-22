@@ -63,5 +63,6 @@ export interface PublicTree {
   limitReached: boolean;
   ownGift: boolean;
   contributed: boolean;
+  viewOnly?: boolean;
   siteKey?: string;
 }

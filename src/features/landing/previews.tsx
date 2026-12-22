@@ -1,4 +1,5 @@
 "use client";
+import { useSyncExternalStore } from "react";
 import { cn } from "cn";
 import { useLanguage } from "@/features/i18n/language";
 import { useRouter } from "next/navigation";
@@ -15,11 +16,22 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
+// A cold Worker response can paint the dialog buttons before their handlers attach.
+const subscribe = () => () => {};
+function useDialogReady() {
+  return useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+}
+
 const actionStyle =
   "min-w-0 max-w-full flex-auto gap-1.5 px-2 text-sm whitespace-normal sm:px-5 sm:text-base lg:flex-none max-[370px]:[&_svg]:hidden";
 
 export function TreeActions() {
   const { tr } = useLanguage();
+  const ready = useDialogReady();
 
   const router = useRouter();
   return (
@@ -37,6 +49,7 @@ export function TreeActions() {
       </a>
       <Dialog>
         <DialogTrigger
+          disabled={!ready}
           render={
             <Button
               size="hero"
@@ -98,10 +111,12 @@ export function TreeActions() {
 
 export function Help() {
   const { tr } = useLanguage();
+  const ready = useDialogReady();
 
   return (
     <Dialog>
       <DialogTrigger
+        disabled={!ready}
         render={
           <Button
             variant="outline"

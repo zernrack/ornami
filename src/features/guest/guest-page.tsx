@@ -323,7 +323,16 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
         aria-label={tr("Guest ornament")}
         className="mx-auto grid w-full min-w-0 max-w-md gap-4 px-5 outline-none lg:self-start"
       >
-        {tree.contributed ? (
+        {tree.viewOnly ? (
+          <>
+            <p role="status">
+              {tr(
+                "Only guests can add ornaments and gifts. Share your invite to get started.",
+              )}
+            </p>
+            <InviteActions guest code={code} />
+          </>
+        ) : tree.contributed ? (
           <>
             <p role="status" className="text-lg font-semibold">
               Salamat!{" "}
