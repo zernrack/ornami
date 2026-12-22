@@ -14,6 +14,10 @@ it.each(["", "test-site"])(
     const { default: config } = await import("../../../cloudflare.config");
     const bindings = config.worker.env;
     expect(bindings).not.toHaveProperty("DATABASE_URL");
+    expect(bindings).not.toHaveProperty("DATABASE_URL_PRODUCTION");
+    expect(bindings.ORNAMI_DATABASE_MODE).toMatchObject({
+      value: "production",
+    });
     for (const name of [
       "DATABASE_URL_POOLED",
       "RESEND_API_KEY",
@@ -46,4 +50,14 @@ it("excludes the production database binding on preview branches", async () => {
     type: "text",
     value: "br-example",
   });
+});
+
+it("defaults unclassified builds to isolated bindings", async () => {
+  vi.stubEnv("WORKERS_CI_BRANCH", undefined);
+  vi.stubEnv("ORNAMI_RELEASE", undefined);
+  vi.stubEnv("ORNAMI_PREVIEW", undefined);
+  const { default: config } = await import("../../../cloudflare.config");
+  expect(config.worker.env).not.toHaveProperty("DATABASE_URL_POOLED");
+  expect(config.worker.env).not.toHaveProperty("DATABASE_URL_PRODUCTION");
+  expect(config.worker.env).toHaveProperty("PREVIEW_NEON_BRANCH_ID");
 });

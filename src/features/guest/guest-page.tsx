@@ -392,7 +392,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
               />
             </label>
             <p className={small}>
-              {message.length}/500 · Only the owner can see your name and read
+              {message.length}/500 · The owner sees your name now and can read
               your greeting from Christmas Day.
             </p>
             <Button type="submit" size="hero" disabled={!message.trim()}>

@@ -13,7 +13,7 @@ import type { Settings } from "./runtime";
 vi.mock("server-only", () => ({}));
 const client = new PGlite("memory://");
 const db = drizzle(client);
-const origin = "https://app.example";
+const origin = "https://localhost";
 const email = "test@example.org";
 const send = vi
   .fn<(to: string, kind: string, token: string) => Promise<boolean>>()
@@ -42,7 +42,7 @@ async function run(
     new Request(origin + "/api/owner", {
       method: "POST",
       headers: {
-        host: "app.example",
+        host: "localhost",
         origin,
         "content-type": "application/json",
         "x-ornami": "1",
@@ -294,7 +294,7 @@ it("validates configured Turnstile responses against the request hostname", asyn
       Response.json({ success: true, hostname: "other.example" }),
     )
     .mockResolvedValueOnce(
-      Response.json({ success: true, hostname: "app.example" }),
+      Response.json({ success: true, hostname: "localhost" }),
     );
   vi.stubGlobal("fetch", mock);
   try {
@@ -303,7 +303,7 @@ it("validates configured Turnstile responses against the request hostname", asyn
         new Request(origin + "/api/owner", {
           method: "POST",
           headers: {
-            host: "app.example",
+            host: "localhost",
             origin,
             "content-type": "application/json",
             "x-ornami": "1",
@@ -366,4 +366,33 @@ it("changes the theme without changing anchors or enabling unauthorized edits", 
   });
   expect((await run({ ...edit, themeId: undefined }, cookie)).status).toBe(200);
   expect((await open()).themeId).toBe("capiz-v1");
+});
+
+it("creates independent owner grants concurrently and never accepts an invite as a session", async () => {
+  const created = await Promise.all(
+    Array.from({ length: 6 }, () => run(create)),
+  );
+  expect(new Set(created.map((o) => o.body.treeId)).size).toBe(6);
+  expect(new Set(created.map((o) => o.body.code)).size).toBe(6);
+  for (const { body, cookie, status } of created) {
+    expect(status).toBe(200);
+    expect(body.code).toMatch(/^[\w-]{43}$/);
+    const { treeId } = body;
+    const issued = await run(
+      { action: "invite", enabled: true, treeId },
+      cookie,
+    );
+    expect(issued.body.inviteCode).toMatch(/^[A-HJ-NP-Z2-9]{12}$/);
+    expect(
+      (
+        await run(
+          { action: "open", treeId },
+          cookie.split("=")[0] + "=" + issued.body.inviteCode,
+        )
+      ).status,
+    ).toBe(401);
+    expect(
+      (await run({ action: "code", token: issued.body.inviteCode })).status,
+    ).toBe(400);
+  }
 });
