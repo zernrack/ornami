@@ -1,4 +1,5 @@
 import type { ViewerProps } from "./viewer";
+import { CaptureFrame } from "./capture";
 import { Canvas } from "@react-three/fiber";
 import {
   Minus,
@@ -39,6 +40,7 @@ function supported() {
 }
 
 export default function Scene({
+  capture,
   fallback,
   saved,
   persist,
@@ -184,6 +186,7 @@ export default function Scene({
               giftCount={giftCount}
               placements={previewOnly && saved ? saved : state.placements}
             />
+            {capture && !inspect && <CaptureFrame capture={capture} />}
             <ProjectSlots layer={layer} />
             <CameraControls
               hasGifts={giftCount > 0}

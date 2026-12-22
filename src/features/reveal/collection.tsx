@@ -11,11 +11,12 @@ import { GreetingCard } from "./card";
 import { greetingState, type Received } from "./status";
 
 interface Props {
+  capture: import("../tree/capture").Capture;
   tree: ManagedTree;
   expired: (e: RequestError) => void;
   opened: (id: string, at: string) => void;
 }
-export function Collection({ tree, opened, expired }: Props) {
+export function Collection({ capture, tree, opened, expired }: Props) {
   const [selected, select] = useState<string>();
   const [filter, setFilter] = useState<"All" | "Unopened" | "Gifts">("All");
   const rows = tree.received;
@@ -54,6 +55,7 @@ export function Collection({ tree, opened, expired }: Props) {
   return (
     <>
       <Viewer
+        capture={capture}
         previewOnly
         saved={tree.placements}
         giftCount={gifts.length}

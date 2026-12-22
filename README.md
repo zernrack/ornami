@@ -164,3 +164,11 @@ Release approval, production database changes and production secret changes are 
 - `tests` contains Playwright browser checks.
 
 Future features must preserve registration-free participation. The public invite code must never grant owner access. Only the owner may receive greeting contents, and only after the server verifies the designated Christmas Day reveal.
+
+### Sharing a tree
+
+In **My trees**, enable an invite under **Invite friends**, then choose **Share tree**. Rotate the tree before opening the dialog to choose a view. Story (1080 × 1920) and square (1080 × 1080) PNGs are composed locally with the public name, visible decorations, greeting count and public code. After the server’s Christmas reveal instant the invitation becomes a celebration. Private messages and sender details are excluded. No upload or database migration is required.
+
+The browser needs WebGL for personalized images. Copy the invite even if capture fails. File and URL sharing depend on device support and a secure context. For Stories, download the PNG and add the copied link manually with the app’s link sticker. Regenerating or disabling an invite invalidates its code, but cannot recall downloaded cards or previews cached by other platforms.
+
+Set `NEXT_PUBLIC_APP_URL` to the same trusted origin at build and runtime. Public links use this origin, never the owner page URL. Crawlers receive a static 1200 × 630 Ornami image with the active tree’s public name. Invalid and disabled codes use generic metadata. Run `bunx playwright test tests/sharing.spec.ts` against the configured preview to check both PNGs and sharing fallbacks. The native share sheet is simulated in automated tests.

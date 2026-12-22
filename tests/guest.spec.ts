@@ -82,6 +82,11 @@ test("join on mobile, choose a branch, recover from a race and confirm once", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     360,
   );
+  await expect(page.getByLabel("Public invite link")).toHaveValue(
+    new URL("/t/" + code, page.url()).href,
+  );
+  await page.getByRole("link", { name: "Create Your Own Tree" }).tap();
+  await expect(page).toHaveURL("/trees?new");
   expect(errors).toEqual([]);
 });
 test("invalid invites, full branches and the greeting ceiling show distinct states", async ({
