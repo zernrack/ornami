@@ -72,6 +72,22 @@ In the Cloudflare dashboard, choose the intended Worker and environment, open Se
 
 Run `bunx vitest run` without credentials. The integration suite runs migrations and seeds against an isolated in-memory PGlite PostgreSQL instance, including overlapping service calls on its single connection. A separate mocked fetch checks the Neon HTTP request. Neither test uses a remote database.
 
+### Optional live Neon smoke test
+
+Keep `NODE_ENV` out of local environment files. A forced development mode can break production JSX rendering in vinext. If your shell sets it, use `NODE_ENV=production bun run build:vinext` and `NODE_ENV=production bun run start:vinext` for production preview checks only.
+
+Confirm the branch is a disposable **development** target in Neon and copy its branch ID. If Neon exports `DATABASE_URL_UNPOOLED` and `DATABASE_URL`, map the former to Ornami’s `DATABASE_URL` and the latter to `DATABASE_URL_POOLED` in your local environment. Check the hostnames before running any administration commands. The runtime never falls back to a direct URL.
+
+After migrating and seeding development, run the following with your confirmed branch ID in place of the placeholder.
+
+```sh
+ORNAMI_DB_TARGET=development ORNAMI_NEON_BRANCH_ID=br-REPLACE_ME bun run db:smoke
+```
+
+This opt-in check compares the expected ID with both live connections and checks database names before writing. It creates a uniquely named tree, tests placement races and restoration through Neon HTTP, and deletes that tree and its placements in a scoped batch. Check for the cleanup confirmation. If interrupted, identify the exact test tree before any manual cleanup. Never delete by name prefix. The smoke test does not migrate or seed.
+
+On 2026-12-22 the development verification applied migration `0000_tree_persistence` to an empty Ornami schema and seeded one theme and six designs. The live smoke test passed, including one winner and one conflict on the same slot, failed-move integrity and confirmed cleanup. A separate local workerd probe queried the six available designs with the pooled binding and checked missing-binding rejection. No remote Worker secrets were changed.
+
 ## Verify a change
 
 ```sh
