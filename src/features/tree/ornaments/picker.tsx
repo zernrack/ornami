@@ -1,3 +1,4 @@
+import type { ViewerProps } from "../viewer";
 import { Check, Plus, Trash2, Undo2, X } from "lucide-react";
 import { useRef, type Dispatch, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
@@ -180,10 +181,14 @@ export function Instructions({ state, act }: Props) {
 }
 
 export function SlotButtons({
+  guestSlots,
   state,
   act,
   layer,
-}: Props & { layer: RefObject<HTMLDivElement | null> }) {
+}: Props &
+  Pick<ViewerProps, "guestSlots"> & {
+    layer: RefObject<HTMLDivElement | null>;
+  }) {
   const occupied = new Map(state.placements.map((p) => [p.slotId, p]));
   const moving =
     state.selection?.kind === "move" ? selectedPlacement(state) : undefined;
@@ -195,13 +200,19 @@ export function SlotButtons({
     >
       {slots.map(({ id, surface }, index) => {
         const placed = occupied.get(id);
-        const selected = placed && state.selection?.id === placed.id;
-        const active = moving
-          ? !placed && surface === ornament(moving.ornamentId).surface
-          : !!placed;
-        const label = placed
-          ? `Edit ${ornament(placed.ornamentId).name} at spot ${index + 1}`
-          : `Move to spot ${index + 1}`;
+        const selected = guestSlots
+          ? guestSlots.selected === id
+          : placed && state.selection?.id === placed.id;
+        const active = guestSlots
+          ? !placed && guestSlots.available.includes(id)
+          : moving
+            ? !placed && surface === ornament(moving.ornamentId).surface
+            : !!placed;
+        const label = guestSlots
+          ? `Choose spot ${index + 1}`
+          : placed
+            ? `Edit ${ornament(placed.ornamentId).name} at spot ${index + 1}`
+            : `Move to spot ${index + 1}`;
         return (
           <button
             key={id}
@@ -231,6 +242,7 @@ export function SlotButtons({
             onClick={(event) => {
               if (event.detail && !start.current) return;
               start.current = null;
+              if (guestSlots) return guestSlots.choose(id);
               act(
                 placed
                   ? { type: "select", id: placed.id }

@@ -1,0 +1,103 @@
+import "server-only";
+import { eq, sql } from "drizzle-orm";
+import { placements, trees } from "@/db/schema";
+import type { Database } from "@/db/types";
+import { availableOrnaments } from "../tree/persistence/queries";
+import {
+  configuration,
+  fits,
+  ornamentId,
+} from "../tree/persistence/validation";
+import { digest } from "../owner/security";
+import { alphabet, type PublicTree, type Contribution } from "./contract";
+
+export function newCode() {
+  return Array.from(
+    crypto.getRandomValues(new Uint8Array(12)),
+    (x) => alphabet[x % 32],
+  ).join("");
+}
+const guestKey = (tree: string, visitor: string) =>
+  digest("guest", tree + ":" + visitor);
+
+export async function visit(
+  db: Database,
+  code: string,
+  visitor: string,
+): Promise<PublicTree | null> {
+  const rows = await db
+    .select({
+      id: trees.id,
+      name: trees.name,
+      config: trees.config,
+      model: placements.ornamentId,
+      slot: placements.slotId,
+      guest: placements.guestKey,
+    })
+    .from(trees)
+    .leftJoin(placements, eq(placements.treeId, trees.id))
+    .where(eq(trees.inviteCode, code));
+  if (!rows.length) return null;
+  const { id, name, config } = rows[0];
+  if (!configuration.safeParse(config).success) return null;
+  const key = await guestKey(id, visitor);
+  const designs = await availableOrnaments(db);
+  // No record IDs, sender details, guest hashes or owner data in this allowlist.
+  return {
+    name,
+    glow: config.glow ?? "gold",
+    slotIds: config.slotIds,
+    available: designs
+      .filter((d) => d.id === d.model && ornamentId.safeParse(d.id).success)
+      .map((d) => d.id),
+    placements: rows.flatMap((r) =>
+      r.model && r.slot ? [{ ornamentId: r.model, slotId: r.slot }] : [],
+    ),
+    contributed: rows.some((r) => r.guest === key),
+  };
+}
+
+export async function contribute(
+  db: Database,
+  input: Contribution,
+  visitor: string,
+) {
+  const {
+    code,
+    slotId,
+    ornamentId: model,
+    submissionId,
+    message,
+    sender,
+  } = input;
+  const [tree] = await db
+    .select({ id: trees.id, config: trees.config })
+    .from(trees)
+    .where(eq(trees.inviteCode, code));
+  if (!tree) return 404;
+  if (
+    !configuration.safeParse(tree.config).success ||
+    !fits(tree.config, model, slotId)
+  )
+    return 400;
+  const key = await guestKey(tree.id, visitor);
+  const submission = await digest("submission", tree.id + ":" + submissionId);
+  // Serialize with invite rotation, and recheck catalog and layout in the write.
+  // A failed greeting insert rolls the ornament back in the same statement.
+  const result = (await db.execute(sql`
+ with target as (
+   select id, season from trees where id=${tree.id} and invite_code=${code}
+     and config->'slotIds' @> jsonb_build_array(${slotId}::text)
+   for share
+ ), added as (
+   insert into tree_ornaments(tree_id,ornament_id,slot_id,guest_key,submission_key)
+   select target.id, design.id, ${slotId}, ${key}, ${submission}
+   from target join ornament_catalog design on design.id=${model}
+   where design.available and design.model=design.id
+   on conflict do nothing returning id
+ )
+ insert into sealed_greetings(placement_id,sender,message,reveal_at)
+ select added.id,${sender || null},${message},make_timestamptz(target.season,12,25,0,0,0,'Asia/Manila')
+ from added cross join target returning placement_id`)) as { rows: unknown[] };
+  return result.rows.length ? 201 : 409;
+}

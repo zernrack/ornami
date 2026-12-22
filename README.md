@@ -2,7 +2,7 @@
 
 Ornami brings a Filipino Christmas tradition to friends and family across distances. The idea is simple. Create a 3D Christmas tree, share an invite code and let loved ones hang ornaments with personal greetings. On Christmas Day, open each message.
 
-**Today’s build** includes accountless creation and persistent owner management at `/trees`. The public `/preview` stays local. Joining, guest ornaments, private greetings and Christmas Day opening are future features.
+**Today’s build** includes accountless creation and persistent owner management at `/trees`. The public `/preview` stays local. Owners can share an invite and guests can contribute an ornament at `/t/[code]`. Greetings remain sealed for everyone. Opening them is a future feature.
 
 ## Stack
 
@@ -62,7 +62,7 @@ Set `NEXT_PUBLIC_APP_URL` to the exact trusted origin, including the port on loc
 | Setting | Configuration |
 | --- | --- |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Server-only Worker secrets. Use an authorized sender and disable email link tracking. Keep recovery optional. |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Optional public build setting for the target hostname. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public widget key for the target hostname. Required for guest submissions. |
 | `TURNSTILE_SECRET_KEY` | Server-only secret required when the site key is configured. |
 
 Set the public build settings per environment and configure the secret bindings independently before deploying. Local Next reads the server environment. The vinext server resolves the same settings from Worker bindings. The owner API uses PostgreSQL counters shared across instances, including five creations per source per 15 minutes and three recovery requests per destination per 15 minutes. Cloudflare supplies the source address. Without its trusted header, local requests share a fallback bucket. Never expose a standalone server that accepts spoofed Cloudflare headers.
@@ -83,21 +83,33 @@ Use separate Neon branches and roles for development, preview and production. Co
 ### Migrations and development seed
 
 1. After changing `src/db/schema`, run `bun run db:generate` offline. Review the SQL and commit it with its journal and snapshot in `drizzle/`. Never edit an applied migration.
-2. Verify the direct URL points to a disposable development branch. Review pending migrations for data loss before running `bun run db:migrate` on that branch. The initial migration creates four tables, constraints and indexes. Migration `0001_owner_access` adds `tree_owners` and `owner_rate_limits`. Legacy trees have no owner grants. Never assign access by ID.
+2. Verify the direct URL points to a disposable development branch. Review pending migrations for data loss before running `bun run db:migrate` on that branch. The initial migration creates four tables, constraints and indexes. Migration `0001_owner_access` adds `tree_owners` and `owner_rate_limits`. Migration `0002_guest_contributions` adds optional unique invites, unique guest and retry digests, and `sealed_greetings`. Existing trees remain private. Legacy trees have no owner grants. Never assign access by ID.
 3. Run `ORNAMI_DB_TARGET=development bun run db:seed` on that same development branch. Repeating it updates theme and ornament metadata from the existing catalog while preserving availability and placements. The flag acknowledges your target and cannot verify the remote branch for you.
 4. Optionally run `bun run db:studio` locally against that development database. Studio can modify records.
 
 Startup, build and deployment never migrate or seed. Production schema changes require separate approval, a reviewed migration plan and a verified target. Never run the development seed there.
 
+### Public invites and sealed greetings
+
+Open **My trees → Invite friends → Create invite link**. Share the link or the 12-character public code. **Join a Tree** accepts grouped codes. Regeneration or disabling revokes the old link immediately for subsequent requests. Owners can refresh received ornaments and remove a contribution, which permanently deletes its greeting.
+
+Visitors need no account. Pick a decoration, write up to 500 characters, optionally add a name, select a compatible free spot and confirm. The public response includes only the name, glow, slot layout, available designs, ornament models and positions, widget key and a browser-specific contribution flag. Both APIs use private, no-store responses. The owner also sees sender names and timestamps. No endpoint reads the greeting. It is stored as text in a separate table with a UTC instant for December 25 at midnight in Manila for the tree season. Sealing is enforced by application access controls. Keep database access restricted and SQL parameter logging off.
+
+A single SQL statement checks the invite and layout, writes the ornament and inserts its greeting. A conflict refreshes the tree. Unique per-tree digests limit retries and repeated contributions while the placement exists. The 30-day anonymous browser cookie is a best-effort limit. Clearing cookies or switching devices can bypass it. Shared 15-minute limits allow 180 visits and 30 submission attempts per source, 10 attempts per browser and 100 verified attempts per invite. Submissions require both Turnstile keys and a valid hostname-bound proof even in development.
+
+### Isolated Worker previews
+
+Non-main Workers Builds branches (`WORKERS_CI_BRANCH`) select preview bindings. Set `ORNAMI_PREVIEW=1` for manual preview builds and local preview runs. Pin `PREVIEW_NEON_BRANCH_ID` at build time to a confirmed nonproduction branch and supply only its pooled `PREVIEW_DATABASE_URL_POOLED` Worker secret. Use a separate preview origin and development widget. The server checks the connected branch ID before application queries and rejects incomplete or mismatched preview configuration. Configure both settings independently of production and verify the target before provisioning. Run reviewed migrations separately with that branch’s direct administrative URL. Avoid copying production greetings or recovery data into preview.
+
 ### Runtime and tests
 
-In the Cloudflare dashboard, choose the intended Worker and environment, open Settings → Variables and Secrets, and add `DATABASE_URL_POOLED` as a **Secret** before an authorized deployment. Configure preview separately with a nonproduction pooled URL. The binding declaration contains no value. Only pass the pooled binding to `database(env)` from `src/db/client.ts` inside server work. For browser-only local Workers checks without a database, use `RESEND_API_KEY=disabled RESEND_FROM_EMAIL=disabled DATABASE_URL_POOLED=postgresql://test@preview-pooler.invalid/test bun run start:vinext` after building. Next.js can call `database()` using its server environment. Neither path initializes a connection at import.
+In the Cloudflare dashboard, choose the intended Worker and environment, open Settings → Variables and Secrets, and add `DATABASE_URL_POOLED` as a **Secret** before an authorized deployment. For previews, use the isolated bindings below. The binding declaration contains no value. Only pass the pooled binding to `database(env)` from `src/db/client.ts` inside server work. For browser-only local Workers checks without a database, use `RESEND_API_KEY=disabled RESEND_FROM_EMAIL=disabled DATABASE_URL_POOLED=postgresql://test@preview-pooler.invalid/test bun run start:vinext` after building. Next.js can call `database()` using its server environment. Neither path initializes a connection at import.
 
 `src/features/tree/persistence` contains selectors and commands. Trees store a season, theme and versioned list of enabled slot IDs. The default uses all 42 branches and eight floor positions. A subset can restrict a layout. Geometry stays in the existing renderer. Each placement stores its tree, catalog ID and deterministic slot. The unique tree/slot constraint resolves competing writes. Handle `slot_taken` by reloading the tree before retrying. Keep the last confirmed client state on failures and keep database errors private.
 
 Run `bunx vitest run` without credentials. The integration suite runs migrations and seeds against an isolated in-memory PGlite PostgreSQL instance, including overlapping service calls on its single connection. A separate mocked fetch checks the Neon HTTP request. Neither test uses a remote database.
 
-Owner integration tests apply the checked-in migrations to PGlite and mock delivery. The browser tests mock owner API responses so they do not create real trees. For a live development check use a confirmed non-production branch and authorized test mailbox. Create a temporary tree, verify its email, add a decoration, restore access from another browser and confirm the original session is denied. Delete only that temporary tree through settings. Avoid screenshots of codes or token links.
+Owner integration tests apply the checked-in migrations to PGlite and mock delivery. The browser tests mock guest and owner API responses and guest Turnstile so they do not create real trees. For a live development check use a confirmed non-production branch and authorized test mailbox. Create a temporary tree, verify its email, add a decoration, restore access from another browser and confirm the original session is denied. Delete only that temporary tree through settings. Avoid screenshots of codes or token links.
 
 ## Verify a change
 
@@ -123,7 +135,7 @@ With Google Chrome already installed, skip the browser download and use `PLAYWRI
 
 Release approval, production database changes and production secret changes are separate steps. No build, startup or deployment command applies migrations.
 
-1. Review `drizzle/0000_tree_persistence.sql` and `drizzle/0001_owner_access.sql` in order. Verify the intended Neon project, branch, database and restore point. Compare the Drizzle journal against these files. After explicit approval, run `bun run db:migrate` with only the direct production `DATABASE_URL` in the administrative environment. Apply only pending migrations and check the journal and both owner tables afterward.
+1. Review `drizzle/0000_tree_persistence.sql`, `drizzle/0001_owner_access.sql` and `drizzle/0002_guest_contributions.sql` in order. Verify the intended Neon project, branch, database and restore point. Compare the Drizzle journal against these files. After explicit approval, run `bun run db:migrate` with only the direct production `DATABASE_URL` in the administrative environment. Apply only pending migrations and check the journal, both owner tables, invite constraints and greeting table afterward.
 2. Verify the catalog contains the enabled Pasko theme and all six matching ornament IDs. Migrations create the tables only. Provision missing catalog data through a separately reviewed production change. Do not run the development seed against production.
 3. In the intended Ornami Worker’s **Settings → Variables and Secrets**, verify secret names before release. Use `DATABASE_URL_POOLED` for the matching production branch, `RESEND_API_KEY` and `RESEND_FROM_EMAIL` for the authorized sender, and `TURNSTILE_SECRET_KEY` when using Turnstile. Store these as **Secret** bindings only. Never upload `DATABASE_URL`. With an authenticated CLI, `bunx cf workers secrets list --worker ornami` lists names without returning secret values.
 4. Set public build variables `NEXT_PUBLIC_APP_URL` to the exact production HTTPS origin and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` to the corresponding public widget key when enabled. Check the hostname allowlist. Preview deployments need separate settings and a nonproduction database. Confirm ASSETS, IMAGES and VINEXT_KV_CACHE still target the intended resources.

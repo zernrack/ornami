@@ -44,6 +44,11 @@ class SceneBoundary extends Component<{ children: ReactNode }> {
 
 export interface ViewerProps {
   previewOnly?: boolean;
+  guestSlots?: {
+    available: readonly string[];
+    selected: string;
+    choose: (slot: string) => void;
+  };
   saved?: readonly Placement[];
   persist?: (
     previous: readonly Placement[],

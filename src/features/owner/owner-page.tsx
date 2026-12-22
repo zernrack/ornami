@@ -1,4 +1,5 @@
 "use client";
+import { Invites, removal } from "./invites";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -49,6 +50,7 @@ export type Mode = keyof typeof titles;
 
 export function OwnerPage() {
   const fragment = useRef<string | null>(null);
+  const [revision, bump] = useState(0);
   const [mode, setMode] = useState<Mode>("list");
   const [home, setHome] = useState<Reply>();
   const [tree, setTree] = useState<ManagedTree>();
@@ -135,12 +137,31 @@ export function OwnerPage() {
         return;
       }
       switch (command.action) {
+        case "invite":
+          setTree((t) => t && { ...t, inviteCode: data.inviteCode ?? null });
+          break;
+        case "remove":
+          setTree(
+            (t) =>
+              t && {
+                ...t,
+                placements: t.placements.filter(
+                  (p) => p.id !== command.placementId,
+                ),
+                received: t.received.filter(
+                  (p) => p.id !== command.placementId,
+                ),
+              },
+          );
+          bump((n) => n + 1);
+          break;
         case "open":
+          bump((n) => n + 1);
           if (data.tree) {
             setTree(data.tree);
             setGlow(data.tree.glow);
             setHandoff(undefined);
-            go("manage");
+            if (mode !== "manage") go("manage");
           }
           break;
         case "request":
@@ -289,14 +310,20 @@ export function OwnerPage() {
               )}
             </h1>
             {mode === "manage" && tree && (
-              <Button
-                className="mt-2 min-h-11 rounded-full"
-                variant="outline"
-                onClick={() => go("settings")}
-              >
-                <Settings2 aria-hidden />
-                Tree settings
-              </Button>
+              <>
+                <a className={link + " mr-4"} href="#invites">
+                  Invite friends
+                </a>
+                <Button
+                  className="mt-2 min-h-11 rounded-full"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => go("settings")}
+                >
+                  <Settings2 aria-hidden />
+                  Tree settings
+                </Button>
+              </>
             )}
             {!display && (
               <div className="mt-6 grid gap-4 text-left">
@@ -317,17 +344,36 @@ export function OwnerPage() {
           </div>
           {display ? (
             <Viewer
-              key={mode + tree?.id}
+              key={mode + tree?.id + revision}
               previewOnly={mode !== "manage"}
               saved={mode === "manage" ? tree?.placements : undefined}
               persist={
                 mode === "manage" && tree
                   ? async (before, next) => {
+                      if (busy) throw new Error();
                       try {
-                        return await decorate(tree.id, before, next);
+                        const removed = tree.received?.some(
+                          (r) => !next.some((p) => p.id === r.id),
+                        );
+                        if (removed && !confirm(removal)) return before;
+                        setBusy(true);
+                        const saved = await decorate(tree.id, before, next);
+                        setTree(
+                          (t) =>
+                            t && {
+                              ...t,
+                              placements: [...saved],
+                              received: (t.received ?? []).filter((r) =>
+                                saved.some((p) => p.id === r.id),
+                              ),
+                            },
+                        );
+                        return saved;
                       } catch (e) {
                         report(e);
                         throw e;
+                      } finally {
+                        setBusy(false);
                       }
                     }
                   : undefined
@@ -337,6 +383,9 @@ export function OwnerPage() {
             <div className="hidden lg:block">
               <ChristmasTree />
             </div>
+          )}
+          {mode === "manage" && tree && (
+            <Invites tree={tree} run={run} busy={busy} />
           )}
           {(mode === "create" || mode === "settings") && (
             <TreeForm
