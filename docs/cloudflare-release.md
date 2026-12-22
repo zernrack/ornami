@@ -1,21 +1,31 @@
 # Worker release verification · 22 December 2026
 
-**NO-GO.** Generated output passed reconciliation with synthetic inputs. The existing deployment and the production and Preview credentials have not been verified. Follow the [configuration matrix and commands](../README.md#worker-deployment-configuration) and the [launch report and rollback plan](launch-readiness.md).
+**NO-GO.** Generated output passed reconciliation with synthetic inputs. Read-only dashboard inspection confirmed outstanding configuration gaps. No successful hosted Preview or live credential verification yet. Follow the [configuration matrix and commands](../README.md#worker-deployment-configuration) and the [launch report and rollback plan](launch-readiness.md).
 
 ## Scope and diagnosis
 
 Main contains #15. GitHub merged #16 into the launch branch after #15 reached main. This follow-up starts at the combined commit bfcd492. Review the deployment-only delta from that commit. A PR to main also carries the already reviewed localization.
 
-Vite completed before upload. The former Worker config read build-time variables that were not present in the reported upload. It conditionally dropped the public widget and secret declarations, supplied an empty origin and requested KV without a namespace ID. The reported remote Worker already had an assigned namespace and public settings. Cloudflare’s drift protection stopped the upload. The exact remote state remains unconfirmed. Neither a force flag nor re-creating the namespace is a safe reconciliation.
+Vite completed before upload. The former Worker config read build-time variables that were not present in the reported upload. It conditionally dropped the public widget and secret declarations, supplied an empty origin and requested KV without a namespace ID. The reported remote Worker already had an assigned namespace and public settings. Cloudflare’s drift protection stopped the upload. Neither a force flag nor re-creating the namespace is a safe reconciliation.
 
 The installed versions were cf 1.3.0, vinext 1.4.9, @vinext/cloudflare 1.5.1 and @cloudflare/vite-plugin 2.2.2. The config callback reads native isPreview. The installed CLI distinguishes `previews deploy` (native Preview upload) from `deploy --preview` (mode selection). The release wrapper never forwards arbitrary flags or reuses old output. Vite's production build mode alone does not select production. The Cloudflare loader required an explicit .ts import, enabled in the no-emit TypeScript project. No change to the cache adapter, database services, runtime authorization, migrations or release infrastructure was needed.
+
+## Dashboard evidence
+
+Read-only inspection on 22 December confirmed the following. No Cloudflare settings were saved.
+
+- PR #17 at f31e4ab failed in the native Preview deploy step with `Missing build setting NEXT_PUBLIC_APP_URL`. The build variable list was empty. The validator stopped the upload. Resolving this first error alone is insufficient. Supply every required setting in the [dashboard instructions](../README.md#exact-dashboard-changes-for-the-current-shared-build-settings).
+- Production branch is main. Production bindings include Images and `VINEXT_KV_CACHE` linked to `ornami-vinext-kv-cache`. The dashboard exposed the existing namespace ID through that link. Keep the ID out of source and copy it into the production ID build input. The generated output test used synthetic IDs only.
+- Production runtime listed `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY` and a legacy `DATABASE_URL_UNPOOLED` secret. No `NEXT_PUBLIC_APP_URL`, `DATABASE_URL_POOLED` or `RESEND_FROM_EMAIL` was listed. The new config supplies origin and database mode as text. The pooled URL and sender need separate, authorized secret provisioning. Never substitute the unpooled secret. Audit any legacy consumers and obtain explicit approval before retiring it. Do not automatically overwrite or delete it to resolve drift.
+- Previews Base had empty runtime and binding lists. Confirm the individual Preview in addition to the base. Configure its isolated pooled secret, Resend sandbox credentials, authorized test widget secret and distinct namespace before retrying. Verify the branch pin from Neon independently. No secret contents were accessed.
+- The CLI lacked an authentication token. The authenticated dashboard supplied inventory and the build diagnostic. The presence of a secret name does not verify its validity.
 
 ## Local evidence
 
 - Sequential lint, Next production build, vinext build and typecheck passed. Vitest passed 69 tests across 12 files, including config selection, credential separation, private responses and reveal checks. Synthetic database tests used PGlite.
 - Built two clean copies of the source with simulated main and native feature Preview contexts, deliberately distinct namespace IDs and synthetic public values. Inspected the build context and generated worker.config.json. Worker name, target, origin, public key, explicit namespace ID, secret declaration shapes and database isolation matched. The preview pin was present. The application origin appeared in the built client. Synthetic private markers were absent from both output trees.
 - Local Chrome passed 35 tests including bilingual UI, social export, owner and guest flows and sealed greetings. Playwright WebKit passed 34 tests with the Chrome-only touch gesture test excluded. The browser suites use simulated services. No real Turnstile proof, Resend delivery, deployed data changes or physical-device tests were performed.
-- Cloudflare inventory commands returned no authentication token. This is a CLI access limitation. It supplies no evidence that a particular deployed binding is missing or invalid.
+
 
 ## Warnings
 
