@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ornami Security Review"
+  short_description: "Review Ornami privacy and access controls"
+  default_prompt: "Use $ornami-security-review to review this branch for compliance with Ornami’s privacy and access rules."
