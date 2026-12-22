@@ -4,6 +4,7 @@ import {
   capiz,
   appearanceFor,
   environments,
+  type Environment,
   lightStyles,
   bases,
   toppers,
@@ -151,7 +152,7 @@ export default function Scene({
   const theme = themeFor(themeId);
   const shell = theme === capiz;
   const { base, topper, environment } = appearanceFor(themeId, appearance);
-  const setting = environments[environment];
+  const setting: Environment = environments[environment];
   const custom = glow !== "gold" || appearance?.base || appearance?.topper;
   const actions = [
     [
@@ -182,7 +183,7 @@ export default function Scene({
       )}
       <section
         aria-label={tr("Interactive tree")}
-        className={`row-start-2 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 ${editing ? "[@media(min-height:520px)]:sticky top-0 z-10 self-start bg-background pb-2 lg:top-4 lg:bg-transparent" : ""}`}
+        className={`row-start-2 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 ${editing ? "[@media(min-height:520px)]:sticky top-0 z-10 self-start bg-background lg:pb-2 lg:top-4 lg:bg-transparent" : ""}`}
       >
         <div
           style={{
@@ -230,7 +231,7 @@ export default function Scene({
                     )
             }
           >
-            <Lighting rim={theme.lightColor} shell={shell} />
+            <Lighting rim={setting.rim ?? theme.lightColor} shell={shell} />
             <TreeModel
               base={base}
               topper={topper}
@@ -302,6 +303,14 @@ export default function Scene({
             {spinning ? <Pause aria-hidden /> : <Play aria-hidden />}
           </Button>
         </div>
+        {!editing && setting.description && (
+          <details className="mx-auto max-w-sm px-4 text-center text-sm">
+            <summary className="cursor-pointer py-3 font-semibold text-primary underline underline-offset-4">
+              {setting.label}
+            </summary>
+            <p>{tr(setting.description)}</p>
+          </details>
+        )}
         {!previewOnly && (
           <Instructions
             state={state}

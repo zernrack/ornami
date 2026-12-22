@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="680" viewBox="0 0 1000 680" preserveAspectRatio="none">
+  <title>Simbang Gabi</title>
+  <style>
+    /* Counter the extra height of portrait tree stages without moving the wires. */
+    @media (max-aspect-ratio: 6/5) {
+      .rays { transform: translateY(-9px) scaleY(.72) }
+    }
+  </style>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#162440"/><stop offset=".29" stop-color="#41436c"/>
+      <stop offset=".57" stop-color="#cf7880"/><stop offset=".76" stop-color="#ffbd79"/>
+      <stop offset="1" stop-color="#ffebbc"/>
+    </linearGradient>
+    <linearGradient id="plaza" x2="0" y2="1">
+      <stop stop-color="#dc9269"/><stop offset=".48" stop-color="#ffcf91"/><stop offset="1" stop-color="#ffedc9"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff7ad"/><stop offset=".36" stop-color="#ffc657" stop-opacity=".6"/><stop offset="1" stop-color="#ff9a40" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="stone">
+      <stop stop-color="#8a515b"/><stop offset=".78" stop-color="#da8963"/><stop offset="1" stop-color="#f3b877"/>
+    </linearGradient>
+    <path id="spark" fill="#fff2b3" d="M0-9 2-2 8 0 2 2 0 9-2 2-8 0-2-2Z"/>
+    <g id="parol"><g class="rays">
+      <circle r="100" fill="url(#light)"/>
+      <path fill="#f15d39" d="M-23 16Q-22 50-44 72L-28 66-23 80Q-10 57-14 27M23 16Q22 50 44 72L28 66 23 80Q10 57 14 27"/>
+      <path stroke="#ffca53" stroke-width="5" fill="none" d="M-18 22Q-15 50-29 65M18 22Q15 50 29 65"/>
+      <circle r="36" fill="#ff9838" stroke="#ffdd77" stroke-width="4"/>
+      <path fill="#fffbd7" stroke="#cf512d" stroke-width="3" d="M0-43 10-13 41-13 16 5 25 35 0 19-25 35-16 5-41-13-10-13Z"/>
+      <path fill="#ffd047" d="M0 0V-39L9-12ZM0 0 37-12 14 5ZM0 0 23 31 0 17ZM0 0-23 31-14 5ZM0 0-37-12-9-12Z"/>
+    </g></g>
+    <g id="bulb"><circle r="19" fill="url(#light)"/><circle r="4" fill="#fff4a4"/></g>
+    <g id="arch">
+      <path d="M0 0V-36a13 13 0 0 1 26 0V0Z" fill="#ffe690" stroke="#81454a" stroke-width="5"/>
+      <path stroke="#b86442" stroke-width="3" d="M13 0v-48M1-30h24"/>
+    </g>
+    <g id="palm" fill="#363551">
+      <path d="M0 0Q22-109-3-212Q7-115-18 0Z"/>
+      <path d="M-2-199Q-63-209-86-155L-46-180-48-173Q-30-191-2-193Q-49-173-41-126Q-24-175 1-191Q33-174 36-139Q50-181 7-200L44-192 40-198 89-182Q53-225 10-207Q20-231 60-245Q15-247-1-213Q-22-256-72-245Q-26-225-20-210Q-77-233-94-205Q-54-219-2-199"/>
+    </g>
+    <clipPath id="frame"><rect width="1000" height="680" rx="52"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1000" height="680" fill="url(#sky)"/>
+    <ellipse cx="500" cy="368" rx="400" ry="328" fill="url(#light)" opacity=".69"/>
+    <path stroke="#fff8c9" stroke-width="4" stroke-linecap="round" d="M20 131h1m164-92h1m31 150h1m66-67h1m31 47h1m-40 64h1m41-155h1m31 107h1m-6 113h1m32-91h1m95-40h1m90 57h1m65-171h1m20 82h1m18 76h1m105-169h1m50 203h1m75-33h1m36-129h1m24 179h1"/>
+    <use xlink:href="#spark" x="350" y="123"/><use xlink:href="#spark" x="188" y="231"/><use xlink:href="#spark" x="624" y="192"/><use xlink:href="#spark" x="837" y="68"/>
+    <path fill="#865771" d="M0 380 120 332 290 405 385 385 590 442 703 379 764 389 941 327 1000 370V530H0Z"/>
+    <path fill="#554461" d="M0 405 225 443 290 415 398 461 681 457 785 428 1000 391V540H0Z"/>
+    <use xlink:href="#palm" transform="translate(729 503) scale(.55)"/>
+    <use xlink:href="#palm" transform="translate(933 526) rotate(10) scale(1.16)"/>
+    <use xlink:href="#palm" transform="translate(859 494) rotate(-13) scale(.85)"/>
+    <use xlink:href="#palm" transform="translate(32 496) rotate(-8) scale(.73)"/>
+    <path d="M0 510Q500 480 1000 502V680H0Z" fill="url(#plaza)"/>
+    <path fill="#925163" opacity=".36" d="M0 510 344 500 229 532 0 561ZM797 514 1000 510V583Z"/>
+    <!-- Bell tower and stepped church facade -->
+    <path fill="url(#stone)" d="M46 508V335H56V275H119V335H130V508Z"/>
+    <path fill="#553549" d="M46 280 66 260 87 229 109 260 129 280ZM41 335H134V345H41Z"/>
+    <path stroke="#ffcd72" stroke-width="5" d="M87 240V208M76 219H98M44 334H131M48 280H127"/>
+    <use xlink:href="#arch" x="74" y="334"/>
+    <use xlink:href="#arch" x="74" y="417"/>
+    <path fill="url(#stone)" d="M117 510V389H143V359Q182 356 212 310Q241 356 281 359V389H307V502Z"/>
+    <path stroke="#79404b" stroke-width="10" fill="none" d="M109 390H314M139 359Q184 355 212 309Q239 354 285 359"/>
+    <path stroke="#ffd484" fill="none" stroke-width="6" d="M112 383H308M212 318V274M197 288H227M122 394V505M174 394V505M252 394V502M303 394V501"/>
+    <circle cx="212" cy="361" r="16" fill="#ffe692" stroke="#864849" stroke-width="5"/>
+    <use xlink:href="#arch" x="136" y="468"/><use xlink:href="#arch" x="264" y="468"/>
+    <path fill="#fff0ae" stroke="#733e49" stroke-width="8" d="M185 504V447a27 27 0 0 1 54 0V504Z"/>
+    <circle cx="212" cy="466" r="86" fill="url(#light)"/>
+    <path fill="#ffe19b" d="M188 504H237L316 588 88 583Z" opacity=".45"/>
+    <path stroke="#82454b" stroke-width="6" d="M154 505H270M145 516H279"/>
+    <!-- Bibingka stall with woven canopy and steaming clay ovens -->
+    <path fill="#623547" d="M768 402H788V530H768ZM950 402H970V530H950Z"/>
+    <path fill="#a24943" d="M735 412 799 353H944L1000 412Z"/>
+    <path fill="#ffbe66" d="M775 412 816 354H840L814 412ZM852 412 859 354H883L892 412ZM928 412 904 354H927L970 412Z"/>
+    <path fill="#743944" d="M747 412H998V424H747ZM757 473H981V532H757Z"/>
+    <path fill="#cb7352" d="M767 486H970V525H767Z"/>
+    <path fill="#f9ac57" d="M807 454H853L844 473H816ZM877 454H923L914 473H886Z"/>
+    <path fill="#ffe298" d="M805 454Q830 420 855 454M875 454Q900 420 925 454"/>
+    <path stroke="#fff2bb" fill="none" opacity=".7" stroke-width="5" d="M828 435q10-8 0-16t0-16M900 436q10-8 0-16t0-16"/>
+    <use xlink:href="#bulb" x="782" y="426"/><use xlink:href="#bulb" x="869" y="426"/><use xlink:href="#bulb" x="957" y="426"/>
+    <!-- Two garlands leave a clear opening around the tree topper. -->
+    <path stroke="#211e39" stroke-width="4" fill="none" d="M0 44Q213 150 397-5M128 82V123M249 77V101M624-5Q803 151 1000 28M764 68V117M906 67V110"/>
+    <use xlink:href="#parol" transform="translate(128 150) scale(.87)"/>
+    <use xlink:href="#parol" transform="translate(249 120) scale(.57)"/>
+    <use xlink:href="#parol" transform="translate(764 139) scale(.62)"/>
+    <use xlink:href="#parol" transform="translate(906 146) scale(1.04)"/>
+    <use xlink:href="#bulb" x="33" y="59"/><use xlink:href="#bulb" x="165" y="86"/><use xlink:href="#bulb" x="202" y="85"/><use xlink:href="#bulb" x="305" y="55"/><use xlink:href="#bulb" x="347" y="31"/>
+    <use xlink:href="#bulb" x="669" y="29"/><use xlink:href="#bulb" x="718" y="54"/><use xlink:href="#bulb" x="814" y="80"/><use xlink:href="#bulb" x="859" y="78"/><use xlink:href="#bulb" x="965" y="48"/>
+  </g>
+</svg>

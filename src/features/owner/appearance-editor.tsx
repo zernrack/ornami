@@ -12,6 +12,7 @@ import {
   appearanceFor,
   bases,
   environments,
+  type Environment,
   lightStyles,
   themeFor,
   toppers,
@@ -35,6 +36,10 @@ const categories = [
   ["Backdrop", Mountain],
   ["Base", Cylinder],
 ] as const;
+const settings: Record<keyof typeof environments, Environment> = environments;
+const environmentLabels = Object.fromEntries(
+  Object.entries(settings).map(([key, value]) => [key, value.label]),
+) as Record<keyof typeof environments, string>;
 const potColors = { woven: "#b72523", lagoon: "#166476", brass: "#e09835" };
 
 function Options<T extends string>({
@@ -63,10 +68,11 @@ function Options<T extends string>({
           aria-pressed={key === selected}
           key={key}
           onClick={() => choose(key)}
-          className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl border border-foreground/20 bg-background px-1 py-2 text-sm font-semibold text-balance [overflow-wrap:anywhere] hover:border-primary aria-pressed:border-primary aria-pressed:text-primary aria-pressed:ring-1 aria-pressed:ring-primary"
+          className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl border border-foreground/20 bg-background px-1 py-1 text-sm leading-tight font-semibold text-balance [overflow-wrap:anywhere] hover:border-primary aria-pressed:border-primary aria-pressed:text-primary aria-pressed:ring-1 aria-pressed:ring-primary"
         >
           {colors && (
             <span className="flex h-4 items-center justify-center" aria-hidden>
+              {selected === key && <Check className="mr-1 size-4" />}
               {colors(key).map((color) => (
                 <span
                   key={color}
@@ -77,7 +83,7 @@ function Options<T extends string>({
             </span>
           )}
           <span>
-            {selected === key && (
+            {!colors && selected === key && (
               <Check className="mr-0.5 inline size-4" aria-hidden />
             )}
             {tr(choices[key])}
@@ -101,13 +107,14 @@ export function AppearanceEditor({
   const { tr } = useLanguage();
   const [section, setSection] = useState<string>("Topper");
   const { base, topper, environment } = appearanceFor(themeId, appearance);
+  const setting = settings[environment];
   function reset() {
     setThemeId(themes[0]?.id ?? current ?? themeId);
     setGlow("gold");
     setAppearance({});
   }
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className="grid min-w-0 gap-2 lg:gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
           <span className="max-[370px]:sr-only">{tr("Theme")}</span>
@@ -174,21 +181,29 @@ export function AppearanceEditor({
         />
       )}
       {section === "Backdrop" && (
-        <Options
-          choices={{
-            theme: environments.theme.label,
-            lanterns: environments.lanterns.label,
-            hills: environments.hills.label,
-          }}
-          selected={environment}
-          choose={(value) =>
-            setAppearance({ ...appearance, environment: value })
-          }
-          label={section}
-          colors={(key) => [
-            environments[key].color ?? themeFor(themeId).glow[glow],
-          ]}
-        />
+        <>
+          <Options
+            choices={environmentLabels}
+            selected={environment}
+            choose={(value) =>
+              setAppearance({ ...appearance, environment: value })
+            }
+            label={section}
+            colors={(key) =>
+              settings[key].swatches ?? [
+                settings[key].color ?? themeFor(themeId).glow[glow],
+              ]
+            }
+          />
+          {setting.description && (
+            <p
+              role="status"
+              className="text-sm leading-tight text-muted-foreground"
+            >
+              {tr(setting.description)}
+            </p>
+          )}
+        </>
       )}
       {section === "Base" && (
         <Options

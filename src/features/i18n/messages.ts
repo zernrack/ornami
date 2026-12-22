@@ -446,6 +446,8 @@ export const filipino: Readonly<Record<string, string>> = {
     "Kakaning niluluto sa dahon ng saging at madalas kainin pagkatapos ng Simbang Gabi.",
   "Purple rice steamed in bamboo and topped with coconut.":
     "Kakaning mula sa lilang bigas na pinasingawan sa kawayan at nilagyan ng niyog.",
+  "Parols light the way to nine Filipino Christmas Masses, often held before dawn.":
+    "Sa liwanag ng mga parol, nagsisimba ang mga Pilipino nang siyam na araw bago ang Pasko, madalas bago sumikat ang araw.",
   "A series of nine Masses leading up to Christmas.":
     "Siyam na misa bilang paghahanda sa Pasko.",
   "I’ve saved my code": "Naitago ko na ang code",

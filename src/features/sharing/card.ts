@@ -1,5 +1,11 @@
 import { labels, type Locale } from "../i18n/locale";
-import { capiz, themeFor, environments, type Appearance } from "../tree/themes";
+import {
+  capiz,
+  themeFor,
+  environments,
+  type Appearance,
+  type Environment,
+} from "../tree/themes";
 import type { Glow } from "../owner/contract";
 import { displayCode } from "../guest/contract";
 
@@ -52,7 +58,8 @@ export async function makeCard(
   data: Card,
   capture: () => ImageData,
 ) {
-  const setting = environments[data.appearance?.environment ?? "theme"];
+  const setting: Environment =
+    environments[data.appearance?.environment ?? "theme"];
   const mark = await assets();
   const art = setting.art ? new Image() : null;
   if (art && setting.art) {
@@ -142,18 +149,19 @@ export async function makeCard(
         size + "px " + heading,
       ),
     );
-    for (const [x, dy, r] of [
-      [207, -0.29, 43],
-      [805, -0.34, 28],
-      [875, -0.16, 52],
-      [140, 0.06, 27],
-      [335, -0.38, 24],
-      [935, 0.13, 26],
-    ]) {
-      ctx.fillStyle = gold;
-      ctx.font = r + "px " + heading;
-      ctx.fillText("✦", x, y + dy * (story ? 1020 : 675));
-    }
+    if (!setting.illustratedSky)
+      for (const [x, dy, r] of [
+        [207, -0.29, 43],
+        [805, -0.34, 28],
+        [875, -0.16, 52],
+        [140, 0.06, 27],
+        [335, -0.38, 24],
+        [935, 0.13, 26],
+      ]) {
+        ctx.fillStyle = gold;
+        ctx.font = r + "px " + heading;
+        ctx.fillText("✦", x, y + dy * (story ? 1020 : 675));
+      }
     scene.putImageData(frame, 0, 0);
     // Fit the actual silhouette, including foreground gifts at steep angles.
     const { width, height, data: pixels } = frame;

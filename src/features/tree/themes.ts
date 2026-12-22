@@ -68,11 +68,32 @@ export const bases = {
   lagoon: "Sea glass",
   brass: "Brass pot",
 } as const;
+export interface Environment {
+  label: string;
+  art: string | null;
+  color: string | null;
+  description?: string;
+  illustratedSky?: boolean;
+  rim?: string;
+  swatches?: readonly string[];
+}
+
 export const environments = {
   theme: { label: "Theme glow", art: null, color: null },
   lanterns: { label: "Parol lane", art: "/parol-lane.svg", color: "#ffc6a5" },
   hills: { label: "Baguio dawn", art: "/baguio.svg", color: "#b3dadf" },
-} as const;
+  "simbang-gabi": {
+    label: "Simbang Gabi",
+    art: "/simbang-gabi.svg",
+    color: "#ffdbb4",
+    rim: "#ffb354",
+    illustratedSky: true,
+    swatches: ["#353960", "#cf7880", "#ffc657"],
+    description:
+      "Parols light the way to nine Filipino Christmas Masses, often held before dawn.",
+  },
+} as const satisfies Record<string, Environment>;
+
 export type Glow = keyof typeof lightStyles;
 export type Appearance = {
   topper?: keyof typeof toppers;
