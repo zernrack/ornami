@@ -7,6 +7,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "bun scripts/seed.ts",
+    "db:smoke": "bun --conditions=react-server scripts/neon-smoke.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
