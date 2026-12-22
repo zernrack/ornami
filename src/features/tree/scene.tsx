@@ -1,5 +1,13 @@
 import { useLanguage } from "@/features/i18n/language";
-import { themeFor, capiz } from "./themes";
+import {
+  themeFor,
+  capiz,
+  appearanceFor,
+  environments,
+  lightStyles,
+  bases,
+  toppers,
+} from "./themes";
 import type { ViewerProps } from "./viewer";
 import { CaptureFrame } from "./capture";
 import { Canvas } from "@react-three/fiber";
@@ -44,6 +52,9 @@ function supported() {
 export default function Scene({
   available: designs,
   themeId,
+  appearance,
+  glow = "gold",
+  editing,
   capture,
   fallback,
   saved,
@@ -138,6 +149,9 @@ export default function Scene({
 
   const theme = themeFor(themeId);
   const shell = theme === capiz;
+  const { base, topper, environment } = appearanceFor(themeId, appearance);
+  const setting = environments[environment];
+  const custom = glow !== "gold" || appearance?.base || appearance?.topper;
   const actions = [
     [
       "Rotate left",
@@ -167,20 +181,31 @@ export default function Scene({
       )}
       <section
         aria-label={tr("Interactive tree")}
-        className="row-start-2 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+        className={`row-start-2 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 ${editing ? "[@media(min-height:520px)]:sticky top-0 z-10 self-start bg-background pb-2 lg:top-4 lg:bg-transparent" : ""}`}
       >
         <div
-          className={`relative mx-auto w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-14rem),48rem)] ${guestSlots || reveal ? "h-[clamp(17rem,40svh,26rem)]" : previewOnly ? "h-56" : "h-[clamp(16rem,calc(100svh-30rem),34rem)]"}`}
+          style={{
+            backgroundImage: [
+              setting.art && `url(${setting.art})`,
+              editing &&
+                `radial-gradient(ellipse,${setting.color ?? theme.glow[glow]},transparent 72%)`,
+            ]
+              .filter(Boolean)
+              .join(","),
+          }}
+          className={`relative rounded-3xl bg-[length:100%_100%] bg-no-repeat mx-auto w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-14rem),48rem)] ${guestSlots || reveal ? "h-[clamp(17rem,40svh,26rem)]" : editing ? "h-[clamp(9rem,29svh,21rem)]" : previewOnly ? "h-56" : "h-[clamp(16rem,calc(100svh-30rem),34rem)]"}`}
         >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 text-gold"
-          >
-            <span className="absolute top-[16%] left-[16%] text-xl">✦</span>
-            <span className="absolute top-[31%] right-[12%] text-2xl">✧</span>
-            <span className="absolute top-[9%] right-[27%] text-sm">✦</span>
-            <span className="absolute top-[41%] left-[10%] text-sm">✧</span>
-          </div>
+          {!setting.art && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 text-gold"
+            >
+              <span className="absolute top-[16%] left-[16%] text-xl">✦</span>
+              <span className="absolute top-[31%] right-[12%] text-2xl">✧</span>
+              <span className="absolute top-[9%] right-[27%] text-sm">✦</span>
+              <span className="absolute top-[41%] left-[10%] text-sm">✧</span>
+            </div>
+          )}
           <Canvas
             ref={canvas}
             frameloop="demand"
@@ -188,17 +213,30 @@ export default function Scene({
             dpr={[1, view.maxDpr]}
             role="img"
             aria-label={
-              shell
-                ? tr(
-                    "A sea-green pine with pearl lights and an eight-point capiz star",
-                  )
-                : tr(
-                    "A 3D pine tree with golden lights, red planter and a Filipino parol",
-                  )
+              custom
+                ? [
+                    theme.name,
+                    tr(toppers[topper]),
+                    tr(lightStyles[glow].label),
+                    tr(bases[base]),
+                  ].join(", ")
+                : shell
+                  ? tr(
+                      "A sea-green pine with pearl lights and an eight-point capiz star",
+                    )
+                  : tr(
+                      "A 3D pine tree with golden lights, red planter and a Filipino parol",
+                    )
             }
           >
             <Lighting rim={theme.lightColor} shell={shell} />
-            <TreeModel inspect={inspect} shell={shell} />
+            <TreeModel
+              base={base}
+              topper={topper}
+              lights={glow}
+              inspect={inspect}
+              shell={shell}
+            />
             <Decorations
               wraps={theme.wraps}
               giftCount={giftCount}
@@ -228,7 +266,7 @@ export default function Scene({
             />
           )}
         </div>
-        <p className="mb-2 text-center text-xs font-medium text-foreground/80">
+        <p className="mb-2 px-3 text-center text-xs font-medium text-foreground/80">
           {tr("Drag to rotate · Pinch or scroll to zoom")}
         </p>
         <div

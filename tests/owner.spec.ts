@@ -36,6 +36,7 @@ test("phone creation, private handoff, settings and deliberate deletion", async 
   });
   await page.goto("/");
   await page.getByRole("link", { name: "Create Your Tree" }).click();
+  await page.getByRole("button", { name: "Continue to details" }).click();
   await expect(page.getByLabel("Recovery email (optional)")).toBeEditable();
   await page.getByLabel("Tree name").fill("Pasko");
   await page.getByRole("button", { name: "Create my tree" }).click();
@@ -207,6 +208,7 @@ test("creation distinguishes unavailable themes, service failure and failed pers
   );
   state = "ready";
   await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Continue to details" }).click();
   await page.getByLabel("Tree name").fill("Pasko");
   await page.getByRole("button", { name: "Create my tree" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
@@ -214,4 +216,65 @@ test("creation distinguishes unavailable themes, service failure and failed pers
   );
   await expect(page.getByLabel("Tree name")).toHaveValue("Pasko");
   await expect(page.getByText("I’ve saved my code")).toHaveCount(0);
+});
+
+test("compact style preview, reset, translated details and draft survive navigation", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let saved;
+  await page.route("**/api/owner", (route) => {
+    const { command } = route.request().postDataJSON();
+    if (command.action === "create") saved = command;
+    return route.fulfill({
+      json:
+        command.action === "home"
+          ? { themes: [...themes, { id: "capiz-v1", name: "Capiz Christmas" }] }
+          : { treeId, code: "synthetic-only" },
+    });
+  });
+  await page.goto("/trees?new");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await expect(page.getByLabel("Tree name")).toBeHidden();
+  await button("Capiz star").click();
+  await button("Reset style").click();
+  await expect(button("Filipino parol")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await button("Classic star").click();
+  await button("Lights").click();
+  await button("Multicolor").click();
+  await button("Base").click();
+  await button("Brass pot").click();
+  await button("Backdrop").click();
+  await button("Parol lane").click();
+  await expect(
+    page.getByRole("img", { name: /Classic star, Multicolor, Brass pot/ }),
+  ).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("lanterns.png") });
+  await button("Continue to details").click();
+  await page.getByLabel("Tree name").fill("Tala");
+  await button("Edit appearance").click();
+  await page.getByRole("combobox", { name: /Wika/ }).selectOption("fil");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await button("Mga ilaw").click();
+  await expect(button("Makulay")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("canvas")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await button("Tumuloy sa mga detalye").click();
+  await page.getByRole("combobox", { name: /Wika/ }).selectOption("en");
+  await expect(page.getByLabel("Tree name")).toHaveValue("Tala");
+  await button("Create my tree").click();
+  await expect(page.getByText("synthetic-only")).toBeVisible();
+  expect(saved).toEqual({
+    action: "create",
+    name: "Tala",
+    themeId: "pasko-v1",
+    glow: "multicolor",
+    appearance: { topper: "classic", environment: "lanterns", base: "brass" },
+  });
 });

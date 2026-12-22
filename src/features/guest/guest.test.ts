@@ -477,3 +477,66 @@ it("backfills active codes during the upgrade and permanently reserves them", as
     await legacy.close();
   }
 });
+
+it("restyles a legacy tree without changing sealed gifts, hanging contributions or its slot subset", async () => {
+  const { code, treeId, auth, input } = await setup();
+  await db
+    .update(trees)
+    .set({ config: { profile: "pasko-v1", slotIds: [slotId] } })
+    .where(eq(trees.id, treeId));
+  expect(await contribute(db, input, secret())).toBe(201);
+  expect(
+    await contribute(
+      db,
+      {
+        action: "contribute",
+        kind: "gift",
+        code,
+        submissionId: crypto.randomUUID(),
+        ornamentId: "bell",
+        message: "a second secret",
+      },
+      secret(),
+    ),
+  ).toBe(201);
+  const open = async () =>
+    (await manage(db, { action: "open", treeId }, auth, send)).body.tree!;
+  const original = await open();
+  expect(original.received).toHaveLength(2);
+  const appearance = {
+    environment: "hills",
+    topper: "parol",
+    base: "lagoon",
+  } as const;
+  await manage(
+    db,
+    {
+      action: "edit",
+      name: "Baguio",
+      treeId,
+      themeId: "capiz-v1",
+      glow: "rose",
+      appearance,
+    },
+    auth,
+    send,
+  );
+  const owner = await open();
+  const guest = await visit(db, code, secret());
+  expect(owner).toMatchObject({
+    received: original.received,
+    placements: original.placements,
+    appearance,
+  });
+  expect(guest).toMatchObject({
+    slotIds: [slotId],
+    appearance,
+    glow: "rose",
+    themeId: "capiz-v1",
+    giftCount: 1,
+    placements: [{ slotId, ornamentId: "parol" }],
+  });
+  expect(JSON.stringify([owner, guest])).not.toMatch(
+    /a second secret|synthetic sealed contents/,
+  );
+});

@@ -59,6 +59,8 @@ export function Collection({ capture, tree, opened, expired }: Props) {
     <>
       <Viewer
         themeId={tree.themeId}
+        glow={tree.glow}
+        appearance={tree.appearance}
         capture={capture}
         previewOnly
         saved={tree.placements}

@@ -1,41 +1,81 @@
 import { useLanguage } from "@/features/i18n/language";
-import { useState, type ReactNode } from "react";
-import { ArrowRight, LockKeyhole, Check } from "lucide-react";
-import { themeFor, backdrop } from "../tree/themes";
+import { useRef, useState, type ReactNode } from "react";
+import { ArrowRight, LockKeyhole, ArrowLeft } from "lucide-react";
+import { AppearanceEditor, type AppearanceProps } from "./appearance-editor";
 import { Button } from "@/components/ui/button";
-import type { Reply, ManagedTree, Glow } from "./contract";
+import type { Reply, ManagedTree } from "./contract";
 import { Address, field, small, link, warning, type FormProps } from "./forms";
 
 export function TreeForm({
   mode,
   tree,
   home,
-  glow,
-  setGlow,
-  themeId,
-  setThemeId,
+  details,
+  setDetails,
   feedback,
   run,
   busy,
   check,
   blocked,
   submit,
-}: FormProps & {
-  mode: "create" | "settings";
-  tree?: ManagedTree;
-  home: Reply;
-  glow: Glow;
-  themeId: string;
-  setThemeId: (id: string) => void;
-  setGlow: (value: Glow) => void;
-  feedback: ReactNode;
-}) {
+  ...style
+}: FormProps &
+  AppearanceProps & {
+    mode: "create" | "settings";
+    tree?: ManagedTree;
+    home: Reply;
+    details: boolean;
+    setDetails: (next: boolean) => void;
+    feedback: ReactNode;
+  }) {
   const { tr } = useLanguage();
 
+  const panel = useRef<HTMLDivElement>(null);
+  function changeStep(next: boolean) {
+    setDetails(next);
+    requestAnimationFrame(() =>
+      panel.current
+        ?.querySelector<HTMLElement>(next ? 'input[name="name"]' : "select")
+        ?.focus(),
+    );
+  }
   const [deleting, setDeleting] = useState(false);
   return (
-    <div className="mx-auto grid w-full max-w-md gap-4 px-5 lg:col-start-1 lg:row-start-2 lg:self-start">
-      <form method="post" className="grid gap-4" onSubmit={submit}>
+    <div
+      ref={panel}
+      className="mx-auto grid w-full min-w-0 max-w-md gap-4 px-4 lg:col-start-1 lg:row-start-2 lg:self-start"
+    >
+      {!details && (
+        <fieldset disabled={busy} className="min-w-0">
+          <AppearanceEditor
+            themes={home.themes ?? []}
+            current={tree?.themeId}
+            {...style}
+          />
+        </fieldset>
+      )}
+      {mode === "create" && !details && (
+        <Button size="hero" onClick={() => changeStep(true)}>
+          {tr("Continue to details")}
+          <ArrowRight aria-hidden />
+        </Button>
+      )}
+      <form
+        method="post"
+        className={mode === "create" && !details ? "hidden" : "grid gap-4"}
+        onSubmit={submit}
+      >
+        {mode === "create" && (
+          <button
+            type="button"
+            className={link + " justify-self-start gap-2"}
+            disabled={busy}
+            onClick={() => changeStep(false)}
+          >
+            <ArrowLeft size={16} aria-hidden />
+            {tr("Edit appearance")}
+          </button>
+        )}
         <label className="font-semibold">
           {tr("Tree name")}
           <input
@@ -48,58 +88,10 @@ export function TreeForm({
             placeholder={tr("Our family Christmas…")}
           />
         </label>
-        <div>
-          <label className="font-semibold">
-            {tr("Theme")}
-            <select
-              className={field}
-              name="themeId"
-              required
-              value={themeId}
-              onChange={(e) => setThemeId(e.target.value)}
-              aria-describedby="theme-note"
-            >
-              {mode === "settings" &&
-                tree?.themeId &&
-                !home.themes?.some((t) => t.id === tree.themeId) && (
-                  <option value={tree.themeId}>
-                    {themeFor(tree.themeId).name} {tr("(current)")}
-                  </option>
-                )}
-              {home.themes?.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className={small + " mt-1"} id="theme-note">
-            {tr(themeFor(themeId).description)}
-          </p>
-        </div>
-        <fieldset>
-          <legend className="mb-1.5 font-semibold">{tr("Tree glow")}</legend>
-          <div className="flex gap-2">
-            {(["gold", "rose", "pine"] as const).map((g) => (
-              <button
-                type="button"
-                style={backdrop(themeId, g)}
-                className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-full border font-medium capitalize aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary"
-                key={g}
-                aria-label={tr(g)[0].toUpperCase() + tr(g).slice(1)}
-                aria-pressed={glow === g}
-                onClick={() => setGlow(g)}
-              >
-                {glow === g && <Check size={15} aria-hidden />}
-                {tr(g)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
         {mode === "create" && (
           <>
             <Address optional />
-            {check}
+            {details && check}
           </>
         )}
         <Button

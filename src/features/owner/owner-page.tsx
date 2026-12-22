@@ -11,7 +11,7 @@ import { Settings2, TreePine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccessPanel } from "./access-panel";
 import { TreeForm } from "./tree-form";
-import { pasko, backdrop } from "../tree/themes";
+import { pasko, backdrop, type Appearance } from "../tree/themes";
 import { link } from "./forms";
 import { Viewer } from "../tree/viewer";
 import { ChristmasTree } from "../landing/christmas-tree";
@@ -78,6 +78,8 @@ export function OwnerPage() {
   const [home, setHome] = useState<Reply>();
   const [tree, setTree] = useState<ManagedTree>();
   const [themeId, setThemeId] = useState(pasko.id);
+  const [appearance, setAppearance] = useState<Appearance>({});
+  const [details, setDetails] = useState(false);
   const [glow, setGlow] = useState<Glow>("gold");
   const inviteAfterCreation = useRef(false);
   const [handoff, setHandoff] = useState<Reply>();
@@ -203,6 +205,7 @@ export function OwnerPage() {
           bump((n) => n + 1);
           if (data.tree) {
             setTree(data.tree);
+            setAppearance(data.tree.appearance ?? {});
             setGlow(data.tree.glow);
             setThemeId(data.tree.themeId ?? pasko.id);
             setHandoff(undefined);
@@ -238,7 +241,13 @@ export function OwnerPage() {
           break;
         case "edit":
           if (tree) {
-            setTree({ ...tree, name: command.name.trim(), glow, themeId });
+            setTree({
+              ...tree,
+              name: command.name.trim(),
+              glow: command.glow,
+              themeId: command.themeId ?? tree.themeId,
+              appearance: command.appearance,
+            });
             setMessage("Tree settings saved.");
           }
           break;
@@ -262,11 +271,12 @@ export function OwnerPage() {
       setError("Please enter a tree name.");
       return;
     }
-    if (mode === "create")
+    if (mode === "create" && details)
       void run({
         action: "create",
         name,
-        themeId: String(values.get("themeId")),
+        themeId,
+        appearance,
         glow,
         email: email || undefined,
       });
@@ -276,6 +286,7 @@ export function OwnerPage() {
         treeId: tree.id,
         name,
         glow,
+        appearance,
         themeId: themeId === tree.themeId ? undefined : themeId,
       });
     if (mode === "code")
@@ -306,7 +317,14 @@ export function OwnerPage() {
     </>
   );
   return (
-    <div className="min-h-svh" style={backdrop(themeId, glow)}>
+    <div
+      className="min-h-svh"
+      style={
+        mode === "settings" || (mode === "create" && !details)
+          ? undefined
+          : backdrop(themeId, glow, appearance)
+      }
+    >
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 sm:px-10 sm:py-5">
         <Link
           href="/"
@@ -366,7 +384,7 @@ export function OwnerPage() {
                 ✦　
               </span>
               {mode === "create"
-                ? "A tree of your own"
+                ? tr(details ? "Tree details" : "A tree of your own")
                 : mode === "manage"
                   ? tr("Your Christmas tree")
                   : tr("Private owner access")}
@@ -470,6 +488,9 @@ export function OwnerPage() {
           ) : display ? (
             <Viewer
               themeId={themeId}
+              glow={glow}
+              appearance={appearance}
+              editing={(mode === "create" && !details) || mode === "settings"}
               available={mode === "manage" ? home.available : undefined}
               capture={mode === "manage" ? capture : undefined}
               key={mode + tree?.id + revision}
@@ -538,6 +559,14 @@ export function OwnerPage() {
               home={home}
               glow={glow}
               setGlow={setGlow}
+              appearance={appearance}
+              setAppearance={setAppearance}
+              details={mode === "create" && details}
+              setDetails={(next) => {
+                setProof("");
+                setError("");
+                setDetails(next);
+              }}
               themeId={themeId}
               setThemeId={setThemeId}
               feedback={feedback}

@@ -396,3 +396,43 @@ it("creates independent owner grants concurrently and never accepts an invite as
     ).toBe(400);
   }
 });
+
+it("validates all appearance fields, persists custom styles and accepts older edits", async () => {
+  const appearance = {
+    topper: "classic",
+    base: "brass",
+    environment: "lanterns",
+  } as const;
+  const custom = { ...create, glow: "multicolor", appearance } as const;
+  const {
+    cookie,
+    body: { treeId },
+  } = await run(custom);
+  const open = async () =>
+    (await run({ action: "open", treeId }, cookie)).body.tree;
+  expect(await open()).toMatchObject({ glow: "multicolor", appearance });
+  const edit = {
+    action: "edit",
+    name: "Changed",
+    treeId,
+    glow: "pine",
+  } as const;
+  for (const patch of [
+    { glow: "bad" },
+    { appearance: { base: "spoof" } },
+    { appearance: { topper: "bad" } },
+    { appearance: { environment: "url" } },
+    { appearance: { slotIds: [] } },
+    { appearance: { height: 10 } },
+    { themeId: "not-a-theme" },
+  ]) {
+    expect((await run({ ...custom, ...patch } as Command)).status).toBe(400);
+    expect((await run({ ...edit, ...patch } as Command, cookie)).status).toBe(
+      400,
+    );
+  }
+  expect((await run(edit, cookie)).status).toBe(200);
+  expect(await open()).toMatchObject({ appearance, glow: "pine" });
+  expect((await run({ ...edit, appearance: {} }, cookie)).status).toBe(200);
+  expect((await open()).appearance).toEqual({});
+});

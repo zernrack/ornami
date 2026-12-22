@@ -11,14 +11,22 @@ test.use({
       : {},
 });
 const code = "ABCDEFGH2345";
-async function setup(page: Page, celebrate = false, webgl = true) {
+async function setup(
+  page: Page,
+  celebrate = false,
+  webgl = true,
+  custom = false,
+) {
   const name = "Pasko sa Bahay";
   const tree = {
     id: "00000000-0000-4000-8000-000000000001",
     name,
     inviteCode: code,
     themeId: celebrate ? "capiz-v1" : "pasko-v1",
-    glow: "gold",
+    glow: custom ? "multicolor" : "gold",
+    appearance: custom
+      ? { topper: "classic", base: "brass", environment: "lanterns" }
+      : undefined,
     capacity: 50,
     serverNow: Date.UTC(celebrate ? 2035 : 2033, 0),
     revealAt: "2034-12-24T16:00:00Z",
@@ -85,7 +93,10 @@ test("story and square are real PNGs with scene pixels and only public labels", 
   page,
 }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await setup(page);
+  await setup(page, false, true, true);
+  await expect(
+    page.getByRole("img", { name: /Classic star, Multicolor, Brass pot/ }),
+  ).toBeVisible();
   await page.evaluate(() =>
     Object.defineProperty(navigator, "share", { value: undefined }),
   );
@@ -110,6 +121,14 @@ test("story and square are real PNGs with scene pixels and only public labels", 
         c.height = el.naturalHeight;
         const ctx = c.getContext("2d")!;
         ctx.drawImage(el, 0, 0);
+        // Sample the mauve sky, away from the captured tree and lettering.
+        const sky = ctx.getImageData(
+          165,
+          c.height === 1920 ? 500 : 264,
+          1,
+          1,
+        ).data;
+        if (sky[0] > 160 || sky[1] > 115 || sky[2] > 130) return 0;
         const pixels = ctx.getImageData(420, c.height / 2 - 120, 240, 240).data;
         return new Set(pixels).size;
       }),
