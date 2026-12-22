@@ -14,6 +14,7 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
       VINEXT_KV_CACHE: bindings.kv(),
+      DATABASE_URL_POOLED: bindings.secret(),
     },
   }),
 });

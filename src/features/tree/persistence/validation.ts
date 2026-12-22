@@ -1,0 +1,45 @@
+import { z } from "zod";
+import { slots, slotMap } from "../ornaments/anchors";
+import { catalog, ornament, type OrnamentId } from "../ornaments/catalog";
+
+export const profile = "pasko-v1";
+const slotId = z.string().refine((id) => slotMap.has(id));
+export const configuration = z.strictObject({
+  profile: z.literal(profile),
+  slotIds: z
+    .array(slotId)
+    .min(1)
+    .max(slots.length)
+    .refine((ids) => new Set(ids).size === ids.length),
+});
+export type TreeConfig = z.infer<typeof configuration>;
+export const treeInput = z.strictObject({
+  name: z.string().trim().min(1).max(100),
+  season: z.number().int().min(1).max(9999),
+  themeId: z.string().min(1),
+  config: configuration.default((): TreeConfig => ({
+    profile,
+    slotIds: slots.map((s) => s.id),
+  })),
+});
+export const ornamentId = z.enum(catalog.map((item) => item.id));
+export function fits(config: TreeConfig, id: OrnamentId, slot: string) {
+  return (
+    config.slotIds.includes(slot) &&
+    slotMap.get(slot)?.surface === ornament(id).surface
+  );
+}
+
+export type Failure =
+  | "invalid_tree"
+  | "invalid_theme"
+  | "invalid_ornament"
+  | "invalid_slot"
+  | "not_found"
+  | "slot_taken";
+export function fail(error: Failure) {
+  return { ok: false, error } as const;
+}
+export function success<T>(value: T) {
+  return { ok: true, value } as const;
+}

@@ -46,3 +46,9 @@ next-env.d.ts
 /.lavish/
 /test-results/
 /playwright-report/
+
+# Local database and Worker credentials
+.env
+.env.*
+!.env.example
+.dev.vars*
