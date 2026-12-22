@@ -8,11 +8,14 @@ import {
   RotateCw,
   Scan,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useReducer, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CameraControls, resetView, type Orbit } from "./camera";
 import { view } from "./config";
 import { Lighting } from "./lighting";
+import { Decorations, ProjectSlots } from "./ornaments/decorations";
+import { editor, initialEditor, type Action } from "./ornaments/editor";
+import { Picker, Instructions, SlotButtons } from "./ornaments/picker";
 import { TreeModel } from "./tree-model";
 import type { ReactNode } from "react";
 
@@ -64,6 +67,27 @@ export default function Scene({ fallback }: { fallback: ReactNode }) {
     };
   }, [pause]);
 
+  const layer = useRef<HTMLDivElement>(null);
+  const [state, dispatch] = useReducer(editor, initialEditor);
+  function act(action: Action) {
+    pause();
+    dispatch(action);
+  }
+
+  useEffect(() => {
+    if (!state.selection) return;
+    const cancel = (event: KeyboardEvent) => {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !document.querySelector('[role="dialog"]')
+      )
+        dispatch({ type: "cancel" });
+    };
+    document.addEventListener("keydown", cancel);
+    return () => document.removeEventListener("keydown", cancel);
+  }, [state.selection]);
+
   if (!available) return fallback;
 
   const actions = [
@@ -84,69 +108,92 @@ export default function Scene({ fallback }: { fallback: ReactNode }) {
 
   return (
     <>
-      <div className="relative mx-auto h-[clamp(19rem,calc(100svh-19rem),46rem)] w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-15rem),48rem)]">
-        <Canvas
-          ref={canvas}
-          frameloop="demand"
-          camera={camera}
-          dpr={[1, view.maxDpr]}
-          role="img"
-          aria-label="A 3D pine tree with golden lights, red planter and a Filipino parol"
-        >
-          <Lighting />
-          <TreeModel inspect={inspect} />
-          <CameraControls
-            orbit={orbit}
-            spinning={spinning}
-            reduced={reduced}
-            pause={pause}
-          />
-        </Canvas>
-      </div>
-      <p className="my-3 text-center text-sm text-muted-foreground">
-        Drag to rotate · Pinch or scroll to zoom
-      </p>
-      <div
-        role="group"
-        aria-label="Tree controls"
-        className="mx-auto flex w-fit flex-wrap justify-center rounded-full border bg-background p-1 shadow-md"
+      <Picker
+        state={state}
+        act={act}
+        getAngle={() => orbit.current?.getAzimuthalAngle() ?? 0}
+      />
+      <section
+        aria-label="Interactive tree"
+        className="row-start-2 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1"
       >
-        {actions.map(([label, Icon, act]) => (
-          <Button
-            key={label}
-            aria-label={label}
-            title={label}
-            size="icon-lg"
-            variant="ghost"
-            className="size-11 rounded-full sm:size-12"
-            onClick={() => {
-              pause();
-              if (orbit.current) act(orbit.current);
-            }}
+        <div className="relative mx-auto h-[clamp(16rem,calc(100svh-30rem),34rem)] w-[94%] min-w-0 max-w-3xl cursor-grab active:cursor-grabbing lg:h-[clamp(25rem,calc(100svh-14rem),48rem)]">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 text-gold"
           >
-            <Icon aria-hidden className="size-5" />
-          </Button>
-        ))}
-        <Button
-          aria-label={spinning ? "Pause rotation" : "Spin tree"}
-          size="icon-lg"
-          title={spinning ? "Pause rotation" : "Spin tree"}
-          className="size-11 rounded-full sm:size-12"
-          onClick={() => setSpinning((value) => !value)}
+            <span className="absolute top-[16%] left-[16%] text-xl">✦</span>
+            <span className="absolute top-[31%] right-[12%] text-2xl">✧</span>
+            <span className="absolute top-[9%] right-[27%] text-sm">✦</span>
+            <span className="absolute top-[41%] left-[10%] text-sm">✧</span>
+          </div>
+          <Canvas
+            ref={canvas}
+            frameloop="demand"
+            camera={camera}
+            dpr={[1, view.maxDpr]}
+            role="img"
+            aria-label="A 3D pine tree with golden lights, red planter and a Filipino parol"
+          >
+            <Lighting />
+            <TreeModel inspect={inspect} />
+            <Decorations placements={state.placements} />
+            <ProjectSlots layer={layer} />
+            <CameraControls
+              orbit={orbit}
+              spinning={spinning}
+              reduced={reduced}
+              pause={pause}
+            />
+          </Canvas>
+          <SlotButtons layer={layer} state={state} act={act} />
+        </div>
+        <p className="mb-2 text-center text-xs text-muted-foreground">
+          Drag to rotate · Pinch or scroll to zoom
+        </p>
+        <div
+          role="group"
+          aria-label="Tree controls"
+          className="mx-auto flex w-fit flex-wrap justify-center rounded-full border bg-background p-1 shadow-md"
         >
-          {spinning ? <Pause aria-hidden /> : <Play aria-hidden />}
-        </Button>
-      </div>
-      {process.env.NODE_ENV === "development" && (
-        <label className="mx-auto mt-3 flex gap-2">
-          <input
-            type="checkbox"
-            checked={inspect}
-            onChange={(event) => setInspect(event.target.checked)}
-          />
-          Show attachment slots
-        </label>
-      )}
+          {actions.map(([label, Icon, act]) => (
+            <Button
+              key={label}
+              aria-label={label}
+              title={label}
+              size="icon-lg"
+              variant="ghost"
+              className="size-11 rounded-full sm:size-12"
+              onClick={() => {
+                pause();
+                if (orbit.current) act(orbit.current);
+              }}
+            >
+              <Icon aria-hidden className="size-5" />
+            </Button>
+          ))}
+          <Button
+            aria-label={spinning ? "Pause rotation" : "Spin tree"}
+            size="icon-lg"
+            title={spinning ? "Pause rotation" : "Spin tree"}
+            className="size-11 rounded-full sm:size-12"
+            onClick={() => setSpinning((value) => !value)}
+          >
+            {spinning ? <Pause aria-hidden /> : <Play aria-hidden />}
+          </Button>
+        </div>
+        <Instructions state={state} act={act} />
+        {process.env.NODE_ENV === "development" && (
+          <label className="mx-auto flex min-h-11 w-fit items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={inspect}
+              onChange={(event) => setInspect(event.target.checked)}
+            />
+            Show attachment slots
+          </label>
+        )}
+      </section>
     </>
   );
 }

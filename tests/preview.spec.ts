@@ -165,3 +165,122 @@ test("changing motion preference stops spin and context loss restores the fallba
   await expect(page.getByText(/3D is unavailable/)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("one-click and keyboard decorations, move, undo, confirmed reset and refresh", async ({
+  page,
+}) => {
+  const errors = await observe(page);
+  await page.goto("/preview");
+  await rendered(page);
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: true });
+  const count = (n: number) =>
+    expect(page.getByText(`${n} / 50 placed`, { exact: true })).toBeVisible();
+  const frame = () => page.locator("canvas").screenshot();
+  const blank = await frame();
+  await button("Classic bauble").press("Enter");
+  await expect(button("Classic bauble")).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await count(1);
+  await expect(button(/Move to spot/)).toHaveCount(0);
+  await expect.poll(async () => (await frame()).equals(blank)).toBe(false);
+  const bauble = button(/Edit Classic bauble/);
+  const initial = await bauble.getAttribute("aria-label");
+  await button("Golden bell").click();
+  await count(2);
+  const occupied = (await button(/Edit Golden bell/).getAttribute(
+    "aria-label",
+  ))!
+    .split(" ")
+    .pop();
+  await bauble.press("Enter");
+  await button("Move").press("Enter");
+  await expect(button("Move to spot " + occupied)).toHaveCount(0);
+  await expect(button(/Move to spot 4[3-9]|Move to spot 50/)).toHaveCount(0);
+  await button(/Move to spot/)
+    .first()
+    .press("Space");
+  await expect(bauble).not.toHaveAttribute("aria-label", initial!);
+  await button("Undo").click();
+  await expect(bauble).toHaveAttribute("aria-label", initial!);
+  await button(/Edit Golden bell/).click();
+  await button("Remove").click();
+  await count(1);
+  await button("Undo").click();
+  await count(2);
+  await button("Reset all").click();
+  await button("Cancel").click();
+  await count(2);
+  await button("Reset all").click();
+  await button("Remove all").click();
+  await count(0);
+  await expect.poll(async () => (await frame()).equals(blank)).toBe(true);
+  await button("Undo").click();
+  await count(2);
+  await page.reload();
+  await rendered(page);
+  await count(0);
+  expect(errors).toEqual([]);
+});
+
+test.describe("mobile decorations", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  test("all six designs add instantly, gifts move only between floor spots", async ({
+    page,
+  }) => {
+    const errors = await observe(page);
+    await page.goto("/preview");
+    await rendered(page);
+    const button = (name: string | RegExp) =>
+      page.getByRole("button", { name, exact: true });
+    const canvas = page.locator("canvas");
+    const before = await canvas.screenshot();
+    await button("Classic bauble").tap();
+    await button("Undo").tap();
+    await expect
+      .poll(async () => (await canvas.screenshot()).equals(before))
+      .toBe(true);
+    for (const name of [
+      "Classic bauble",
+      "Golden bell",
+      "Christmas gift",
+      "Mini parol",
+      "Aginaldo",
+      "Christmas cookie",
+    ]) {
+      await button(name).tap();
+      await expect(
+        button(new RegExp("Edit " + name + " at spot")),
+      ).toBeVisible();
+      await expect(button(/Move to spot/)).toHaveCount(0);
+    }
+    await expect(page.getByText("6 / 50 placed")).toBeVisible();
+    const gift = button(/Edit Christmas gift/);
+    await gift.tap();
+    await button("Move").tap();
+    await button("Rotate right").tap();
+    const options = button(/Move to spot/);
+    await expect(options.first()).toBeVisible();
+    const names = await options.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("aria-label")),
+    );
+    expect(
+      names.every((name) => /^Move to spot (4[3-9]|50)$/.test(name!)),
+    ).toBe(true);
+    await options.first().tap();
+    await gift.tap();
+    await button("Remove").tap();
+    await expect(page.getByText("5 / 50 placed")).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(320);
+    expect(errors).toEqual([]);
+  });
+});

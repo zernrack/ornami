@@ -9,9 +9,9 @@ export const tiers = [
 ] as const;
 
 export const view = {
-  target: [0, 2.98, 0] as [number, number, number],
+  target: [0, 2.78, 0] as [number, number, number],
   position: [0, 3.85, 10.3] as [number, number, number],
-  fov: 36,
+  fov: 39.5,
   near: 0.1,
   far: 40,
   minDistance: 5.8,

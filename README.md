@@ -2,7 +2,7 @@
 
 Ornami brings a Filipino Christmas tradition to friends and family across distances. The idea is simple. Create a 3D Christmas tree, share an invite code and let loved ones hang ornaments with personal greetings. On Christmas Day, open each message.
 
-**Today’s build** includes a responsive landing page, animated SVG tree, FAQ and an interactive 3D tree preview at `/preview`. Create Your Tree and Join a Tree open informational previews. No data is collected or stored by these flows. Interactive 3D placement, persistence, owner access, email recovery and payments are outside this release.
+**Today’s build** includes a responsive landing page, animated SVG tree, FAQ and an interactive 3D tree preview at `/preview`. Create Your Tree and Join a Tree open informational previews. No data is collected or stored by these flows. Persistence, owner access, email recovery and payments are outside this release.
 
 ## Stack
 
@@ -35,7 +35,13 @@ To develop against Cloudflare locally, stop Next and run `bun run dev:vinext` at
 
 Open [the local preview](http://localhost:3000/preview) or choose **Preview in 3D** below the landing illustration. Drag to rotate, pinch or scroll to zoom, or use the keyboard-accessible buttons. Spin is opt-in. Without WebGL 2, the illustration remains available. Nothing is saved or shared.
 
-During development, enable **Show attachment slots** to inspect the 42 magenta anchors. The slot IDs and local transforms in `src/features/tree/slots.ts` belong to the v1 tree profile. Preserve that mapping when adding new profiles.
+Tap a bauble, bell, mini parol, aginaldo envelope or cookie to hang it automatically, starting on the side facing you. Gifts go directly to eight floor spots around the planter. Each tap adds a new decoration. Rotate to see the back when the front fills up.
+
+Select a placed decoration to **Move** or **Remove** it. Only **Move** shows available destinations. Gifts stay on the ground. **Undo** reverses the latest change, including a confirmed **Reset all**. Use Tab and Enter or Space to navigate, and Escape to cancel selection.
+
+Decorations exist only in local React state. Refreshing starts with an empty tree. Each placement has a local ID, catalog ID and slot ID. The catalog and placement rules live in `src/features/tree/ornaments`.
+
+During development, enable **Show attachment slots** to inspect the 42 magenta branch anchors. The slot IDs and local transforms in `src/features/tree/slots.ts` belong to the v1 tree profile. Preserve that mapping when adding new profiles.
 
 ## Verify a change
 
@@ -55,7 +61,7 @@ bunx playwright install chromium
 bunx playwright test
 ```
 
-With Google Chrome already installed, skip the browser download and use `PLAYWRIGHT_CHANNEL=chrome bunx playwright test`. Set PLAYWRIGHT_BASE_URL to test a different preview URL. The Chrome suite covers four viewport widths, navigation, focus, motion, mouse and touch gestures, WebGL fallback and context loss. The 3D tests allow software WebGL in headless Chrome.
+With Google Chrome already installed, skip the browser download and use `PLAYWRIGHT_CHANNEL=chrome bunx playwright test`. Set PLAYWRIGHT_BASE_URL to test a different preview URL. The Chrome suite covers four viewport widths, navigation, focus, motion, mouse and touch gestures, WebGL fallback context loss, one-tap additions, moving, removing, undo and reset. The 3D tests allow software WebGL in headless Chrome.
 
 ## Cloudflare deployment
 
