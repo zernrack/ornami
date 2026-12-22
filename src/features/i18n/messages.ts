@@ -16,8 +16,8 @@ export const filipino: Readonly<Record<string, string>> = {
     "Hindi na magagamit ang imbitasyon. Humingi ng bagong link sa kaibigan mo.",
   "Check that cookies are enabled and complete the security check again.":
     "Tiyaking pinapayagan ang cookies at ulitin ang pagsusuri sa seguridad.",
-  "Too many attempts. Please try again in 15 minutes.":
-    "Napakaraming pagsubok. Subukan ulit pagkalipas ng 15 minuto.",
+  "Too many attempts. Please try again later.":
+    "Napakaraming pagsubok. Subukan ulit mamaya.",
   "Check your name, greeting and spot, then try again.":
     "Suriin ang pangalan, pagbati at puwesto, saka subukan ulit.",
   "We couldn’t confirm the tree’s status. Please refresh to check it.":
@@ -174,8 +174,31 @@ export const filipino: Readonly<Record<string, string>> = {
   "Create invite link": "Gumawa ng imbitasyon",
   "Received greetings": "Mga natanggap na pagbati",
   Refresh: "I-refresh",
-  "Newest first. Received gifts can’t be removed.":
-    "Pinakabago muna. Hindi maaalis ang mga regalong natanggap.",
+  "Newest first. Removing a gift or ornament also deletes its greeting.":
+    "Pinakabago muna. Kapag inalis ang regalo o palamuti, mabubura rin ang pagbati.",
+  "Permanently remove this gift and greeting?":
+    "Tuluyang alisin ang regalo at pagbati?",
+  "Pause contributions": "Ihinto muna ang pagtanggap",
+  "Resume contributions": "Ipagpatuloy ang pagtanggap",
+  "The owner has paused contributions.":
+    "Pansamantalang itinigil ng may-ari ang pagtanggap ng mga pagbati.",
+  "Report abuse": "Isumbong ang pang-aabuso",
+  "Thank you for flagging this for review.":
+    "Salamat sa pagsumbong para masuri namin ito.",
+  Reason: "Dahilan",
+  "Greeting text will stay private.":
+    "Mananatiling pribado ang nilalaman ng pagbati.",
+  "Optional details. Leave out private information.":
+    "Opsiyonal na detalye. Huwag isama ang pribadong impormasyon.",
+  "Unable to send. Try later or contact support.":
+    "Hindi naipadala. Subukan mamaya o humingi ng tulong.",
+  "Send report": "Ipadala ang ulat",
+  Spam: "Spam",
+  Harassment: "Panliligalig",
+  "Inappropriate content": "Hindi angkop na nilalaman",
+  Impersonation: "Pagpapanggap",
+  "Privacy concerns": "Paglabag sa pagkapribado",
+  "Other concerns": "Iba pang alalahanin",
   "Wrapped gift": "Nakabalot na regalo",
   Remove: "Alisin",
   "Verify your Ornami recovery email":
@@ -196,8 +219,8 @@ export const filipino: Readonly<Record<string, string>> = {
     "Hindi ma-load ang mga puno. Suriin ang koneksiyon at subukan ulit.",
   "Connection lost. Check My trees before trying again.":
     "Naputol ang koneksiyon. Tingnan muna ang Mga puno ko bago sumubok ulit.",
-  "If that email is verified, a private link will arrive shortly. Check your inbox and spam folder.":
-    "Kung beripikado ang email, may darating na pribadong link. Tingnan ang inbox at spam.",
+  "If eligible, check your inbox and spam for private links. Existing links work for 15 minutes.":
+    "Kung kuwalipikado, tingnan ang inbox at spam para sa mga pribadong link. May bisa ang mga link nang 15 minuto.",
   "Check your inbox to confirm the address within 15 minutes.":
     "Tingnan ang inbox at kumpirmahin ang email sa loob ng 15 minuto.",
   "Email could not be sent. Your current recovery options are unchanged.":

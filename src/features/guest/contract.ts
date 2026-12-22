@@ -1,3 +1,4 @@
+import { category, description } from "../abuse/contract";
 import { z } from "zod";
 import { finish, ornamentId } from "../tree/persistence/validation";
 import type { Appearance, Glow } from "../tree/themes";
@@ -46,10 +47,18 @@ export const contribution = z.union([
 ]);
 export const guestRequest = z.union([
   z.strictObject({ action: z.literal("visit"), code: invite }),
+  z.strictObject({
+    action: z.literal("report"),
+    code: invite,
+    category,
+    description,
+    challenge: z.string().min(1).max(2048),
+  }),
   contribution,
 ]);
 export type Contribution = z.infer<typeof contribution>;
 export interface PublicTree {
+  paused?: boolean;
   revealAt: string;
   themeId: string;
   name: string;

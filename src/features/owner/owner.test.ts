@@ -197,6 +197,7 @@ it("verifies email deliberately, returns generic replies and consumes a recovery
   expect((await run({ action: "recover", token })).status).toBe(401);
   expect((await run({ action: "verify", token })).status).toBe(200);
   expect((await run({ action: "verify", token })).status).toBe(401);
+  await expireCooldown();
   expect(await run(request)).toEqual(unknown);
   await pending.shift()!();
   const recover = { action: "recover", token: send.mock.calls[1][2] } as const;
@@ -205,6 +206,7 @@ it("verifies email deliberately, returns generic replies and consumes a recovery
     .set({ recoverUntil: sql`now()-interval '1 minute'` })
     .where(eq(owners.treeId, treeId));
   expect((await run(recover)).status).toBe(401);
+  await expireCooldown();
   await run(request);
   await pending.shift()!();
   const latest = { ...recover, token: send.mock.calls[2][2] };
@@ -275,6 +277,7 @@ it("rejects expired verification links, replacement replay and unauthorized emai
     .set({ verifyUntil: new Date(0) })
     .where(eq(owners.treeId, treeId));
   expect((await run({ action: "verify", token: first })).status).toBe(401);
+  await expireCooldown();
   await run(enroll, a.cookie);
   const second = send.mock.calls[1][2];
   expect((await run({ action: "verify", token: first })).status).toBe(401);
@@ -435,4 +438,67 @@ it("validates all appearance fields, persists custom styles and accepts older ed
   expect(await open()).toMatchObject({ appearance, glow: "pine" });
   expect((await run({ ...edit, appearance: {} }, cookie)).status).toBe(200);
   expect((await open()).appearance).toEqual({});
+});
+
+async function expireCooldown() {
+  await db.execute(
+    sql`update owner_rate_limits set until=now() where until<=now()+interval '2 minutes'`,
+  );
+}
+
+it("groups verified trees, keeps active links and limits delivery across concurrent requests", async () => {
+  const recipient = "shared@example.org";
+  const ids = await Promise.all([run(create), run(create)]);
+  for (const { body } of ids)
+    await db
+      .update(owners)
+      .set({ email: recipient, verifiedAt: new Date() })
+      .where(eq(owners.treeId, body.treeId));
+  send.mockClear();
+  const req = { action: "request", email: recipient } as const;
+  const responses = await Promise.all(
+    Array.from({ length: 5 }, () => run(req)),
+  );
+  expect(responses.every((r) => r.status === 202)).toBe(true);
+  await Promise.all(pending.splice(0).map((task) => task()));
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send).toHaveBeenCalledWith(recipient, "recover", expect.any(String), [
+    expect.any(String),
+  ]);
+  for (const a of ids)
+    expect(
+      (await run({ action: "open", treeId: a.body.treeId }, a.cookie)).status,
+    ).toBe(200);
+});
+
+it("bounds changing recovery guesses on a shared network", async () => {
+  const headers = { "cf-connecting-ip": "192.0.2.90" };
+  const results = await Promise.all(
+    Array.from({ length: 7 }, () =>
+      run({ action: "code", token: secret() }, "", headers),
+    ),
+  );
+  expect(results.filter((r) => r.status === 401)).toHaveLength(5);
+  expect(results.filter((r) => r.status === 429)).toHaveLength(2);
+});
+
+it("bounds failed sends and keeps recovery generic under provider outages", async () => {
+  const recipient = "outage@example.org";
+  const a = await run(create);
+  await db
+    .update(owners)
+    .set({ email: recipient, verifiedAt: new Date() })
+    .where(eq(owners.treeId, a.body.treeId));
+  send.mockClear();
+  send.mockRejectedValueOnce(new Error("synthetic provider timeout"));
+  const req = { action: "request", email: recipient } as const;
+  const first = await run(req);
+  await pending.shift()!();
+  await expireCooldown();
+  expect(await run(req)).toEqual(first);
+  await pending.shift()!();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(
+    (await run({ action: "open", treeId: a.body.treeId }, a.cookie)).status,
+  ).toBe(200);
 });

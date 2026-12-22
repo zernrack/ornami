@@ -352,17 +352,16 @@ it("fills every slot, then stores independent sealed gifts and enforces the fina
   await expect(
     manage(db, { ...remove, action: "move", slotId }, auth, send),
   ).rejects.toMatchObject({ status: 400 });
-  await expect(manage(db, remove, auth, send)).rejects.toMatchObject({
-    status: 403,
-  });
+  expect((await visit(db, code, browser))?.limitReached).toBe(true);
+  expect(await contribute(db, gift(), secret())).toBe(409);
+  await manage(db, remove, auth, send);
   expect(
     await db
       .select({ id: greetings.placementId })
       .from(greetings)
       .where(eq(greetings.placementId, remove.placementId)),
-  ).toHaveLength(1);
-  expect((await visit(db, code, browser))?.limitReached).toBe(true);
-  expect(await contribute(db, gift(), secret())).toBe(409);
+  ).toHaveLength(0);
+  expect((await visit(db, code, browser))?.limitReached).toBe(false);
 }, 30000);
 
 it("upgrades an existing task 6 ornament in place and rejects mismatched placement kinds", async () => {
@@ -421,7 +420,7 @@ it("upgrades an existing task 6 ornament in place and rejects mismatched placeme
     await legacy.close();
   }
 }, 30000);
-it("protects received Christmas gift decorations while owner-added presents remain editable", async () => {
+it("moderates received Christmas gift decorations while owner-added presents remain editable", async () => {
   const { treeId, auth, input } = await setup();
   const floor = slots.filter((s) => s.surface === "ground");
   expect(
@@ -435,7 +434,7 @@ it("protects received Christmas gift decorations while owner-added presents rema
     .tree!.received[0];
   await expect(
     manage(db, { action: "remove", treeId, placementId: guest.id }, auth, send),
-  ).rejects.toMatchObject({ status: 403 });
+  ).resolves.toMatchObject({ body: {} });
   const own = (
     await manage(
       db,
@@ -453,7 +452,7 @@ it("protects received Christmas gift decorations while owner-added presents rema
   expect(
     (await manage(db, { action: "open", treeId }, auth, send)).body.tree
       ?.placements,
-  ).toMatchObject([{ id: guest.id }]);
+  ).toEqual([]);
 });
 
 it("retries active and retired collisions, including after deletion, and stops after three attempts", async () => {
@@ -578,4 +577,130 @@ it("restyles a legacy tree without changing sealed gifts, hanging contributions 
   expect(JSON.stringify([owner, guest])).not.toMatch(
     /a second secret|synthetic sealed contents/,
   );
+});
+
+it("limits private reports and independently pauses contributions without disabling visits", async () => {
+  const { treeId, code, input, auth } = await setup();
+  const { cookie } = await post({ action: "visit", code });
+  const report = {
+    action: "report",
+    category: "Privacy concerns",
+    code,
+    description: "Synthetic issue",
+    challenge: "mock",
+  };
+  expect((await post({ ...report, category: "unknown" }, cookie)).status).toBe(
+    400,
+  );
+  expect(
+    (await post({ ...report, description: "a".repeat(501) }, cookie)).status,
+  ).toBe(400);
+  expect((await post(report)).status).toBe(403);
+  vi.stubGlobal("fetch", async () => Response.json({ success: false }));
+  expect((await post(report, cookie)).status).toBe(403);
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ success: true, hostname: "app.example" }),
+  );
+  const results = await Promise.all([
+    post(report, cookie),
+    post(report, cookie),
+  ]);
+  expect(results.map((r) => r.status)).toEqual([202, 202]);
+  expect(results[0].body).toEqual({});
+  expect(
+    (
+      await client.query("select * from abuse_reports where tree_id=$1", [
+        treeId,
+      ])
+    ).rows,
+  ).toHaveLength(1);
+  expect(JSON.stringify(await visit(db, code, secret()))).not.toContain(
+    report.description,
+  );
+  const pause = { action: "pause", treeId, paused: true } as const;
+  await expect(manage(db, pause, new Map(), send)).rejects.toMatchObject({
+    status: 401,
+  });
+  await manage(db, pause, auth, send);
+  expect((await visit(db, code, secret()))?.paused).toBe(true);
+  expect(await contribute(db, input, secret())).toBe(409);
+  await manage(db, { ...pause, paused: false }, auth, send);
+  expect(await contribute(db, input, secret())).toBe(201);
+  const placementId = (await manage(db, { action: "open", treeId }, auth, send))
+    .body.tree!.received[0].id;
+  const flag = {
+    action: "reportGreeting",
+    treeId,
+    placementId,
+    category: "Harassment",
+  } as const;
+  await expect(manage(db, flag, new Map(), send)).rejects.toMatchObject({
+    status: 401,
+  });
+  await client.query(
+    "update trees set season=extract(year from now())::int+1 where id=$1",
+    [treeId],
+  );
+  await expect(manage(db, flag, auth, send)).rejects.toMatchObject({
+    status: 404,
+  });
+  await client.query(
+    "update trees set season=extract(year from now())::int-1 where id=$1",
+    [treeId],
+  );
+  await client.query(
+    "update sealed_greetings set reveal_at=now() where placement_id=$1",
+    [placementId],
+  );
+  await expect(manage(db, flag, auth, send)).rejects.toMatchObject({
+    status: 404,
+  });
+  await manage(
+    db,
+    { action: "acknowledgeGreeting", treeId, placementId },
+    auth,
+    send,
+  );
+  await manage(db, flag, auth, send);
+  const rows = (
+    await client.query("select * from abuse_reports where placement_id=$1", [
+      placementId,
+    ])
+  ).rows;
+  expect(rows).toMatchObject([{ status: "pending", description: null }]);
+  expect(JSON.stringify(rows)).not.toContain(input.message);
+  await client.query(
+    "update abuse_reports set status='reviewed' where placement_id=$1",
+    [placementId],
+  );
+  expect(
+    (
+      await client.query(
+        "select previous,decision from report_history join abuse_reports on report_history.report_id=abuse_reports.id where placement_id=$1",
+        [placementId],
+      )
+    ).rows,
+  ).toEqual([{ previous: "pending", decision: "reviewed" }]);
+  expect((await post({ ...report, status: "resolved" }, cookie)).status).toBe(
+    400,
+  );
+});
+
+it("shares contribution limits across browser cookies and invite rotations for one tree", async () => {
+  const { input, rotate } = await setup();
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ success: true, hostname: "app.example" }),
+  );
+  for (let i = 0; i < 5; i++) {
+    const cookie = "__Host-ornami-guest=" + secret();
+    expect((await post(input, cookie)).status).toBe(i === 0 ? 201 : 409);
+  }
+  expect(
+    (
+      await post(
+        { ...input, code: await rotate() },
+        "__Host-ornami-guest=" + secret(),
+      )
+    ).status,
+  ).toBe(429);
 });

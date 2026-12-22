@@ -19,7 +19,20 @@ import { field, small, link } from "../owner/forms";
 import { Challenge } from "../owner/challenge";
 import { invite, type PublicTree, type Contribution } from "./contract";
 
-async function request(body: Contribution | { action: "visit"; code: string }) {
+import { Report } from "../abuse/report-form";
+import type { categories } from "../abuse/contract";
+async function request(
+  body:
+    | {
+        action: "report";
+        code: string;
+        category: (typeof categories)[number];
+        description: string;
+        challenge: string;
+      }
+    | Contribution
+    | { action: "visit"; code: string },
+) {
   const response = await fetch("/api/guest", {
     method: "POST",
     headers: { "content-type": "application/json", "x-ornami": "1" },
@@ -41,7 +54,7 @@ function notice(status: unknown) {
     case 403:
       return "Check that cookies are enabled and complete the security check again.";
     case 429:
-      return "Too many attempts. Please try again in 15 minutes.";
+      return "Too many attempts. Please try again later.";
     case 400:
       return "Check your name, greeting and spot, then try again.";
     default:
@@ -249,7 +262,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
         const filled = fresh.placements.length === fresh.slotIds.length;
         setModel(item.id);
         change("write");
-        if (!fresh.limitReached)
+        if (!fresh.limitReached && !fresh.paused)
           setError(
             filled
               ? "The last spot was taken. We kept your greeting and ornament so you can leave a gift instead."
@@ -335,6 +348,8 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
               {tr("Create Your Own Tree")}
             </Link>
           </>
+        ) : tree.paused ? (
+          <p role="status">{tr("The owner has paused contributions.")}</p>
         ) : tree.limitReached ? (
           <>
             <p role="status">
@@ -508,6 +523,18 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
             {tr(error)}
           </p>
         )}
+        <Report
+          siteKey={tree.siteKey}
+          submit={(category, description, challenge) =>
+            request({
+              action: "report",
+              category,
+              description,
+              challenge,
+              code,
+            })
+          }
+        />
       </section>
     </main>
   );

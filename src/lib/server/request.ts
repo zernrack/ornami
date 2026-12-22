@@ -12,7 +12,13 @@ export const reply = (body: object, status = 200) =>
 const local = (origin: string) =>
   /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 const dummyKey = /^[123]x0+(AA|BB|FF)$/;
-export async function challenge(
+import { record } from "@/features/abuse/limits";
+export async function challenge(...args: Parameters<typeof verifyChallenge>) {
+  const ok = await verifyChallenge(...args).catch(() => false);
+  if (!ok) record("challenge_failed");
+  return ok;
+}
+async function verifyChallenge(
   env: Settings,
   token: string | undefined,
   origin: string,

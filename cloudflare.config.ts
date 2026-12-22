@@ -28,6 +28,7 @@ export default defineConfig((context) => {
               PREVIEW_DATABASE_URL_POOLED: bindings.secret(),
             }
           : { DATABASE_URL_POOLED: bindings.secret() }),
+        ABUSE_HMAC_KEY: bindings.secret(),
         RESEND_API_KEY: bindings.secret(),
         RESEND_FROM_EMAIL: bindings.secret(),
         NEXT_PUBLIC_APP_URL: bindings.text(target.origin),

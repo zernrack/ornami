@@ -183,6 +183,9 @@ export function OwnerPage() {
         return;
       }
       switch (command.action) {
+        case "pause":
+          setTree((t) => t && { ...t, paused: command.paused });
+          break;
         case "invite":
           setTree((t) => t && { ...t, inviteCode: data.inviteCode ?? null });
           break;
@@ -217,7 +220,7 @@ export function OwnerPage() {
           break;
         case "request":
           setMessage(
-            "If that email is verified, a private link will arrive shortly. Check your inbox and spam folder.",
+            "If eligible, check your inbox and spam for private links. Existing links work for 15 minutes.",
           );
           break;
         case "verify":

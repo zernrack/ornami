@@ -9,7 +9,7 @@ export class RequestError extends Error {
         : status === 409
           ? "That spot changed. Reopen your tree to refresh."
           : status === 429
-            ? "Too many attempts. Please try again in 15 minutes."
+            ? "Too many attempts. Please try again later."
             : status === 403
               ? "Security check failed. Refresh and try again."
               : status === 400

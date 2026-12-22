@@ -56,7 +56,7 @@ Choose **Create Your Tree** or visit [My trees](http://localhost:3000/trees). Ch
 **My trees** lists trees with active device sessions. Add, move and remove owner decorations directly. Each change waits for a server acknowledgement. Tree settings let you change the name and glow, verify a recovery email, sign out of one tree or permanently delete it. Undo and reset are local-preview controls.
 
 - One active session per tree lasts 30 days. A device can hold cookies for multiple trees. Signing out revokes only the selected session. Requesting a recovery link leaves your current session active. Completing recovery by code or email signs out the previous owner session for that tree on any device, replaces the private code and invalidates pending links. Other trees stay signed in.
-- Verification and recovery links expire after 15 minutes. Opening a link does not consume it. Confirm explicitly in the browser. Recovery requests return a generic response and send a separate link for each matching verified tree.
+- Verification and recovery links expire after 15 minutes. Opening a link does not consume it. Confirm explicitly in the browser. Recovery requests return a generic response and group up to ten eligible verified trees in one email, each with its own link. An outstanding link remains valid until expiry or consumption.
 - Losing the code and device session without a verified recovery email permanently loses access. A tree ID alone never grants access.
 
 ### Owner configuration
@@ -67,9 +67,10 @@ Set `NEXT_PUBLIC_APP_URL` to the exact trusted origin, including the port on loc
 | --- | --- |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Server-only Worker secrets. Use an authorized sender and disable email link tracking. Keep recovery optional. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public widget key for the target hostname. Required for guest submissions. |
+| `ABUSE_HMAC_KEY` | Required Worker secret made from 32 random bytes encoded in base64. Local Next tests can omit it. |
 | `TURNSTILE_SECRET_KEY` | Server-only secret required when the site key is configured. |
 
-Set the public build settings per environment and configure the secret bindings independently before deploying. Local Next reads the server environment. The vinext server resolves the same settings from Worker bindings. The owner API uses PostgreSQL counters shared across instances, including five creations per source per 15 minutes and three recovery requests per destination per 15 minutes. Cloudflare supplies the source address. Without its trusted header, local requests share a fallback bucket. Never expose a standalone server that accepts spoofed Cloudflare headers.
+Set the public build settings per environment and configure the secret bindings independently before deploying. Local Next reads the server environment. The vinext server resolves the same settings from Worker bindings. The owner API uses PostgreSQL counters shared across instances, including five creations per source per hour and three recovery requests per destination per hour. See the [abuse controls and review runbook](docs/abuse.md) for quotas, privacy and escalation. Cloudflare supplies the source address. Without its trusted header, local requests share a fallback bucket. Never expose a standalone server that accepts spoofed Cloudflare headers.
 
 For a configured Turnstile widget, use an approved development hostname matching `NEXT_PUBLIC_APP_URL`. [Cloudflare error 110200](https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/) means the hostname is unauthorized. Use a separate development widget for local testing. Keep production hostname checks enabled. [Cloudflare test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) exercise Siteverify responses separately. A dummy success does not establish a valid token for the application hostname.
 
@@ -95,7 +96,7 @@ Startup, build and deployment never migrate or seed. Production schema changes r
 
 ### Public invites and sealed greetings
 
-Open **My trees → Invite friends → Create invite link**. Share the link or the 12-character public code. **Join a Tree** accepts grouped codes. Regeneration or disabling revokes the old link immediately for subsequent requests. Owners can refresh received ornaments and remove ordinary hanging contributions, which permanently deletes the corresponding greeting. Owners cannot individually remove received gifts, including guest-sent floor presents. Explicit whole-tree deletion still removes all related data.
+Open **My trees → Invite friends → Create invite link**. Share the link or the 12-character public code. **Join a Tree** accepts grouped codes. Regeneration or disabling revokes the old link immediately for subsequent requests. Owners can pause contributions independently, report opened greetings and confirm removal of individual ornaments or gifts, which also deletes the greeting. Explicit whole-tree deletion still removes all related data.
 
 Visitors need no account. Pick a decoration, write up to 500 characters, optionally add a name, select a compatible free spot and confirm. The public response includes only the name, theme ID, glow, slot layout, available designs, ornament models and positions, gift count, capacity status, widget key and browser-specific contribution status. Both APIs use private, no-store responses. The owner also sees sender names and timestamps. The public and management summaries never contain greeting text. It is stored as text in a separate table with a UTC instant for December 25 at midnight in Manila for the tree season. Sealing is enforced by application access controls. Keep database access restricted and SQL parameter logging off.
 
@@ -103,7 +104,7 @@ When every enabled spot is occupied, **Leave a Gift** lets visitors wrap their c
 
 The default tree has 42 branch and eight floor slots. The original floor decorations remain attached to their slots. In `src/features/tree/ornaments/gifts.ts`, `limits.visibleGifts` caps visible boxes at 12 including those original floor decorations. Counts include stored gifts beyond the rendered group. `limits.greetings` allows 200 guest contributions across both kinds. Owner decorations consume visual spots only. Removing an ordinary hanging greeting frees capacity. Each gift retains its catalog reference, independent greeting and Manila Christmas timestamp.
 
-The Neon HTTP transaction first locks the tree row, then checks the current invite, enabled layout and persisted guest count in a fresh statement. The placement and greeting insert together. A conflict refreshes the tree. Unique per-tree digests limit retries and repeated contributions while the placement exists. The 30-day anonymous browser cookie is a best-effort limit. Clearing cookies or switching devices can bypass it. Shared 15-minute limits allow 180 visits and 30 submission attempts per source, 10 attempts per browser and 100 verified attempts per invite. Submissions require both Turnstile keys and a valid hostname-bound proof even in development.
+The Neon HTTP transaction first locks the tree row, then checks the current invite, enabled layout and persisted guest count in a fresh statement. The placement and greeting insert together. A conflict refreshes the tree. Unique per-tree digests limit retries and repeated contributions while the placement exists. The 30-day anonymous browser cookie is a best-effort limit. Clearing cookies or switching devices can bypass it. Invite lookups share 30 requests per source per minute. Verified contributions allow five attempts per source and tree per hour. Submissions require both Turnstile keys and a valid hostname-bound proof even in development.
 
 ### Christmas Day opening
 
@@ -166,6 +167,7 @@ Under **Settings → Variables and Secrets**, compare names under **Production**
 | `DATABASE_URL_POOLED` | Production Neon pooled URL | Absent |
 | `PREVIEW_DATABASE_URL_POOLED` | Absent | Isolated pooled URL matching the branch pin |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Approved verified sender and restricted key | Separate sandbox key and sender with delivery restricted to testers |
+| `ABUSE_HMAC_KEY` | Independent random secret | Separate random secret |
 | `TURNSTILE_SECRET_KEY` | Production widget’s secret | Preview widget’s secret |
 
 The config derives `ORNAMI_DATABASE_MODE`, emits the preview branch pin only for previews, and retains `ASSETS`, `IMAGES` and `VINEXT_KV_CACHE`. The server rejects missing or mixed bindings and checks the connected Neon branch before preview application queries. A matching pin cannot establish that the chosen branch is nonproduction. Verify it independently. Never bind either direct URL. A declared secret has no value baked into the output. Missing settings, authentication failures and mismatched targets require distinct checks. Compare names first, then verify provider access and hostname or branch identity with synthetic data. Do not print environment contents, tokens or complete generated configs.
@@ -213,7 +215,7 @@ With Google Chrome already installed, skip the browser download and use `PLAYWRI
 
 Release approval, production database changes and production secret changes are separate steps. No build, startup or deployment command applies migrations.
 
-Follow the [release assessment and runbook](docs/launch-readiness.md). Review migrations 0000–0006. Apply the additive `0006_guest_finishes` migration before deploying the personalized guest editor. It adds nullable `tree_ornaments.finish` JSONB. Existing rows need no backfill and keep their catalog colors or theme wrapping. Only after explicit production approval use the direct `DATABASE_URL_PRODUCTION` in a separate administrative shell and run `ORNAMI_DB_TARGET=production bun run db:migrate:production`. Production runtime uses only `DATABASE_URL_POOLED`. Provision both enabled themes and all nine matching ornaments separately. Never use development seed scripts on production.
+Follow the [release assessment and runbook](docs/launch-readiness.md). Review migrations 0000–0007. Before this release apply 0007 for contribution pausing, private reports and status history, and provision the independent ABUSE_HMAC_KEY Worker secret in each environment. Apply the additive `0006_guest_finishes` migration before deploying the personalized guest editor. It adds nullable `tree_ornaments.finish` JSONB. Existing rows need no backfill and keep their catalog colors or theme wrapping. Only after explicit production approval use the direct `DATABASE_URL_PRODUCTION` in a separate administrative shell and run `ORNAMI_DB_TARGET=production bun run db:migrate:production`. Production runtime uses only `DATABASE_URL_POOLED`. Provision both enabled themes and all nine matching ornaments separately. Never use development seed scripts on production.
 
 ### Check and initialize the production catalog
 

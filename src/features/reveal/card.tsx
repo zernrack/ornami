@@ -1,3 +1,4 @@
+import { Report } from "../abuse/report-form";
 import { useLanguage } from "@/features/i18n/language";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Image from "next/image";
@@ -66,6 +67,7 @@ export function GreetingCard({
           card.openedAt ??
           (await call({ ...target, action: "acknowledgeGreeting" })).openedAt;
         if (!at) throw Error();
+        if (current()) setCard({ ...card, openedAt: at });
         onOpened.current(at);
       } catch (e) {
         if (!current()) return;
@@ -143,6 +145,19 @@ export function GreetingCard({
               {tr("Try again")}
             </Button>
           </>
+        )}
+        {card?.openedAt && (
+          <Report
+            owner
+            submit={(category) =>
+              call({
+                action: "reportGreeting",
+                treeId,
+                placementId: row.id,
+                category,
+              })
+            }
+          />
         )}
         <DialogClose render={<Button size="hero" />}>
           {tr("Back to my tree")}

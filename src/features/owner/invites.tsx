@@ -54,6 +54,13 @@ export function Invites({
             "Anyone with the link or code can see your tree and leave an ornament. Keep your recovery code private.",
           )}
         </p>
+        <button
+          className={link + " min-h-11"}
+          disabled={busy}
+          onClick={() => run({ action: "pause", treeId, paused: !tree.paused })}
+        >
+          {tr(tree.paused ? "Resume contributions" : "Pause contributions")}
+        </button>
         {code ? (
           <>
             <InviteActions key={code} code={code} />
@@ -107,7 +114,9 @@ export function Invites({
           </p>
         )}
         <p className={small}>
-          {tr("Newest first. Received gifts can’t be removed.")}
+          {tr(
+            "Newest first. Removing a gift or ornament also deletes its greeting.",
+          )}
         </p>
         <ul className="max-h-[34rem] divide-y overflow-y-auto">
           {received.map((row) => {
@@ -137,16 +146,23 @@ export function Invites({
                       {new Date(at).toLocaleString(tag)}
                     </time>
                   </span>
-                  {kind === "gift" || placement?.ornamentId === "gift" ? (
+                  <div className="grid justify-items-end gap-1">
                     <span className={small}>
                       {tr(greetingState(row, tree.serverNow))}
                     </span>
-                  ) : (
                     <button
-                      className={link + " text-primary"}
+                      className={link + " min-h-11 text-primary"}
                       disabled={busy}
                       onClick={() => {
-                        if (confirm(tr(removal)))
+                        if (
+                          confirm(
+                            tr(
+                              kind === "gift"
+                                ? "Permanently remove this gift and greeting?"
+                                : removal,
+                            ),
+                          )
+                        )
                           void run({
                             action: "remove",
                             treeId,
@@ -156,7 +172,7 @@ export function Invites({
                     >
                       {tr("Remove")}
                     </button>
-                  )}
+                  </div>
                 </li>
               )
             );

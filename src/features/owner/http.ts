@@ -4,7 +4,8 @@ import type { Database } from "@/db/types";
 import type { Settings } from "./runtime";
 import { challenged, requests } from "./contract";
 import { manage, Denied } from "./service";
-import { allow, sessions } from "./security";
+import { allow, source, record } from "../abuse/limits";
+import { sessions } from "./security";
 import { requestLinks, type Deliver } from "./mail";
 
 import { reply, challenge, readRequest } from "@/lib/server/request";
@@ -31,13 +32,22 @@ export async function handle(
     if (!parsed.success) return reply({}, 400);
     const { command, challenge: proof } = parsed.data;
     const db = await connect();
-    const ip = request.headers.get("cf-connecting-ip") || "local";
+    const ip = source(request.headers);
     const sensitive = challenged.includes(command.action);
     if (
       !(await allow(
         db,
-        ip + ":" + command.action,
-        command.action === "create" ? 5 : sensitive ? 15 : 240,
+        command.action === "create"
+          ? "create"
+          : command.action === "request"
+            ? "request"
+            : command.action === "code"
+              ? "credential"
+              : sensitive
+                ? "sensitive"
+                : "ordinary",
+        ip,
+        command.action,
       ))
     )
       return reply({}, 429);
@@ -47,23 +57,19 @@ export async function handle(
       // Do the destination lookup and delivery only after the generic response.
       later(async () => {
         try {
-          if (await allow(db, "request:" + command.email, 3))
+          if (await allow(db, "recipient", command.email))
             await requestLinks(db, command.email, send);
         } catch {
-          /* Never log provider responses, credentials or database parameters. */
+          record("recovery_failed");
         }
       });
       return reply({}, 202);
-    }
-    if (command.action === "create" && command.email) {
-      if (!(await allow(db, "verify:" + command.email, 5)))
-        return reply({}, 429);
     }
     if (
       (command.action === "code" ||
         command.action === "verify" ||
         command.action === "recover") &&
-      !(await allow(db, command.action + ":" + command.token, 5))
+      !(await allow(db, "candidate", command.action, command.token))
     )
       return reply({}, 429);
     const outcome = await manage(
@@ -71,7 +77,11 @@ export async function handle(
       command,
       await sessions(request.headers.get("cookie") ?? ""),
       send,
-    );
+    ).catch((error) => {
+      if (error instanceof Denied && error.status === 401 && "token" in command)
+        record("invalid_credential");
+      throw error;
+    });
     if (command.action === "home")
       outcome.body.siteKey = env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
     const response = reply(outcome.body);

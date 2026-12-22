@@ -1,5 +1,6 @@
 import "server-only";
 export interface Settings {
+  ABUSE_HMAC_KEY?: string;
   ORNAMI_DATABASE_MODE?: string;
   PREVIEW_NEON_BRANCH_ID?: string;
   PREVIEW_DATABASE_URL_POOLED?: string;

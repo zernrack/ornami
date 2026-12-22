@@ -1,7 +1,8 @@
 import "server-only";
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { greetingOperation } from "../reveal/service";
-import { removablePlacement } from "../tree/persistence/commands";
+import { report } from "../abuse/report";
+import { allow } from "../abuse/limits";
 import { newCode } from "../guest/service";
 import { owners, trees, placements, ornaments, greetings } from "@/db/schema";
 import type { Database } from "@/db/types";
@@ -17,7 +18,7 @@ import {
   profile,
   readFinish,
 } from "../tree/persistence/validation";
-import { allow, cookie, digest, secret, lifetime } from "./security";
+import { cookie, digest, secret, lifetime } from "./security";
 import { clearLinks, enroll, verify, type Deliver } from "./mail";
 import type { Command, Reply } from "./contract";
 
@@ -167,6 +168,24 @@ export async function manage(
   const authorized = sql`exists(select 1 from tree_owners where ${guard} for update)`;
   const ownTree = and(eq(trees.id, treeId), authorized);
   switch (input.action) {
+    case "pause": {
+      const [updated] = await db
+        .update(trees)
+        .set({ paused: input.paused })
+        .where(ownTree)
+        .returning({ id: trees.id });
+      if (!updated) throw new Denied();
+      return { body: {} };
+    }
+    case "reportGreeting": {
+      const status = await report(db, "owner:" + treeId, input.category, {
+        treeId,
+        placementId: input.placementId,
+        authorized,
+      });
+      if (status !== 202) throw new Denied(status);
+      return { body: {} };
+    }
     case "readGreeting":
     case "acknowledgeGreeting": {
       const result = await greetingOperation(db, input, authorized);
@@ -207,11 +226,7 @@ export async function manage(
       return { body: {}, cookie: cookie(treeId, "") };
     }
     case "email": {
-      if (
-        !(await allow(db, "email:" + treeId, 5)) ||
-        !(await allow(db, "verify:" + input.email, 5))
-      )
-        throw new Denied(429);
+      if (!(await allow(db, "verifyTree", treeId))) throw new Denied(429);
       const sent = await enroll(db, guard, input.email, send);
       if (sent === null) throw new Denied();
       return { body: { sent } };
@@ -273,6 +288,7 @@ export async function manage(
           glow: tree.config.glow ?? "gold",
           appearance: tree.config.appearance,
           inviteCode: tree.inviteCode,
+          paused: tree.paused,
           capacity: tree.config.slotIds.length,
           serverNow: owner.serverNow,
           revealAt: tree.revealAt.toISOString(),
@@ -307,15 +323,9 @@ export async function manage(
   const scope = (id: string) =>
     and(eq(placements.treeId, treeId), eq(placements.id, id), authorized);
   if (input.action === "remove") {
-    const target = tree.placements.find((p) => p.id === input.placementId);
-    if (
-      target?.kind === "gift" ||
-      (target?.guestKey && target.ornamentId === "gift")
-    )
-      throw new Denied(403);
     const rows = await db
       .delete(placements)
-      .where(and(scope(input.placementId), removablePlacement))
+      .where(scope(input.placementId))
       .returning({ id: placements.id });
     if (!rows.length) throw new Denied(409);
     return { body: {} };

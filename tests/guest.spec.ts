@@ -323,9 +323,7 @@ test("a mobile guest keeps their selected keepsake, name and greeting when the l
     320,
   );
 });
-test("owner can see a received gift without a removal control", async ({
-  page,
-}) => {
+test("owner confirms removing a received gift", async ({ page }) => {
   const id = "00000000-0000-4000-8000-000000000001";
   let removed = false;
   await page.route("**/api/owner", (r) => {
@@ -362,11 +360,16 @@ test("owner can see a received gift without a removal control", async ({
   await page.goto("/trees");
   await page.getByRole("button", { name: tree.name }).click();
   await expect(page.getByText("Wrapped gift")).toBeVisible();
-  await expect(page.getByText(/Received gifts can’t be removed/)).toBeVisible();
-  await expect(
-    page.getByRole("listitem").getByRole("button", { name: "Remove" }),
-  ).toHaveCount(0);
+  const remove = page
+    .getByRole("listitem")
+    .getByRole("button", { name: "Remove" });
+  page.once("dialog", (d) => d.dismiss());
+  await remove.click();
   expect(removed).toBe(false);
+  page.once("dialog", (d) => d.accept());
+  await remove.click();
+  await expect(page.getByText("Wrapped gift")).toHaveCount(0);
+  expect(removed).toBe(true);
 });
 
 test("language persists across visits without changing invite, names, draft or reveal instant", async ({
@@ -415,4 +418,40 @@ test("language persists across visits without changing invite, names, draft or r
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("report a paused tree on mobile without submitting a greeting", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route(
+    "https://challenges.cloudflare.com/turnstile/v0/api.js*",
+    (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: 'window.turnstile={render(node,options){options.callback("mock");return "test"},remove(){}}',
+      }),
+  );
+  await page.route("**/api/guest", (route) => {
+    const body = route.request().postDataJSON();
+    if (body.action === "visit")
+      return route.fulfill({ json: { ...tree, placements: [], paused: true } });
+    expect(body).toEqual({
+      action: "report",
+      code,
+      description: "Example",
+      category: "Harassment",
+      challenge: "mock",
+    });
+    return route.fulfill({ status: 202, json: {} });
+  });
+  await page.goto("/t/" + code);
+  await expect(
+    page.getByText("The owner has paused contributions."),
+  ).toBeVisible();
+  await page.getByText("Report abuse", { exact: true }).tap();
+  await page.getByLabel("Reason").selectOption("Harassment");
+  await page.getByLabel(/Optional details/).fill("Example");
+  await page.getByRole("button", { name: "Send report" }).tap();
+  await expect(page.getByText(/Thank you for flagging/)).toBeVisible();
 });

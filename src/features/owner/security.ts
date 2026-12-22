@@ -1,7 +1,4 @@
 import "server-only";
-import { sql } from "drizzle-orm";
-import { limits } from "@/db/schema";
-import type { Database } from "@/db/types";
 
 export function secret() {
   return btoa(
@@ -37,22 +34,4 @@ export async function sessions(header: string) {
       result.set(id, await digest("session", token));
   }
   return result;
-}
-export async function allow(db: Database, key: string, max: number) {
-  const until = sql`now()+interval '15 minutes'`;
-  const reset = sql`${limits.until}<=now()`;
-  const [row] = await db
-    .insert(limits)
-    .values({ key: await digest("rate", key), hits: 1, until })
-    .onConflictDoUpdate({
-      target: limits.key,
-      set: {
-        hits: sql`case when ${reset} then 1 else ${limits.hits}+1 end`,
-        until: sql`case when ${reset} then ${until} else ${limits.until} end`,
-      },
-    })
-    .returning({ hits: limits.hits });
-  if (crypto.getRandomValues(new Uint8Array(1))[0] === 0)
-    await db.delete(limits).where(sql`${limits.until}<now()`);
-  return row.hits <= max;
 }

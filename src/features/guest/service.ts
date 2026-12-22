@@ -32,6 +32,7 @@ export async function visit(
     .select({
       id: trees.id,
       name: trees.name,
+      paused: trees.paused,
       revealAt: trees.revealAt,
       themeId: trees.themeId,
       config: trees.config,
@@ -57,6 +58,7 @@ export async function visit(
   // No record IDs, sender details, guest hashes or owner data in this allowlist.
   return {
     name,
+    ...(rows[0].paused ? { paused: true } : {}),
     themeId: rows[0].themeId,
     revealAt: rows[0].revealAt.toISOString(),
     glow: config.glow ?? "gold",
@@ -119,7 +121,7 @@ export async function contribute(
       : sql`config->'slotIds' @> jsonb_build_array(${slotId}::text)`;
   const write = sql`
  with target as (
-   select id, reveal_at from trees where id=${tree.id} and invite_code=${code}
+   select id, reveal_at from trees where id=${tree.id} and not paused and invite_code=${code}
      and ${eligible}
      and (select count(*) from tree_ornaments p where p.tree_id=trees.id and p.guest_key is not null)<${limits.greetings}
  ), added as (

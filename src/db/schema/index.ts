@@ -57,6 +57,7 @@ export const trees = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     name: text().notNull(),
+    paused: boolean("paused").notNull().default(false),
     inviteCode: text("invite_code").unique(),
     themeId: text("theme_id")
       .notNull()
@@ -164,3 +165,40 @@ export const greetings = pgTable(
     check("sender_length", sql`length(${t.sender}) between 1 and 60`),
   ],
 );
+
+export const reports = pgTable(
+  "abuse_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    treeId: uuid("tree_id")
+      .notNull()
+      .references(() => trees.id, { onDelete: "cascade" }),
+    placementId: uuid("placement_id"),
+    category: text("category").notNull(),
+    description: text("description"),
+    status: text("status").notNull().default("pending"),
+    ...timestamps(),
+  },
+  (t) => [
+    index("report_queue").on(t.status, t.createdAt),
+    index("report_tree").on(t.treeId),
+    check(
+      "report_status",
+      sql`${t.status} in ('pending','reviewed','resolved','dismissed')`,
+    ),
+    check("report_length", sql`length(${t.description})<=500`),
+  ],
+);
+
+export const reportHistory = pgTable("report_history", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reportId: uuid("report_id")
+    .notNull()
+    .references(() => reports.id, { onDelete: "cascade" }),
+  actor: text("actor")
+    .notNull()
+    .default(sql`current_user`),
+  previous: text("previous").notNull(),
+  decision: text("decision").notNull(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+});

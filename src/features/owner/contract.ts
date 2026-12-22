@@ -1,3 +1,4 @@
+import { category } from "../abuse/contract";
 import { z } from "zod";
 import type { Appearance } from "../tree/themes";
 import { ornamentId, appearance, glow } from "../tree/persistence/validation";
@@ -18,6 +19,13 @@ const token = z.string().regex(/^[\w-]{43}$/);
 const slotId = z.string().max(64);
 
 export const requests = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("pause"), treeId, paused: z.boolean() }),
+  z.strictObject({
+    action: z.literal("reportGreeting"),
+    treeId,
+    placementId: z.uuid(),
+    category,
+  }),
   z.strictObject({ action: z.literal("home") }),
   z.strictObject({
     action: z.literal("create"),
@@ -82,6 +90,7 @@ export interface ManagedTree extends Summary {
   glow: Glow;
   appearance?: Appearance;
   placements: Placement[];
+  paused?: boolean;
   inviteCode: string | null;
   capacity: number;
   serverNow: number;
