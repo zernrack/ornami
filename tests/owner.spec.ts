@@ -390,3 +390,71 @@ test("pets release their buffers and settle without a background render loop", a
   await page.waitForTimeout(300);
   expect(await count("frames")).toBe(settled);
 });
+
+test("private code replacement is deliberate, copyable and scoped to the chosen tree", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const code = "synthetic".padEnd(43, "x");
+  let replacements = 0;
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (value: string) => {
+          if (!value.startsWith("synthetic")) throw Error();
+        },
+      },
+    });
+  });
+  await page.route("**/api/owner", (route) => {
+    const { command } = route.request().postDataJSON();
+    const tree = {
+      id: treeId,
+      name: "Pasko",
+      themeId: "pasko-v1",
+      glow: "gold",
+      placements: [],
+      received: [],
+    };
+    if (command.action === "home")
+      return route.fulfill({
+        json: { trees: [tree, { ...tree, id: "other", name: "Tala" }], themes },
+      });
+    expect(command.treeId).toBe(treeId);
+    if (command.action === "replaceCode") {
+      replacements++;
+      return route.fulfill({ json: { treeId, code } });
+    }
+    expect(command.action).toBe("open");
+    return route.fulfill({ json: { tree } });
+  });
+  await page.goto("/trees");
+  const privateCode = page
+    .getByText("Private recovery code", { exact: true })
+    .first();
+  await privateCode.press("Enter");
+  await expect(
+    page.locator("main details[open]").getByText(/No email needed/),
+  ).toBeVisible();
+  expect(replacements).toBe(0);
+  await page.getByRole("button", { name: "Replace private code" }).click();
+  await expect(page.locator("code")).toHaveText(code);
+  await page.getByRole("button", { name: "Copy private code" }).click();
+  await expect(page.getByText("Code copied.")).toBeVisible();
+  expect(page.url()).not.toContain(code);
+  expect(
+    await page.evaluate(() => JSON.stringify([sessionStorage, localStorage])),
+  ).not.toContain(code);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page.getByRole("button", { name: "I’ve saved my code" }).click();
+  await page.getByRole("button", { name: "Tree settings" }).click();
+  await expect(page.getByText(code)).toHaveCount(0);
+  await page.getByLabel("Language / Wika").selectOption("fil");
+  await page.getByText("Pribadong code sa pagbawi", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Palitan ang pribadong code" }),
+  ).toBeVisible();
+  expect(replacements).toBe(1);
+});

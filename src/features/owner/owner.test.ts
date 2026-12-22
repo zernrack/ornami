@@ -517,3 +517,45 @@ it("uses the trusted production origin for both mail links and refuses local or 
     vi.unstubAllGlobals();
   }
 });
+
+it("replaces only the active owner's private code without needing email or signing out", async () => {
+  const a = await run(create);
+  const b = await run(create);
+  const treeId = a.body.treeId;
+  const replace = { action: "replaceCode", treeId } as const;
+  const invite = await run(
+    { action: "invite", treeId, enabled: true },
+    a.cookie,
+  );
+  for (const cookie of ["", b.cookie]) {
+    expect((await run(replace, cookie)).status).toBe(401);
+  }
+  expect(
+    (await run(replace, a.cookie, { origin: "https://wrong.example" })).status,
+  ).toBe(403);
+  const replacement = await run(replace, a.cookie);
+  expect(replacement.status).toBe(200);
+  expect(replacement.raw).toBe("");
+  const code = replacement.body.code;
+  expect(code).toMatch(/^[\w-]{43}$/);
+  expect(code).not.toBe(a.body.code);
+  const [stored] = await db
+    .select()
+    .from(owners)
+    .where(eq(owners.treeId, treeId));
+  expect(stored.codeHash).toBe(await digest("code", code));
+  expect(JSON.stringify(stored)).not.toContain(code);
+  const opened = await run({ action: "open", treeId }, a.cookie);
+  expect(opened.body.tree.inviteCode).toBe(invite.body.inviteCode);
+  expect(
+    JSON.stringify([
+      opened.body,
+      (await run({ action: "home" }, a.cookie)).body,
+    ]),
+  ).not.toContain(code);
+  expect((await run({ action: "code", token: a.body.code })).status).toBe(401);
+  expect((await run({ action: "code", token: code })).status).toBe(200);
+  expect((await run(replace, a.cookie)).status).toBe(401);
+  expect((await run({ action: "code", token: code })).status).toBe(401);
+  expect((await run({ action: "code", token: b.body.code })).status).toBe(200);
+});

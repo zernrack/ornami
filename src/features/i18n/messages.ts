@@ -122,6 +122,11 @@ export const filipino: Readonly<Record<string, string>> = {
   "No trees are open on this device. Create one or restore a tree you already own.":
     "Walang bukas na puno sa device na ito. Gumawa ng bago o bawiin ang access sa puno mo.",
   "Create a tree": "Gumawa ng puno",
+  "No email needed. Replacing your code immediately disables the old one. Copy the new code on the next screen and keep it private.":
+    "Hindi kailangan ng email. Mawawalan agad ng bisa ang lumang code kapag pinalitan mo ito. Kopyahin ang bagong code sa susunod na pahina at ilihim ito.",
+  "Replace private code": "Palitan ang pribadong code",
+  "We couldn’t confirm the new code. Stay signed in and generate another one before leaving.":
+    "Hindi namin makumpirma ang bagong code. Huwag munang mag-sign out. Gumawa ulit ng code bago umalis.",
   "Restore access": "Bawiin ang access",
   "This is your": "Ito ang iyong",
   "Code copied.": "Nakopya na ang code.",

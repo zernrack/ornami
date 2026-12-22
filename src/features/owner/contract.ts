@@ -32,6 +32,7 @@ export const requests = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("verify"), token }),
   z.strictObject({ action: z.literal("recover"), token }),
   z.strictObject({ action: z.literal("email"), treeId, email }),
+  z.strictObject({ action: z.literal("replaceCode"), treeId }),
   z.strictObject({ action: z.literal("open"), treeId }),
   z.strictObject({
     action: z.literal("readGreeting"),

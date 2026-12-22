@@ -4,7 +4,15 @@ import { ArrowRight, LockKeyhole, ArrowLeft } from "lucide-react";
 import { AppearanceEditor, type AppearanceProps } from "./appearance-editor";
 import { Button } from "@/components/ui/button";
 import type { Reply, ManagedTree } from "./contract";
-import { Address, field, small, link, warning, type FormProps } from "./forms";
+import {
+  RecoveryCode,
+  Address,
+  field,
+  small,
+  link,
+  warning,
+  type FormProps,
+} from "./forms";
 
 export function TreeForm({
   mode,
@@ -120,6 +128,7 @@ export function TreeForm({
           >
             {tr("Back to decorating")}
           </Button>
+          <RecoveryCode treeId={tree.id} run={run} busy={busy} />
           <form
             method="post"
             className="grid gap-3 border-t pt-4"
