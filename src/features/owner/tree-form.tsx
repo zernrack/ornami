@@ -1,16 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { ArrowRight, LockKeyhole, Check } from "lucide-react";
+import { themeFor, backdrop } from "../tree/themes";
 import { Button } from "@/components/ui/button";
 import type { Reply, ManagedTree, Glow } from "./contract";
-import {
-  Address,
-  field,
-  backgrounds,
-  small,
-  link,
-  warning,
-  type FormProps,
-} from "./forms";
+import { Address, field, small, link, warning, type FormProps } from "./forms";
 
 export function TreeForm({
   mode,
@@ -18,6 +11,8 @@ export function TreeForm({
   home,
   glow,
   setGlow,
+  themeId,
+  setThemeId,
   feedback,
   run,
   busy,
@@ -29,6 +24,8 @@ export function TreeForm({
   tree?: ManagedTree;
   home: Reply;
   glow: Glow;
+  themeId: string;
+  setThemeId: (id: string) => void;
   setGlow: (value: Glow) => void;
   feedback: ReactNode;
 }) {
@@ -48,10 +45,24 @@ export function TreeForm({
             placeholder="Our family Christmas…"
           />
         </label>
-        {mode === "create" && (
+        <div>
           <label className="font-semibold">
             Theme
-            <select className={field} name="themeId" required>
+            <select
+              className={field}
+              name="themeId"
+              required
+              value={themeId}
+              onChange={(e) => setThemeId(e.target.value)}
+              aria-describedby="theme-note"
+            >
+              {mode === "settings" &&
+                tree?.themeId &&
+                !home.themes?.some((t) => t.id === tree.themeId) && (
+                  <option value={tree.themeId}>
+                    {themeFor(tree.themeId).name} (current)
+                  </option>
+                )}
               {!home.themes?.length && (
                 <option value="">No themes available</option>
               )}
@@ -62,14 +73,18 @@ export function TreeForm({
               ))}
             </select>
           </label>
-        )}
+          <p className={small + " mt-1"} id="theme-note">
+            {themeFor(themeId).description}
+          </p>
+        </div>
         <fieldset>
           <legend className="mb-1.5 font-semibold">Tree glow</legend>
           <div className="flex gap-2">
             {(["gold", "rose", "pine"] as const).map((g) => (
               <button
                 type="button"
-                className={`flex min-h-11 flex-1 items-center justify-center gap-1 rounded-full border font-medium capitalize aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary ${backgrounds[g]}`}
+                style={backdrop(themeId, g)}
+                className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-full border font-medium capitalize aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary"
                 key={g}
                 aria-label={g[0].toUpperCase() + g.slice(1)}
                 aria-pressed={glow === g}

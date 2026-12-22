@@ -10,7 +10,8 @@ import { Settings2, TreePine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccessPanel } from "./access-panel";
 import { TreeForm } from "./tree-form";
-import { backgrounds, link } from "./forms";
+import { pasko, backdrop } from "../tree/themes";
+import { link } from "./forms";
 import { Viewer } from "../tree/viewer";
 import { ChristmasTree } from "../landing/christmas-tree";
 import { call, decorate, RequestError } from "./client";
@@ -59,6 +60,7 @@ export function OwnerPage() {
   const capture = useRef<(() => ImageData) | null>(null);
   const [home, setHome] = useState<Reply>();
   const [tree, setTree] = useState<ManagedTree>();
+  const [themeId, setThemeId] = useState(pasko.id);
   const [glow, setGlow] = useState<Glow>("gold");
   const [handoff, setHandoff] = useState<Reply>();
   const [token, setToken] = useState("");
@@ -84,6 +86,7 @@ export function OwnerPage() {
       .then((data) => {
         if (!active) return;
         setHome(data);
+        setThemeId(data.themes?.[0]?.id ?? pasko.id);
         if (incoming) {
           fragment.current = null;
           setToken(incoming);
@@ -165,6 +168,7 @@ export function OwnerPage() {
           if (data.tree) {
             setTree(data.tree);
             setGlow(data.tree.glow);
+            setThemeId(data.tree.themeId ?? pasko.id);
             setHandoff(undefined);
             if (mode !== "manage") {
               setReading(!!(data.tree.revealAt && data.tree.received?.length));
@@ -198,7 +202,7 @@ export function OwnerPage() {
           break;
         case "edit":
           if (tree) {
-            setTree({ ...tree, name: command.name.trim(), glow });
+            setTree({ ...tree, name: command.name.trim(), glow, themeId });
             setMessage("Tree settings saved.");
           }
           break;
@@ -231,7 +235,13 @@ export function OwnerPage() {
         email: email || undefined,
       });
     if (mode === "settings" && tree)
-      void run({ action: "edit", treeId: tree.id, name, glow });
+      void run({
+        action: "edit",
+        treeId: tree.id,
+        name,
+        glow,
+        themeId: themeId === tree.themeId ? undefined : themeId,
+      });
     if (mode === "code")
       void run({ action: "code", token: String(values.get("code")).trim() });
     if (mode === "request") void run({ action: "request", email });
@@ -260,7 +270,7 @@ export function OwnerPage() {
     </>
   );
   return (
-    <div className={`min-h-svh ${backgrounds[glow]}`}>
+    <div className="min-h-svh" style={backdrop(themeId, glow)}>
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 sm:px-10 sm:py-5">
         <Link
           href="/"
@@ -333,35 +343,37 @@ export function OwnerPage() {
                     }}
                   />
                 )}
-                {tree.revealAt && tree.received.length > 0 && (
-                  <button
-                    className={link + " mr-4"}
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 lg:justify-start">
+                  {tree.revealAt && tree.received.length > 0 && (
+                    <button
+                      className={link}
+                      disabled={busy}
+                      onClick={() => setReading(!reading)}
+                    >
+                      {reading ? "Edit tree" : "Read greetings"}
+                    </button>
+                  )}
+                  {tree.inviteCode && (
+                    <ShareTree
+                      key={tree.id + tree.inviteCode}
+                      tree={tree}
+                      capture={capture}
+                      busy={busy}
+                    />
+                  )}
+                  <a className={link} href="#invites">
+                    Invite friends
+                  </a>
+                  <Button
+                    className="min-h-11 rounded-full"
+                    variant="outline"
                     disabled={busy}
-                    onClick={() => setReading(!reading)}
+                    onClick={() => go("settings")}
                   >
-                    {reading ? "Edit tree" : "Read greetings"}
-                  </button>
-                )}
-                {tree.inviteCode && (
-                  <ShareTree
-                    key={tree.id + tree.inviteCode}
-                    tree={tree}
-                    capture={capture}
-                    busy={busy}
-                  />
-                )}
-                <a className={link + " mr-4"} href="#invites">
-                  Invite friends
-                </a>
-                <Button
-                  className="mt-2 min-h-11 rounded-full"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => go("settings")}
-                >
-                  <Settings2 aria-hidden />
-                  Tree settings
-                </Button>
+                    <Settings2 aria-hidden />
+                    Tree settings
+                  </Button>
+                </div>
               </>
             )}
             {!display && (
@@ -401,6 +413,8 @@ export function OwnerPage() {
             />
           ) : display ? (
             <Viewer
+              themeId={themeId}
+              available={mode === "manage" ? home.available : undefined}
               capture={mode === "manage" ? capture : undefined}
               key={mode + tree?.id + revision}
               receivedGiftIds={tree?.placements
@@ -411,12 +425,12 @@ export function OwnerPage() {
                 )
                 .map((p) => p.id)}
               giftCount={
-                mode === "manage"
+                mode !== "create"
                   ? tree?.received?.filter((p) => p.kind === "gift").length
                   : 0
               }
               previewOnly={mode !== "manage"}
-              saved={mode === "manage" ? tree?.placements : undefined}
+              saved={mode !== "create" ? tree?.placements : undefined}
               persist={
                 mode === "manage" && tree
                   ? async (before, next) => {
@@ -468,6 +482,8 @@ export function OwnerPage() {
               home={home}
               glow={glow}
               setGlow={setGlow}
+              themeId={themeId}
+              setThemeId={setThemeId}
               feedback={feedback}
               {...form}
             />

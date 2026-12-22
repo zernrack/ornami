@@ -1,3 +1,4 @@
+import { treeThemes } from "../src/features/tree/themes";
 import { sql } from "drizzle-orm";
 import { themes, ornaments } from "../src/db/schema";
 import type { Database } from "../src/db/types";
@@ -6,21 +7,22 @@ import { profile } from "../src/features/tree/persistence/validation";
 
 // Refresh design metadata without re-enabling retired entries.
 export async function seedCatalog(db: Database) {
-  const theme = {
-    id: profile,
-    name: "Paskong Pinoy",
-    description: "A layered pine with warm lights and a parol topper.",
-    visual: { profile, lightColor: "#ffda92" },
-  };
   await db
     .insert(themes)
-    .values(theme)
+    .values(
+      treeThemes.map(({ id, name, description, lightColor }) => ({
+        id,
+        name,
+        description,
+        visual: { profile, lightColor },
+      })),
+    )
     .onConflictDoUpdate({
       target: themes.id,
       set: {
-        name: theme.name,
-        description: theme.description,
-        visual: theme.visual,
+        name: sql`excluded.name`,
+        description: sql`excluded.description`,
+        visual: sql`excluded.visual`,
       },
     });
   await db

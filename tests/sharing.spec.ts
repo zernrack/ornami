@@ -17,6 +17,7 @@ async function setup(page: Page, celebrate = false, webgl = true) {
     id: "00000000-0000-4000-8000-000000000001",
     name,
     inviteCode: code,
+    themeId: celebrate ? "capiz-v1" : "pasko-v1",
     glow: "gold",
     capacity: 50,
     serverNow: Date.UTC(celebrate ? 2035 : 2033, 0),
@@ -142,6 +143,9 @@ test("celebration, native sharing, cancellation and manual copy", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 750 });
   await setup(page, true);
+  await expect(
+    page.getByRole("img", { name: /eight-point capiz/ }),
+  ).toBeVisible();
   await page.evaluate(() => {
     Object.defineProperties(navigator, {
       canShare: { value: () => true },

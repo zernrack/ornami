@@ -318,3 +318,52 @@ it("validates configured Turnstile responses against the request hostname", asyn
     vi.unstubAllGlobals();
   }
 });
+
+it("changes the theme without changing anchors or enabling unauthorized edits", async () => {
+  const {
+    cookie,
+    body: { treeId },
+  } = await run(create);
+  const open = async () =>
+    (await run({ action: "open", treeId }, cookie)).body.tree;
+  const edit = {
+    action: "edit",
+    treeId,
+    themeId: "capiz-v1",
+    name: "Capiz",
+    glow: "rose",
+  } as const;
+  for (const [i, ornamentId] of (
+    ["bell", "capiz-star", "bibingka", "puto-bumbong"] as const
+  ).entries()) {
+    expect(
+      (
+        await run(
+          { action: "add", treeId, ornamentId, slotId: slots[i].id },
+          cookie,
+        )
+      ).status,
+    ).toBe(200);
+  }
+  const original = await open();
+  expect(original.themeId).toBe("pasko-v1");
+  expect((await run(edit)).status).toBe(401);
+  expect((await run({ ...edit, themeId: "missing" }, cookie)).status).toBe(400);
+  await db.execute(
+    sql`update tree_themes set available=false where id='capiz-v1'`,
+  );
+  expect((await run(edit, cookie)).status).toBe(400);
+  await db.execute(
+    sql`update tree_themes set available=true where id='capiz-v1'`,
+  );
+  expect((await open()).themeId).toBe("pasko-v1");
+  expect((await run(edit, cookie)).status).toBe(200);
+  expect(await open()).toMatchObject({
+    themeId: "capiz-v1",
+    glow: "rose",
+    placements: original.placements,
+    capacity: original.capacity,
+  });
+  expect((await run({ ...edit, themeId: undefined }, cookie)).status).toBe(200);
+  expect((await open()).themeId).toBe("capiz-v1");
+});

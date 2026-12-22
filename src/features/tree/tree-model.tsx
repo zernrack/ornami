@@ -17,7 +17,7 @@ import type { Triple } from "./config";
 function FacetedShape({ build }: { build: typeof pineGeometry }) {
   const attributes = useMemo(() => build(), [build]);
   const geometry = useRef<BufferGeometry>(null);
-  useLayoutEffect(() => geometry.current?.computeVertexNormals(), []);
+  useLayoutEffect(() => geometry.current?.computeVertexNormals(), [attributes]);
   return (
     <bufferGeometry ref={geometry}>
       <primitive object={attributes.position} attach="attributes-position" />
@@ -53,9 +53,10 @@ function Beads({
   );
 }
 
-function FairyLights() {
+type StyleProps = { shell: boolean };
+function FairyLights({ shell }: StyleProps) {
   const { wire, bulbs } = useMemo(() => garlands(), []);
-  const texture = useMemo(() => glow(), []);
+  const texture = useMemo(() => glow(shell), [shell]);
   const halos = useMemo(
     () => new Float32BufferAttribute(bulbs.flat(), 3),
     [bulbs],
@@ -66,9 +67,13 @@ function FairyLights() {
         <bufferGeometry>
           <primitive object={wire} attach="attributes-position" />
         </bufferGeometry>
-        <lineBasicMaterial color="#d89e41" />
+        <lineBasicMaterial color={shell ? "#f4dfb5" : "#d89e41"} />
       </lineSegments>
-      <Beads points={bulbs} radius={0.038} color="#fff6b5" />
+      <Beads
+        points={bulbs}
+        radius={shell ? 0.052 : 0.043}
+        color={shell ? "#fffef6" : "#fff6b5"}
+      />
       <points>
         <bufferGeometry>
           <primitive object={halos} attach="attributes-position" />
@@ -86,29 +91,35 @@ function FairyLights() {
   );
 }
 
-function glow() {
+function glow(shell: boolean) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext("2d")!;
   const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
   gradient.addColorStop(0, "#fffbd2");
-  gradient.addColorStop(0.28, "#ffbd3ec0");
+  gradient.addColorStop(0.28, shell ? "#c0fff5cf" : "#ffbd3ec0");
   gradient.addColorStop(1, "#ffac2300");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 64, 64);
   return canvas;
 }
 
-function Parol() {
+const capizPine = () => pineGeometry(true);
+const capizStar = () => parolGeometry(true);
+function Parol({ shell }: StyleProps) {
   return (
     <group position-y={5.47}>
       <mesh>
-        <FacetedShape build={parolGeometry} />
+        <FacetedShape build={shell ? capizStar : parolGeometry} />
         <meshBasicMaterial toneMapped={false} vertexColors />
       </mesh>
       <mesh>
-        <torusGeometry args={[0.47, 0.028, 6, 40]} />
+        <torusGeometry args={[shell ? 0.415 : 0.47, 0.028, 6, 40]} />
         <meshStandardMaterial color="#c67822" metalness={0.35} />
+      </mesh>
+      <mesh scale-z={2.5}>
+        <sphereGeometry args={[0.085, 10, 6]} />
+        <meshBasicMaterial color="#fff8cb" toneMapped={false} />
       </mesh>
       {[-1, 1].map((side) => (
         <group
@@ -117,8 +128,12 @@ function Parol() {
           rotation-z={side * 0.35}
         >
           <mesh position-y={-0.13}>
-            <cylinderGeometry args={[0.025, 0.09, 0.34, 6]} />
-            <meshStandardMaterial color="#cb2621" />
+            {shell ? (
+              <octahedronGeometry args={[0.093]} />
+            ) : (
+              <cylinderGeometry args={[0.025, 0.09, 0.34, 6]} />
+            )}
+            <meshStandardMaterial color={shell ? "#fff3d0" : "#cb2621"} />
           </mesh>
           <mesh>
             <sphereGeometry args={[0.061, 8, 6]} />
@@ -130,7 +145,7 @@ function Parol() {
   );
 }
 
-function Base() {
+function Base({ shell }: StyleProps) {
   return (
     <group>
       <mesh position-y={0.78}>
@@ -143,7 +158,10 @@ function Base() {
       </mesh>
       <mesh position-y={0.29}>
         <cylinderGeometry args={[0.73, 0.58, 0.58, 32]} />
-        <meshStandardMaterial color="#b72523" flatShading />
+        <meshStandardMaterial
+          color={shell ? "#166476" : "#b72523"}
+          flatShading
+        />
       </mesh>
       <mesh>
         <FacetedShape build={inlayGeometry} />
@@ -154,7 +172,10 @@ function Base() {
           <torusGeometry
             args={[0.58 + y * 0.26, y === 0.44 ? 0.014 : 0.035, 6, 32]}
           />
-          <meshStandardMaterial color="#ffc55e" metalness={0.3} />
+          <meshStandardMaterial
+            color={shell ? "#fff0cf" : "#ffc55e"}
+            metalness={0.3}
+          />
         </mesh>
       ))}
     </group>
@@ -163,7 +184,8 @@ function Base() {
 
 export const TreeModel = memo(function TreeModel({
   inspect,
-}: {
+  shell,
+}: StyleProps & {
   inspect: boolean;
 }) {
   const markers = useMemo(
@@ -172,13 +194,17 @@ export const TreeModel = memo(function TreeModel({
   );
   return (
     <>
-      <Base />
+      <Base shell={shell} />
       <mesh>
-        <FacetedShape build={pineGeometry} />
-        <meshStandardMaterial vertexColors flatShading />
+        <FacetedShape build={shell ? capizPine : pineGeometry} />
+        <meshStandardMaterial
+          vertexColors
+          flatShading
+          color={shell ? "#edffff" : "#fffaf0"}
+        />
       </mesh>
-      <FairyLights />
-      <Parol />
+      <FairyLights shell={shell} />
+      <Parol shell={shell} />
       {process.env.NODE_ENV === "development" && inspect && (
         <Beads points={markers} color="#ff41ee" radius={0.074} />
       )}

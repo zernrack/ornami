@@ -47,6 +47,10 @@ During development, enable **Show attachment slots** to inspect the 42 magenta b
 
 ## Create and manage a tree
 
+**Paskong Pinoy** and **Capiz Christmas** share the original `pasko-v1` branch and floor layout. Change the theme in **Tree settings** to preview existing decorations in place, then save. Both themes support the original designs plus Bibingka, Puto bumbong and Capiz star. The theme also sets the gift wrapping, lighting and exported card background.
+
+This catalog update uses the existing tables. Refresh the development catalog using the seed instructions below. Before making the new designs available in another environment, arrange a separately approved catalog update there. The development seed must never run against production.
+
 Choose **Create Your Tree** or visit [My trees](http://localhost:3000/trees). Choose an available theme and a glow, enter a name and optionally add a recovery email. Every new tree starts empty. Save the private code in a password manager immediately. It appears once and must never be shared. It is not an invite.
 
 **My trees** lists trees with active device sessions. Add, move and remove owner decorations directly. Each change waits for a server acknowledgement. Tree settings let you change the name and glow, verify a recovery email, sign out of one tree or permanently delete it. Undo and reset are local-preview controls.
@@ -93,7 +97,7 @@ Startup, build and deployment never migrate or seed. Production schema changes r
 
 Open **My trees → Invite friends → Create invite link**. Share the link or the 12-character public code. **Join a Tree** accepts grouped codes. Regeneration or disabling revokes the old link immediately for subsequent requests. Owners can refresh received ornaments and remove ordinary hanging contributions, which permanently deletes the corresponding greeting. Owners cannot individually remove received gifts, including guest-sent floor presents. Explicit whole-tree deletion still removes all related data.
 
-Visitors need no account. Pick a decoration, write up to 500 characters, optionally add a name, select a compatible free spot and confirm. The public response includes only the name, glow, slot layout, available designs, ornament models and positions, gift count, capacity status, widget key and browser-specific contribution status. Both APIs use private, no-store responses. The owner also sees sender names and timestamps. The public and management summaries never contain greeting text. It is stored as text in a separate table with a UTC instant for December 25 at midnight in Manila for the tree season. Sealing is enforced by application access controls. Keep database access restricted and SQL parameter logging off.
+Visitors need no account. Pick a decoration, write up to 500 characters, optionally add a name, select a compatible free spot and confirm. The public response includes only the name, theme ID, glow, slot layout, available designs, ornament models and positions, gift count, capacity status, widget key and browser-specific contribution status. Both APIs use private, no-store responses. The owner also sees sender names and timestamps. The public and management summaries never contain greeting text. It is stored as text in a separate table with a UTC instant for December 25 at midnight in Manila for the tree season. Sealing is enforced by application access controls. Keep database access restricted and SQL parameter logging off.
 
 When every enabled spot is occupied, **Leave a Gift** lets visitors wrap their chosen ornament and a sealed greeting without a slot. If the last slot fills during confirmation, the guest can review the gift with their draft intact. Drafts live only in memory. A refresh clears unsent text.
 

@@ -11,7 +11,8 @@ import { Viewer } from "../tree/viewer";
 import { catalog, type OrnamentId } from "../tree/ornaments/catalog";
 import { Artwork } from "../tree/ornaments/artwork";
 import { slots } from "../tree/ornaments/anchors";
-import { backgrounds, field, small, link } from "../owner/forms";
+import { backdrop } from "../tree/themes";
+import { field, small, link } from "../owner/forms";
 import { Challenge } from "../owner/challenge";
 import { invite, type PublicTree, type Contribution } from "./contract";
 
@@ -65,7 +66,10 @@ function Visit({ code }: { code: string }) {
     };
   }, [code]);
   return (
-    <div className={"min-h-svh " + backgrounds[tree?.glow ?? "gold"]}>
+    <div
+      className="min-h-svh"
+      style={backdrop(tree?.themeId, tree?.glow ?? "gold")}
+    >
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 sm:px-10 sm:py-5">
         <Link
           href="/"
@@ -110,6 +114,7 @@ const GuestViewer = memo(function GuestViewer({
   );
   return (
     <Viewer
+      themeId={tree.themeId}
       giftCount={tree.giftCount ?? 0}
       previewOnly
       saved={saved}
@@ -255,8 +260,9 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
           )}
         </p>
         {hidden > 0 && (
-          <p className={small}>
-            +{hidden} more {hidden === 1 ? "gift" : "gifts"} beyond the 3D view
+          <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold">
+            <Gift aria-hidden size={16} />+{hidden} more{" "}
+            {hidden === 1 ? "gift" : "gifts"} beyond the 3D view
           </p>
         )}
         {step === "place" && !gift && (
@@ -353,7 +359,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
                     type="button"
                     key={i.id}
                     aria-pressed={item.id === i.id}
-                    className="grid place-items-center rounded-2xl border bg-background/75 px-1 py-2 text-xs font-semibold aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary"
+                    className="grid min-w-0 place-items-center rounded-2xl border bg-background/90 px-1 py-2 text-xs font-semibold text-balance shadow-sm focus-visible:outline-primary aria-pressed:bg-muted aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary"
                     onClick={() => setModel(i.id)}
                   >
                     <Artwork item={i} />

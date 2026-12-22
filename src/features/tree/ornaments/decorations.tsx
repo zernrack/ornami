@@ -7,27 +7,20 @@ import type { Placement } from "./editor";
 import { facesViewer, slotMap, slots } from "./anchors";
 import { buildModel } from "./models";
 
-const wraps = [
-  { color: "#13735f", trim: "#ffcf63" },
-  { color: "#ecab39", trim: "#92263e" },
-  { color: "#ab3556", trim: "#fff2cd" },
-];
+type Wrap = { color: string; trim: string };
 function Instances({
   item,
   placed,
   wrap,
 }: {
-  wrap?: number;
+  wrap?: Wrap;
   item: Ornament;
   placed: readonly (Placement | number)[];
 }) {
-  const attributes = useMemo(
-    () => buildModel(item, wrap === undefined ? undefined : wraps[wrap]),
-    [item, wrap],
-  );
+  const attributes = useMemo(() => buildModel(item, wrap), [item, wrap]);
   const mesh = useRef<InstancedMesh>(null);
   const geometry = useRef<BufferGeometry>(null);
-  useLayoutEffect(() => geometry.current?.computeVertexNormals(), []);
+  useLayoutEffect(() => geometry.current?.computeVertexNormals(), [attributes]);
   useLayoutEffect(() => {
     const instances = mesh.current!;
     const transform = new Object3D();
@@ -61,10 +54,46 @@ function Instances({
   );
 }
 
+// All visible overflow gifts share one inexpensive ground shadow pass.
+function GiftShadows({ count }: { count: number }) {
+  const mesh = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const shadow = mesh.current!;
+    const transform = new Object3D();
+    transform.rotation.x = -Math.PI / 2;
+    for (let i = 0; i < count; i++) {
+      const { position, width } = giftPose(i);
+      transform.position.set(position[0], -0.01, position[2]);
+      transform.scale.setScalar(width * 0.65);
+      transform.updateMatrix();
+      shadow.setMatrixAt(i, transform.matrix);
+    }
+    shadow.count = count;
+    shadow.instanceMatrix.needsUpdate = true;
+    shadow.computeBoundingSphere();
+  }, [count]);
+  return (
+    <instancedMesh
+      ref={mesh}
+      args={[undefined, undefined, limits.visibleGifts]}
+    >
+      <circleGeometry args={[1, 16]} />
+      <meshBasicMaterial
+        color="#703c27"
+        transparent
+        opacity={0.13}
+        depthWrite={false}
+      />
+    </instancedMesh>
+  );
+}
+
 export const Decorations = memo(function Decorations({
+  wraps,
   placements,
   giftCount,
 }: {
+  wraps: Wrap[];
   giftCount: number;
   placements: readonly Placement[];
 }) {
@@ -78,12 +107,13 @@ export const Decorations = memo(function Decorations({
           <Instances key={item.id} item={item} placed={placed} />
         ) : null;
       })}
+      {visible > 0 && <GiftShadows count={visible} />}
       {wraps.map((_, wrap) => {
         const group = boxes.filter((i) => i % wraps.length === wrap);
         return group.length ? (
           <Instances
             key={wrap}
-            wrap={wrap}
+            wrap={wraps[wrap]}
             item={ornament("gift")}
             placed={group}
           />

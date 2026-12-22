@@ -1,3 +1,4 @@
+import { themeFor, capiz } from "./themes";
 import type { ViewerProps } from "./viewer";
 import { CaptureFrame } from "./capture";
 import { Canvas } from "@react-three/fiber";
@@ -40,6 +41,8 @@ function supported() {
 }
 
 export default function Scene({
+  available: designs,
+  themeId,
   capture,
   fallback,
   saved,
@@ -130,6 +133,8 @@ export default function Scene({
 
   if (!available) return fallback;
 
+  const theme = themeFor(themeId);
+  const shell = theme === capiz;
   const actions = [
     [
       "Rotate left",
@@ -150,6 +155,7 @@ export default function Scene({
     <>
       {!previewOnly && (
         <Picker
+          available={designs}
           managed={!!persist}
           state={state}
           act={act}
@@ -178,11 +184,16 @@ export default function Scene({
             camera={camera}
             dpr={[1, view.maxDpr]}
             role="img"
-            aria-label="A 3D pine tree with golden lights, red planter and a Filipino parol"
+            aria-label={
+              shell
+                ? "A sea-green pine with pearl lights and an eight-point capiz star"
+                : "A 3D pine tree with golden lights, red planter and a Filipino parol"
+            }
           >
-            <Lighting />
-            <TreeModel inspect={inspect} />
+            <Lighting rim={theme.lightColor} shell={shell} />
+            <TreeModel inspect={inspect} shell={shell} />
             <Decorations
+              wraps={theme.wraps}
               giftCount={giftCount}
               placements={previewOnly && saved ? saved : state.placements}
             />
@@ -210,7 +221,7 @@ export default function Scene({
             />
           )}
         </div>
-        <p className="mb-2 text-center text-xs text-muted-foreground">
+        <p className="mb-2 text-center text-xs font-medium text-foreground/80">
           Drag to rotate · Pinch or scroll to zoom
         </p>
         <div

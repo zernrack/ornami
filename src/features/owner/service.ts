@@ -5,7 +5,12 @@ import { removablePlacement } from "../tree/persistence/commands";
 import { newCode } from "../guest/service";
 import { owners, trees, placements, ornaments, greetings } from "@/db/schema";
 import type { Database } from "@/db/types";
-import { availableThemes, restoreTree } from "../tree/persistence/queries";
+import {
+  availableOrnaments,
+  availableThemes,
+  restoreTree,
+} from "../tree/persistence/queries";
+import { treeThemes } from "../tree/themes";
 import { treeInput, fits } from "../tree/persistence/validation";
 import { allow, cookie, digest, secret, lifetime } from "./security";
 import { clearLinks, enroll, verify, type Deliver } from "./mail";
@@ -103,10 +108,13 @@ export async function manage(
       if (!(await verify(db, input.token))) throw new Denied();
       return { body: {} };
     case "home": {
-      const themes = (await availableThemes(db)).map(({ id, name }) => ({
-        id,
-        name,
-      }));
+      const [available, models] = await Promise.all([
+        availableThemes(db),
+        availableOrnaments(db),
+      ]);
+      const themes = treeThemes
+        .filter((t) => available.some((a) => a.id === t.id))
+        .map(({ id, name }) => ({ id, name }));
       const list = sessions.size
         ? await db
             .select({
@@ -126,6 +134,7 @@ export async function manage(
       return {
         body: {
           themes,
+          available: models.filter((o) => o.id === o.model).map((o) => o.id),
           trees: records,
           expired: sessions.size > records.length,
         },
@@ -199,15 +208,22 @@ export async function manage(
       return { body: { sent } };
     }
     case "edit": {
+      const themeId = input.themeId;
+      if (themeId && !treeThemes.some((t) => t.id === themeId))
+        throw new Denied(400);
+      const compatible = themeId
+        ? sql`exists(select 1 from tree_themes t where t.id=${themeId} and t.available and t.visual->>'profile'=trees.config->>'profile')`
+        : undefined;
       const rows = await db
         .update(trees)
         .set({
           name: input.name,
+          themeId,
           config: sql`jsonb_set(config,'{glow}',to_jsonb(${input.glow}::text))`,
         })
-        .where(ownTree)
+        .where(and(ownTree, compatible))
         .returning({ id: trees.id });
-      if (!rows.length) throw new Denied();
+      if (!rows.length) throw new Denied(themeId ? 400 : 401);
       return { body: {} };
     }
     case "delete": {
@@ -243,6 +259,7 @@ export async function manage(
         tree: {
           id: tree.id,
           name: tree.name,
+          themeId: tree.themeId,
           glow: tree.config.glow ?? "gold",
           inviteCode: tree.inviteCode,
           capacity: tree.config.slotIds.length,

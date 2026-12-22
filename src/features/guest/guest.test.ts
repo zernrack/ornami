@@ -158,6 +158,7 @@ it("isolates sealed text, permits owner-only moderation and cascades deletion", 
     "placements",
     "siteKey",
     "slotIds",
+    "themeId",
   ]);
   expect(JSON.stringify(data)).not.toContain(sender);
   const tree = (await manage(db, { action: "open", treeId }, auth, send)).body

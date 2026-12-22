@@ -63,6 +63,33 @@ export const catalog = [
     color: "#bf6328",
     trim: "#fff4d4",
   },
+  {
+    id: "bibingka",
+    name: "Bibingka",
+    category: "treat",
+    surface: "branch",
+    size: 0.45,
+    color: "#ffbe46",
+    trim: "#408245",
+  },
+  {
+    id: "puto-bumbong",
+    name: "Puto bumbong",
+    category: "treat",
+    surface: "branch",
+    size: 0.46,
+    color: "#a65dc5",
+    trim: "#529253",
+  },
+  {
+    id: "capiz-star",
+    name: "Capiz star",
+    category: "filipino",
+    surface: "branch",
+    size: 0.48,
+    color: "#fff6d5",
+    trim: "#96e2dc",
+  },
 ] as const satisfies readonly OrnamentDefinition[];
 
 export type Ornament = (typeof catalog)[number];
