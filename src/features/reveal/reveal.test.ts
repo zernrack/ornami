@@ -245,7 +245,11 @@ it("reads one greeting, keeps unacknowledged reads available, persists first rec
   ).toHaveLength(2);
   const publicTree = await visit(db, code, secret());
   expect(JSON.stringify([refreshed, publicTree])).not.toContain("Private ");
-  expect(JSON.stringify(publicTree)).not.toMatch(/openedAt|Tita|revealAt/);
+  expect(publicTree?.revealAt).toBe(refreshed.revealAt);
+  expect(JSON.stringify(publicTree)).not.toMatch(
+    /openedAt|Tita|received|sender|message/,
+  );
+  expect(JSON.stringify(publicTree?.placements)).not.toContain("revealAt");
 });
 it("keeps missing contributions private and never records an opening after a failed receipt", async () => {
   const { cookie, read, ack, treeId, open } = await setup();

@@ -1,3 +1,4 @@
+import { useLanguage } from "@/features/i18n/language";
 import type { ViewerProps } from "../viewer";
 import { Check, Plus, Trash2, Undo2, X } from "lucide-react";
 import { useRef, type Dispatch, type RefObject } from "react";
@@ -39,15 +40,17 @@ export function Picker({
   available?: ViewerProps["available"];
   getAngle: () => number;
 }) {
+  const { tr } = useLanguage();
+
   const current = selectedPlacement(state)?.ornamentId ?? state.lastAdded;
   return (
     <section
-      aria-label="Ornament picker"
+      aria-label={tr("Ornament picker")}
       className="mx-auto w-full max-w-md px-3 lg:col-start-1 lg:row-start-2 lg:self-start"
     >
       <div
         role="group"
-        aria-label="Ornaments"
+        aria-label={tr("Ornaments")}
         className="grid grid-cols-3 gap-2 lg:gap-3"
       >
         {catalog.map((item) => {
@@ -66,10 +69,10 @@ export function Picker({
               className="relative flex flex-col items-center justify-center gap-1 min-w-0 rounded-2xl border bg-background/90 px-1 py-1.5 text-xs focus-visible:outline-primary font-semibold text-balance shadow-sm hover:border-gold aria-[current=true]:border-primary aria-[current=true]:bg-muted aria-[current=true]:ring-1 aria-[current=true]:ring-primary lg:min-h-28 lg:text-sm disabled:opacity-60"
             >
               <Artwork item={item} />
-              <span>{item.name}</span>
+              <span>{tr(item.name)}</span>
               {full && (
                 <span aria-hidden className="text-xs">
-                  Full
+                  {tr("Full")}
                 </span>
               )}
               {active && (
@@ -84,7 +87,7 @@ export function Picker({
       </div>
       <div className="mt-2 flex items-center justify-between gap-1 lg:mt-4">
         <span aria-live="polite" className="text-sm tabular-nums">
-          {state.placements.length} / {slots.length} placed
+          {state.placements.length} / {slots.length} {tr("placed")}
         </span>
         {!managed && (
           <>
@@ -95,7 +98,7 @@ export function Picker({
               onClick={() => act({ type: "undo" })}
             >
               <Undo2 aria-hidden />
-              Undo
+              {tr("Undo")}
             </Button>
             <Dialog>
               <DialogTrigger
@@ -107,25 +110,26 @@ export function Picker({
                   />
                 }
               >
-                Reset all
+                {tr("Reset all")}
               </DialogTrigger>
               <DialogContent>
-                <DialogTitle>Remove all decorations?</DialogTitle>
+                <DialogTitle>{tr("Remove all decorations?")}</DialogTitle>
                 <DialogDescription>
-                  This clears every ornament on your preview tree. You can undo
-                  this once.
+                  {tr(
+                    "This clears every ornament on your preview tree. You can undo this once.",
+                  )}
                 </DialogDescription>
                 <DialogFooter>
                   <DialogClose
                     render={<Button variant="outline" className="min-h-11" />}
                   >
-                    Cancel
+                    {tr("Cancel")}
                   </DialogClose>
                   <DialogClose
                     render={<Button className="min-h-11" />}
                     onClick={() => act({ type: "reset" })}
                   >
-                    Remove all
+                    {tr("Remove all")}
                   </DialogClose>
                 </DialogFooter>
               </DialogContent>
@@ -135,8 +139,8 @@ export function Picker({
       </div>
       <p className="text-center text-sm text-muted-foreground lg:mt-3 lg:text-left">
         {managed
-          ? "Owner decorations save automatically."
-          : "Refreshing clears your decorations."}
+          ? tr("Owner decorations save automatically.")
+          : tr("Refreshing clears your decorations.")}
       </p>
     </section>
   );
@@ -147,19 +151,21 @@ export function Instructions({
   act,
   receivedGiftIds,
 }: Props & Pick<ViewerProps, "receivedGiftIds">) {
+  const { tr } = useLanguage();
+
   const selected = selectedPlacement(state);
   const full = state.placements.length === slots.length;
   return (
-    <div className="flex min-h-12 items-center justify-center gap-1 px-1 text-center text-sm font-semibold">
+    <div className="flex min-h-12 flex-wrap items-center justify-center gap-1 px-1 text-center text-sm font-semibold">
       {selected && state.selection?.kind === "edit" ? (
         <>
-          <span role="status">{ornament(selected.ornamentId).name}</span>
+          <span role="status">{tr(ornament(selected.ornamentId).name)}</span>
           <Button
             className="min-h-11"
             disabled={isFull(state, ornament(selected.ornamentId).surface)}
             onClick={() => act({ type: "move" })}
           >
-            Move
+            {tr("Move")}
           </Button>
           {!receivedGiftIds?.includes(selected.id) && (
             <Button
@@ -168,20 +174,26 @@ export function Instructions({
               onClick={() => act({ type: "remove" })}
             >
               <Trash2 aria-hidden />
-              Remove
+              {tr("Remove")}
             </Button>
           )}
         </>
       ) : (
         <span role="status">
-          {full ? "Tree full. Select a decoration to edit." : state.message}
+          {full
+            ? tr("Tree full. Select a decoration to edit.")
+            : typeof state.message === "string"
+              ? tr(state.message)
+              : tr("{name} added.").replace("{name}", tr(state.message.added)) +
+                " " +
+                tr(state.message.hint)}
         </span>
       )}
       {state.selection && (
         <Button
           size="icon-lg"
           variant="ghost"
-          aria-label="Cancel selection"
+          aria-label={tr("Cancel selection")}
           className="size-11"
           onClick={() => act({ type: "cancel" })}
         >
@@ -201,6 +213,7 @@ export function SlotButtons({
   Pick<ViewerProps, "guestSlots"> & {
     layer: RefObject<HTMLDivElement | null>;
   }) {
+  const { tr } = useLanguage();
   const occupied = new Map(state.placements.map((p) => [p.slotId, p]));
   const moving =
     state.selection?.kind === "move" ? selectedPlacement(state) : undefined;
@@ -221,10 +234,10 @@ export function SlotButtons({
             ? !placed && surface === ornament(moving.ornamentId).surface
             : !!placed;
         const label = guestSlots
-          ? `Choose spot ${index + 1}`
+          ? `${tr("Choose spot")} ${index + 1}`
           : placed
-            ? `Edit ${ornament(placed.ornamentId).name} at spot ${index + 1}`
-            : `Move to spot ${index + 1}`;
+            ? `${tr("Edit")} ${tr(ornament(placed.ornamentId).name)} ${tr("at spot")} ${index + 1}`
+            : `${tr("Move to spot")} ${index + 1}`;
         return (
           <button
             key={id}

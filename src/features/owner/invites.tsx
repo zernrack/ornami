@@ -1,3 +1,4 @@
+import { useLanguage } from "@/features/i18n/language";
 import { InviteActions } from "../sharing/actions";
 import { Button } from "@/components/ui/button";
 import { greetingState } from "../reveal/status";
@@ -15,6 +16,8 @@ export function Invites({
   run,
   busy,
 }: { tree: ManagedTree } & Pick<FormProps, "run" | "busy">) {
+  const { tr, tag, count: quantity } = useLanguage();
+
   const received = tree.received ?? [];
   const free = (tree.capacity ?? slots.length) - tree.placements.length;
   const gifts = received.filter((r) => r.kind === "gift").length;
@@ -25,7 +28,9 @@ export function Invites({
     if (
       code &&
       !confirm(
-        "The current code and link will stop working immediately. Continue?",
+        tr(
+          "The current code and link will stop working immediately. Continue?",
+        ),
       )
     )
       return;
@@ -38,63 +43,67 @@ export function Invites({
       className="mx-auto grid w-full max-w-5xl min-w-0 gap-7 border-t px-5 py-8 lg:col-span-2 lg:grid-cols-2"
     >
       <div className="grid min-w-0 content-start gap-3">
-        <h2 className="font-heading text-3xl">Invite friends</h2>
+        <h2 className="font-heading text-3xl">{tr("Invite friends")}</h2>
         <p className={small}>
-          Anyone with the link or code can see your tree and leave an ornament.
-          Keep your recovery code private.
+          {tr(
+            "Anyone with the link or code can see your tree and leave an ornament. Keep your recovery code private.",
+          )}
         </p>
         {code ? (
           <>
             <InviteActions key={code} code={code} />
-            <div className="flex gap-5">
+            <div className="flex flex-wrap gap-x-5">
               <button
                 className={link}
                 disabled={busy}
                 onClick={() => change(true)}
               >
-                Regenerate link
+                {tr("Regenerate link")}
               </button>
               <button
                 className={link}
                 disabled={busy}
                 onClick={() => change(false)}
               >
-                Disable invites
+                {tr("Disable invites")}
               </button>
             </div>
           </>
         ) : (
           <Button size="hero" disabled={busy} onClick={() => change(true)}>
-            Create invite link
+            {tr("Create invite link")}
           </Button>
         )}
       </div>
       <div className="min-w-0">
         <div className="flex items-center justify-between">
-          <h2 className="font-heading text-3xl">Received greetings</h2>
+          <h2 className="font-heading text-3xl">{tr("Received greetings")}</h2>
           <button
             className={link}
             disabled={busy}
             onClick={() => run({ action: "open", treeId })}
           >
-            Refresh
+            {tr("Refresh")}
           </button>
         </div>
         <p>
-          {received.length} received · {free} spot{free === 1 ? "" : "s"} left
+          {received.length} {tr("received")} · {quantity(free, "spot")}{" "}
+          {tr("left")}
         </p>
         <p>
-          {tree.placements.length} ornament
-          {tree.placements.length === 1 ? "" : "s"} · {gifts} overflow gift
-          {gifts === 1 ? "" : "s"} · {received.length}/{limits.greetings}{" "}
-          greetings
+          {quantity(tree.placements.length, "ornament")} ·{" "}
+          {quantity(gifts, "overflow gift")} · {received.length}/
+          {limits.greetings} {tr("greetings")}
         </p>
         {hidden > 0 && (
           <p className="my-2 text-sm font-semibold">
-            +{hidden} more {hidden === 1 ? "gift" : "gifts"} in your collection
+            +{hidden} {tr("more")} {hidden === 1 ? tr("gift") : tr("gifts")}{" "}
+            {tr("in your collection")}
           </p>
         )}
-        <p className={small}>Newest first. Received gifts can’t be removed.</p>
+        <p className={small}>
+          {tr("Newest first. Received gifts can’t be removed.")}
+        </p>
         <ul className="max-h-[34rem] divide-y overflow-y-auto">
           {received.map((row) => {
             const { id, sender, at, kind } = row;
@@ -108,25 +117,25 @@ export function Invites({
                   <span className="[overflow-wrap:anywhere]">
                     <strong>
                       {placement
-                        ? ornament(placement.ornamentId).name
-                        : "Wrapped gift"}
+                        ? tr(ornament(placement.ornamentId).name)
+                        : tr("Wrapped gift")}
                     </strong>{" "}
-                    · {sender || "Anonymous"}
+                    · {sender || tr("Anonymous")}
                     <br />
                     <time className={small} dateTime={at}>
-                      {new Date(at).toLocaleString()}
+                      {new Date(at).toLocaleString(tag)}
                     </time>
                   </span>
                   {kind === "gift" || placement?.ornamentId === "gift" ? (
                     <span className={small}>
-                      {greetingState(row, tree.serverNow)}
+                      {tr(greetingState(row, tree.serverNow))}
                     </span>
                   ) : (
                     <button
                       className={link + " text-primary"}
                       disabled={busy}
                       onClick={() => {
-                        if (confirm(removal))
+                        if (confirm(tr(removal)))
                           void run({
                             action: "remove",
                             treeId,
@@ -134,7 +143,7 @@ export function Invites({
                           });
                       }}
                     >
-                      Remove
+                      {tr("Remove")}
                     </button>
                   )}
                 </li>

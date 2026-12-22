@@ -1,3 +1,4 @@
+import { useLanguage } from "@/features/i18n/language";
 import Image from "next/image";
 import { ArrowRight, ChevronRight, Copy, KeyRound, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,8 @@ export function AccessPanel({
   go: (next: Mode) => void;
   setMessage: (value: string) => void;
 }) {
+  const { tr } = useLanguage();
+
   return (
     <>
       {" "}
@@ -45,14 +48,16 @@ export function AccessPanel({
         <>
           {home.expired && (
             <p>
-              One or more sessions expired. Use a private code or a verified
-              email to return.
+              {tr(
+                "One or more sessions expired. Use a private code or a verified email to return.",
+              )}
             </p>
           )}
           {!home.trees?.length && (
             <p>
-              No trees are open on this device. Create one or restore a tree you
-              already own.
+              {tr(
+                "No trees are open on this device. Create one or restore a tree you already own.",
+              )}
             </p>
           )}
           {home.trees?.map((item) => (
@@ -68,18 +73,20 @@ export function AccessPanel({
             </button>
           ))}
           <a className={primary} href="/trees?new">
-            Create a tree <ArrowRight aria-hidden />
+            {tr("Create a tree")} <ArrowRight aria-hidden />
           </a>
           <button className={link} onClick={() => go("code")}>
-            Restore access
+            {tr("Restore access")}
           </button>
         </>
       )}
       {mode === "handoff" && handoff && (
         <>
           <p>
-            This is your <strong>private recovery code</strong>. It’s shown
-            once. Save it in a password manager. Never share it as an invite.
+            {tr("This is your")} <strong>{tr("private recovery code")}</strong>
+            {tr(
+              ". It’s shown once. Save it in a password manager. Never share it as an invite.",
+            )}
           </p>
           <div className="grid gap-2 rounded-2xl border bg-background p-4 shadow-sm">
             <code className="break-all text-lg select-all">{handoff.code}</code>
@@ -96,35 +103,35 @@ export function AccessPanel({
               }}
             >
               <Copy aria-hidden />
-              Copy private code
+              {tr("Copy private code")}
             </Button>
           </div>
           {handoff.sent !== undefined && (
             <p>
               {handoff.sent
-                ? "Check your email to verify it within 15 minutes."
-                : "Email wasn’t sent. Try again in tree settings."}
+                ? tr("Check your email to verify it within 15 minutes.")
+                : tr("Email wasn’t sent. Try again in tree settings.")}
             </p>
           )}
-          <p className={small}>{warning}</p>
+          <p className={small}>{tr(warning)}</p>
           <Button
             size="hero"
             disabled={busy}
             onClick={() => run({ action: "open", treeId: handoff.treeId! })}
           >
-            I’ve saved my code <ArrowRight aria-hidden />
+            {tr("I’ve saved my code")} <ArrowRight aria-hidden />
           </Button>
         </>
       )}
       {(mode === "code" || mode === "request") && (
         <>
-          {expired && <p>Your session has ended.</p>}
+          {expired && <p>{tr("Your session has ended.")}</p>}
           <form method="post" className="grid gap-4" onSubmit={submit}>
             {mode === "request" ? (
               <Address />
             ) : (
               <label className="font-semibold">
-                Private recovery code
+                {tr("Private recovery code")}
                 <input
                   required
                   type="password"
@@ -138,20 +145,22 @@ export function AccessPanel({
             )}
             <p className={small}>
               {mode === "request"
-                ? "Use your verified email. Requesting a link won’t sign you out. Confirming recovery will."
-                : recoveryNotice}
+                ? tr(
+                    "Use your verified email. Requesting a link won’t sign you out. Confirming recovery will.",
+                  )
+                : tr(recoveryNotice)}
             </p>
             {check}
             <Button disabled={blocked} type="submit" size="hero">
               {mode === "code" ? (
                 <>
                   <KeyRound aria-hidden />
-                  Restore my tree
+                  {tr("Restore my tree")}
                 </>
               ) : (
                 <>
                   <Mail aria-hidden />
-                  Email me a link
+                  {tr("Email me a link")}
                 </>
               )}
             </Button>
@@ -161,19 +170,19 @@ export function AccessPanel({
             onClick={() => go(mode === "code" ? "request" : "code")}
           >
             {mode === "code"
-              ? "Use a verified email instead"
-              : "Use my private code"}
+              ? tr("Use a verified email instead")
+              : tr("Use my private code")}
           </button>
-          <p className={small}>{warning}</p>
+          <p className={small}>{tr(warning)}</p>
         </>
       )}
       {(mode === "verify" || mode === "recover") && (
         <>
           <p>
             {mode === "verify"
-              ? "Confirm you requested recovery email setup for your tree."
-              : recoveryNotice}{" "}
-            If you didn’t request this, close the page.
+              ? tr("Confirm you requested recovery email setup for your tree.")
+              : tr(recoveryNotice)}{" "}
+            {tr("If you didn’t request this, close the page.")}
           </p>
           {check}
           <Button
@@ -181,7 +190,7 @@ export function AccessPanel({
             size="hero"
             onClick={() => run({ action: mode, token })}
           >
-            {mode === "verify" ? "Confirm my email" : "Restore my tree"}
+            {mode === "verify" ? tr("Confirm my email") : tr("Restore my tree")}
           </Button>
         </>
       )}
@@ -189,11 +198,11 @@ export function AccessPanel({
         <>
           <p>
             {mode === "verified"
-              ? "This email can now help you restore your tree."
-              : "Your tree and its decorations have been removed."}
+              ? tr("This email can now help you restore your tree.")
+              : tr("Your tree and its decorations have been removed.")}
           </p>
           <a href="/trees" className={primary}>
-            My trees
+            {tr("My trees")}
           </a>
         </>
       )}

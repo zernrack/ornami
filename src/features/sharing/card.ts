@@ -1,10 +1,13 @@
+import { labels, type Locale } from "../i18n/locale";
 import { capiz, themeFor } from "../tree/themes";
 import type { Glow } from "../owner/contract";
 import { displayCode } from "../guest/contract";
 
 export const formats = { Story: 1920, Square: 1080 };
 export type Format = keyof typeof formats;
+
 interface Card {
+  locale?: Locale;
   name: string;
   code: string;
   glow: Glow;
@@ -50,6 +53,7 @@ export async function makeCard(
 ) {
   const mark = await assets();
   const frame = capture();
+  const { tr, count } = labels(data.locale ?? "en");
   const story = format === "Story";
   const h = formats[format];
   const ctx = canvas(1080, h);
@@ -163,14 +167,14 @@ export async function makeCard(
       height * scale,
     );
     label(
-      data.count + " greeting" + (data.count === 1 ? "" : "s"),
+      count(data.count, "greeting"),
       story ? 1390 : 820,
       "bold " + (story ? 38 : 31) + "px " + sans,
     );
     label(
       data.celebrating
-        ? "Maligayang Pasko! Visit my tree"
-        : "Leave a wish on my tree",
+        ? tr("Maligayang Pasko! Visit my tree")
+        : tr("Leave a wish on my tree"),
       story ? 1475 : 882,
       "italic " + (story ? 55 : 43) + "px " + heading,
       red,
@@ -181,7 +185,7 @@ export async function makeCard(
     ctx.roundRect(200, codeY - 46, 680, 92, 46);
     ctx.fill();
     label(
-      "Join  ·  " + displayCode(data.code),
+      tr("Join") + "  ·  " + displayCode(data.code),
       codeY + 2,
       "bold 39px " + sans,
       ivory,

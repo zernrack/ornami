@@ -1,3 +1,4 @@
+import { Language, Text } from "@/features/i18n/language";
 import type { Metadata } from "next";
 import "./globals.css";
 
@@ -15,15 +16,17 @@ export default function RootLayout({
   return (
     <html lang="en" className="antialiased">
       <body>
-        {children}
-        <footer className="bg-background px-4 py-3 text-center text-sm">
-          <a
-            className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
-            href="/privacy"
-          >
-            Privacy, terms and abuse reports
-          </a>
-        </footer>
+        <Language>
+          {children}
+          <footer className="bg-background px-4 py-3 text-center text-sm">
+            <a
+              className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+              href="/privacy"
+            >
+              <Text copy="Privacy, terms and abuse reports" />
+            </a>
+          </footer>
+        </Language>
       </body>
     </html>
   );

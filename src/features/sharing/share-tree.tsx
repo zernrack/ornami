@@ -1,3 +1,4 @@
+import { useLanguage } from "@/features/i18n/language";
 import { useState, useEffect } from "react";
 import { Share2, Download } from "lucide-react";
 import {
@@ -27,6 +28,8 @@ function composition(tree: ManagedTree) {
 }
 
 export function ShareTree({ tree, capture, busy }: Props & { busy: boolean }) {
+  const { tr, locale } = useLanguage();
+
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState<Format>("Story");
   return (
@@ -35,15 +38,15 @@ export function ShareTree({ tree, capture, busy }: Props & { busy: boolean }) {
         render={<Button disabled={busy} className="min-h-11 rounded-full" />}
       >
         <Share2 aria-hidden />
-        Share tree
+        {tr("Share tree")}
       </DialogTrigger>
       <DialogContent className="max-h-[94dvh] overflow-y-auto rounded-3xl p-5 text-center motion-reduce:animate-none motion-reduce:duration-0 sm:max-w-md">
         <div>
           <DialogTitle className="font-heading text-3xl font-normal">
-            Share your tree
+            {tr("Share your tree")}
           </DialogTitle>
           <DialogDescription className="mt-1">
-            Only your public tree and greeting count appear.
+            {tr("Only your public tree and greeting count appear.")}
           </DialogDescription>
         </div>
         <div className="grid grid-cols-2 rounded-full bg-muted p-1">
@@ -55,12 +58,17 @@ export function ShareTree({ tree, capture, busy }: Props & { busy: boolean }) {
               variant={format === f ? "default" : "ghost"}
               onClick={() => setFormat(f)}
             >
-              {f} · {f === "Story" ? "9:16" : "1:1"}
+              {tr(f)} · {f === "Story" ? "9:16" : "1:1"}
             </Button>
           ))}
         </div>
         {open && (
-          <Preview key={format} tree={tree} capture={capture} format={format} />
+          <Preview
+            key={locale + format}
+            tree={tree}
+            capture={capture}
+            format={format}
+          />
         )}
       </DialogContent>
     </Dialog>
@@ -68,6 +76,8 @@ export function ShareTree({ tree, capture, busy }: Props & { busy: boolean }) {
 }
 
 function Preview({ tree, capture, format }: Props & { format: Format }) {
+  const { tr, locale } = useLanguage();
+
   const [image, setImage] = useState<{ file: File; url: string }>();
   const [error, setError] = useState("");
   const [blocked, setBlocked] = useState(false);
@@ -103,6 +113,7 @@ function Preview({ tree, capture, format }: Props & { format: Format }) {
             code: fresh.inviteCode,
             glow: fresh.glow,
             themeId: fresh.themeId,
+            locale,
             count: fresh.received.length,
             celebrating: fresh.serverNow >= Date.parse(fresh.revealAt),
           },
@@ -133,12 +144,12 @@ function Preview({ tree, capture, format }: Props & { format: Format }) {
       clearTimeout(timer);
       if (url) URL.revokeObjectURL(url);
     };
-  }, [attempt, capture, format, tree]);
+  }, [attempt, capture, format, tree, locale]);
   return (
     <>
       {error ? (
         <div role="alert">
-          {error}{" "}
+          {tr(error)}{" "}
           <Button
             className="min-h-11"
             variant="link"
@@ -148,7 +159,7 @@ function Preview({ tree, capture, format }: Props & { format: Format }) {
               retry(attempt + 1);
             }}
           >
-            Try again
+            {tr("Try again")}
           </Button>
         </div>
       ) : image ? (
@@ -157,7 +168,11 @@ function Preview({ tree, capture, format }: Props & { format: Format }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={image.url}
-            alt={format + " preview of " + tree.name}
+            alt={
+              locale === "fil"
+                ? tr(format) + " · " + tree.name
+                : format + " preview of " + tree.name
+            }
             className="mx-auto max-h-[35dvh] max-w-full rounded-xl shadow-md"
           />
           <div className="flex flex-wrap justify-center gap-2">
@@ -167,7 +182,7 @@ function Preview({ tree, capture, format }: Props & { format: Format }) {
               download={image.file.name}
             >
               <Download aria-hidden />
-              Download {format.toLowerCase()}
+              {tr("Download")} {tr(format.toLowerCase())}
             </a>
             {supported({ files: [image.file] }) && (
               <Button
@@ -175,23 +190,24 @@ function Preview({ tree, capture, format }: Props & { format: Format }) {
                 className="min-h-11 rounded-full"
                 onClick={() => share({ files: [image.file] }, setStatus)}
               >
-                Share image
+                {tr("Share image")}
               </Button>
             )}
           </div>
-          {status && <p role="status">{status}</p>}
+          {status && <p role="status">{tr(status)}</p>}
         </>
       ) : (
         <p role="status" className="py-8">
-          Preparing your {format.toLowerCase()}…
+          {tr("Preparing your")} {tr(format.toLowerCase())}…
         </p>
       )}
       {!blocked && tree.inviteCode && (
         <>
           <InviteActions code={tree.inviteCode} />
           <p className="text-sm text-muted-foreground">
-            For Stories, add the PNG in your app and paste the invite into a
-            link sticker.
+            {tr(
+              "For Stories, add the PNG in your app and paste the invite into a link sticker.",
+            )}
           </p>
         </>
       )}

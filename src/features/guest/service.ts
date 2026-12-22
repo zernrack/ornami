@@ -31,6 +31,7 @@ export async function visit(
     .select({
       id: trees.id,
       name: trees.name,
+      revealAt: trees.revealAt,
       themeId: trees.themeId,
       config: trees.config,
       model: placements.ornamentId,
@@ -50,6 +51,7 @@ export async function visit(
   return {
     name,
     themeId: rows[0].themeId,
+    revealAt: rows[0].revealAt.toISOString(),
     glow: config.glow ?? "gold",
     slotIds: config.slotIds,
     available: designs

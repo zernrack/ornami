@@ -347,3 +347,51 @@ test("owner can see a received gift without a removal control", async ({
   ).toHaveCount(0);
   expect(removed).toBe(false);
 });
+
+test("language persists across visits without changing invite, names, draft or reveal instant", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route("**/api/guest", (r) =>
+    r.fulfill({
+      json: {
+        ...tree,
+        name: "Open",
+        placements: [],
+        giftCount: 0,
+        revealAt: "2033-12-24T16:00:00Z",
+      },
+    }),
+  );
+  await page.goto("/");
+  const language = page.getByLabel("Language / Wika");
+  await language.selectOption("fil");
+  await expect(page.locator("html")).toHaveAttribute("lang", "fil");
+  await page.getByText("Mga tradisyong Pamasko").click();
+  await expect(page.getByText(/hugis-bituing/)).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Bumisita sa puno" }).click();
+  await page.getByLabel("Code ng imbitasyon").fill(code);
+  await page.getByRole("button", { name: "Bisitahin ang puno" }).click();
+  await expect(page).toHaveURL("/t/" + code);
+  await expect(
+    page.getByRole("heading", { name: "Open", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/Oras sa Maynila/)).toContainText("Oras mo");
+  await page.getByText("Maglagay ng palamuti", { exact: true }).tap();
+  await page.getByLabel("Pagbati sa Pasko").fill("Christmas gift");
+  await language.selectOption("en");
+  await expect(page.getByLabel("Christmas greeting")).toHaveValue(
+    "Christmas gift",
+  );
+  await expect(page.locator("time")).toHaveAttribute(
+    "datetime",
+    "2033-12-24T16:00:00.000Z",
+  );
+  await expect(page).toHaveURL("/t/" + code);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

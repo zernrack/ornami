@@ -1,4 +1,5 @@
 "use client";
+import { Text, useLanguage } from "@/features/i18n/language";
 
 import type { Placement } from "./ornaments/editor";
 import dynamic from "next/dynamic";
@@ -9,24 +10,26 @@ const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
     <p role="status" className="m-auto">
-      Lighting the tree…
+      <Text copy="Lighting the tree…" />
     </p>
   ),
 });
 
 export function StaticTree() {
+  const { tr } = useLanguage();
+
   return (
     <div className="m-auto flex lg:col-start-2 lg:row-span-2 lg:row-start-1 w-full max-w-md flex-col items-center gap-2 text-center">
       <ChristmasTree />
       <p role="status" className="text-sm">
-        3D is unavailable. Showing the illustrated tree.
+        {tr("3D is unavailable. Showing the illustrated tree.")}
       </p>
       <button
         type="button"
         className="min-h-11 underline"
         onClick={() => window.location.reload()}
       >
-        Try again
+        {tr("Try again")}
       </button>
     </div>
   );

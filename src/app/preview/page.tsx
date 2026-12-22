@@ -1,3 +1,4 @@
+import { Text } from "@/features/i18n/language";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -19,7 +20,7 @@ export default function PreviewPage() {
           href="/"
           className="flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline"
         >
-          <ArrowLeft aria-hidden size={17} /> Back home
+          <ArrowLeft aria-hidden size={17} /> <Text copy="Back home" />
         </Link>
       </header>
       <main className="mx-auto grid max-w-7xl grid-cols-1 items-center pb-4 lg:grid-cols-[40%_60%] lg:grid-rows-[1fr_2fr] lg:px-10">
@@ -28,10 +29,13 @@ export default function PreviewPage() {
             <span aria-hidden className="text-gold">
               ✦{" "}
             </span>
-            Local 3D preview
+            <Text copy="Local 3D preview" />
           </p>
           <h1 className="mt-1 font-heading text-3xl tracking-[-0.045em] sm:text-4xl lg:my-5 lg:text-5xl">
-            Decorate <em className="text-primary">your tree</em>
+            <Text copy="Decorate" />{" "}
+            <em className="text-primary">
+              <Text copy="your tree" />
+            </em>
           </h1>
         </div>
         <Viewer />

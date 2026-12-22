@@ -13,7 +13,7 @@ export interface Editor {
   selection?: { kind: "edit" | "move"; id: string };
   lastAdded?: OrnamentId;
   nextId: number;
-  message: string;
+  message: string | { added: string; hint: string };
 }
 
 export const initialEditor: Editor = {
@@ -35,7 +35,10 @@ export function selectedPlacement({ selection, placements }: Editor) {
 export function editor(state: Editor, action: Action): Editor {
   const { placements, selection, previous, nextId } = state;
   const selected = selectedPlacement(state);
-  const change = (items: readonly Placement[], message: string): Editor => ({
+  const change = (
+    items: readonly Placement[],
+    message: Editor["message"],
+  ): Editor => ({
     placements: items,
     previous: placements,
     nextId,
@@ -57,7 +60,7 @@ export function editor(state: Editor, action: Action): Editor {
         ? "Rotate to see it."
         : "Tap it to edit.";
       return {
-        ...change([...placements, added], `${item.name} added. ${hint}`),
+        ...change([...placements, added], { added: item.name, hint }),
         lastAdded: item.id,
         nextId: nextId + 1,
       };

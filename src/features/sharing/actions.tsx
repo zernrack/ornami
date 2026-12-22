@@ -1,3 +1,4 @@
+import { useLanguage } from "@/features/i18n/language";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { field } from "../owner/forms";
@@ -37,6 +38,8 @@ export function InviteActions({
   code: string;
   guest?: boolean;
 }) {
+  const { tr } = useLanguage();
+
   const [status, setStatus] = useState("");
   const url = inviteUrl(code);
   async function copy(label: string, value: string) {
@@ -60,7 +63,7 @@ export function InviteActions({
           (!guest || label === "link" || !url) && (
             <div key={label} className="flex min-w-0 items-center gap-2">
               <input
-                aria-label={"Public invite " + label}
+                aria-label={tr("Public invite") + " " + label}
                 className={field + " mt-0 min-w-0 flex-1"}
                 value={value}
                 readOnly
@@ -71,23 +74,23 @@ export function InviteActions({
                 variant="outline"
                 onClick={() => copy(label, value)}
               >
-                Copy {label}
+                {tr("Copy")} {label}
               </Button>
             </div>
           ),
       )}
-      {!url && <p>Link unavailable. Share the public code instead.</p>}
+      {!url && <p>{tr("Link unavailable. Share the public code instead.")}</p>}
       {url && supported({ url }) && (
         <Button
           variant="outline"
           className="min-h-11"
           onClick={() => share({ url }, setStatus)}
         >
-          Share link
+          {tr("Share link")}
         </Button>
       )}
       <p role="status" className="text-sm empty:hidden">
-        {status}
+        {tr(status)}
       </p>
     </div>
   );

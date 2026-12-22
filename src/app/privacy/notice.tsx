@@ -1,0 +1,55 @@
+"use client";
+import { useLanguage } from "@/features/i18n/language";
+const copy = {
+  back: ["Back to Ornami", "Bumalik sa Ornami"],
+  title: ["Privacy and terms", "Pagkapribado at mga tuntunin"],
+  visibility: ["Who can see your tree", "Sino ang makakakita ng puno"],
+  invite: [
+    "Anyone with an active invite can see the tree name, decorations, gift counts and available space. They can forward the link. Social apps can store the public name and preview. Use a tree name you’re comfortable making public.",
+    "Ang sinumang may aktibong imbitasyon ay makakakita ng pangalan ng puno, mga palamuti, bilang ng regalo at mga bakanteng puwesto. Maaari nilang ipasa ang link. Maaaring itago ng mga social app ang pangalan at larawan ng puno. Pumili ng pangalang puwedeng makita ng lahat.",
+  ],
+  message: [
+    "The owner sees your optional sender name and contribution time right away. The message is stored with the decoration and becomes readable by the owner at midnight on December 25 in Manila for that tree’s season. A greeting sent after that time can be read immediately. Messages are access-controlled, not end-to-end encrypted.",
+    "Makikita agad ng may-ari ang pangalan mo kung naglagay ka nito, pati ang oras ng pagpapadala. Nakaimbak ang pagbati kasama ng palamuti. Mababasa ito ng may-ari pagsapit ng hatinggabi ng Disyembre 25 sa Maynila para sa Paskong iyon. Agad mababasa ang mga susunod na pagbati. May kontrol sa access sa mga mensahe pero walang end-to-end encryption.",
+  ],
+  cards: [
+    "Story and square images are made on your device. They include public tree details, the invite code and greeting count. Disabling an invite stops new visits through that link. We can’t recall copies or screenshots.",
+    "Ginagawa sa device mo ang mga larawan para sa Story at parisukat na post. Kasama ang pampublikong detalye ng puno, code ng imbitasyon at bilang ng pagbati. Kapag pinatay ang imbitasyon, hindi na magagamit ang link sa pagbisita. Hindi na mababawi ang mga kopya o screenshot.",
+  ],
+  storage: ["What we store and why", "Ano ang iniimbak at bakit"],
+  cookies: [
+    "We use essential cookies for owner access and to limit repeat guest submissions. Access and guest cookies last up to 30 days. An optional language cookie remembers your selection for one year. We store hashes of access credentials, recovery links and tree-specific guest identifiers. Anyone with your private recovery code can take control of your tree. Keep it separate from the public invite.",
+    "Gumagamit kami ng cookies para sa access ng may-ari at para limitahan ang paulit-ulit na pagpapadala. Hanggang 30 araw ang bisa nito. Isang taon namang tinatandaan ng opsiyonal na cookie ang pinili mong wika. Hash ang iniimbak para sa mga kredensiyal, link sa pagbawi at pagkakakilanlan ng bisita sa bawat puno. Makokontrol ng sinumang may pribadong code ang puno mo. Ihiwalay ito sa pampublikong imbitasyon.",
+  ],
+  email: [
+    "If you request email recovery, we store your address and use Resend to deliver private links. Links expire after 15 minutes. Pending addresses and expired token hashes can remain until replaced, cleared or deleted with the tree.",
+    "Kapag humiling ka ng pagbawi gamit ang email, itatago namin ang adres mo at gagamitin ang Resend para ipadala ang pribadong link. May bisa ito nang 15 minuto. Maaaring manatili ang hindi pa kumpirmadong adres at mga hash ng lumipas na token hanggang mapalitan, maalis o mabura kasama ng puno.",
+  ],
+  services: [
+    "Cloudflare handles traffic and abuse checks, including network and browser signals. We use hashed rate-limit keys with 15-minute windows and periodic cleanup. Neon hosts the database. Providers may process data outside your country and retain operational records under their own policies.",
+    "Pinangangasiwaan ng Cloudflare ang trapiko at pagsusuri laban sa pang-aabuso, kabilang ang mga senyas ng network at browser. Gumagamit kami ng mga naka-hash na susi para sa mga limitasyon kada 15 minuto at pana-panahong naglilinis. Nasa Neon ang database. Maaaring iproseso ng mga tagapagbigay ang datos sa ibang bansa at magtago ng tala ayon sa kanilang patakaran.",
+  ],
+  removal: ["Removal and retention", "Pagbura at pagtatago"],
+  retention: [
+    "Tree data and greetings have no automatic expiry. Owners can remove ordinary hanging greetings or delete the whole tree in Tree settings. Received gifts cannot be removed individually by owners. Tree deletion removes the live tree, decorations, messages and owner record. A list of issued public codes remains without a tree association to prevent reuse. Backups may persist through the provider’s recovery window.",
+    "Walang awtomatikong pag-expire ang puno at mga pagbati. Maaaring alisin ng may-ari ang mga nakasabit na pagbati o burahin ang buong puno sa mga setting. Hindi niya maaalis nang paisa-isa ang mga regalong natanggap. Kasamang nabubura ang mga palamuti, mensahe at tala ng may-ari. Nananatili ang listahan ng mga naibigay na code nang walang kaugnayan sa puno upang maiwasan ang paggamit muli. Maaaring manatili ang mga backup sa loob ng panahon ng pagbawi ng tagapagbigay.",
+  ],
+  terms: ["Using Ornami", "Paggamit ng Ornami"],
+  usage: [
+    "Only post content you have permission to share. Don’t send threats, harassment, spam, sensitive personal information or unlawful material. Don’t impersonate others, bypass access controls or automate contributions. You retain your content and allow Ornami to store and display it as described here. Save anything important separately. Service and recovery may be interrupted.",
+    "Ibahagi lang ang pinahihintulutan kang ibahagi. Huwag magpadala ng banta, panliligalig, spam, sensitibong personal na impormasyon o bawal na nilalaman. Huwag magpanggap, lumampas sa mga kontrol sa access o gumamit ng awtomatikong pagpapadala. Iyo pa rin ang nilalaman at pinapayagan mo ang Ornami na itago at ipakita ito ayon sa nakasaad dito. Magtago ng sariling kopya ng mahalagang datos. Maaaring maputol ang serbisyo at pagbawi.",
+  ],
+  help: [
+    "Help, privacy requests and abuse reports",
+    "Tulong, mga hiling tungkol sa datos at pagsumbong",
+  ],
+  contact: ["Email", "Sumulat sa"],
+  report: [
+    "to ask about your data, request correction or deletion, or report abuse. Include the public invite code if available, approximate time and a short description. Never send private codes, email links, cookies or greeting text. We may need to check your connection to a tree before acting.",
+    "para magtanong tungkol sa datos mo, humiling ng pagwawasto o pagbura, o magsumbong. Isama ang pampublikong code kung mayroon, tinatayang oras at maikling paglalarawan. Huwag ipadala ang pribadong code, link sa email, cookies o nilalaman ng pagbati. Maaaring kailanganin naming tiyakin muna ang kaugnayan mo sa puno.",
+  ],
+};
+export function Notice({ name }: { name: keyof typeof copy }) {
+  const { locale } = useLanguage();
+  return copy[name][locale === "fil" ? 1 : 0];
+}
