@@ -1,0 +1,22 @@
+.twinkle {
+  animation: glow 1.8s ease-in-out infinite alternate;
+}
+.swing {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: sway 3.4s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  from { opacity: .35; }
+  to { opacity: 1; }
+}
+@keyframes sway {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(10deg); }
+}
+.scene:has(input:checked) * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .twinkle, .swing { animation: none; }
+}
