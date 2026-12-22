@@ -34,9 +34,11 @@ export async function share(data: ShareData, setStatus: (s: string) => void) {
 export function InviteActions({
   code,
   guest = false,
+  copyOnly = false,
 }: {
   code: string;
   guest?: boolean;
+  copyOnly?: boolean;
 }) {
   const { tr } = useLanguage();
 
@@ -80,7 +82,7 @@ export function InviteActions({
           ),
       )}
       {!url && <p>{tr("Link unavailable. Share the public code instead.")}</p>}
-      {url && supported({ url }) && (
+      {!copyOnly && url && supported({ url }) && (
         <Button
           variant="outline"
           className="min-h-11"

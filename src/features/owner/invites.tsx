@@ -1,5 +1,7 @@
 import { Artwork } from "../tree/ornaments/artwork";
 import { useLanguage } from "@/features/i18n/language";
+import { ShareTree } from "../sharing/share-tree";
+import type { Capture } from "../tree/capture";
 import { InviteActions } from "../sharing/actions";
 import { Button } from "@/components/ui/button";
 import { greetingState } from "../reveal/status";
@@ -14,9 +16,10 @@ export const removal =
   "Remove this ornament and permanently delete its greeting?";
 export function Invites({
   tree,
+  capture,
   run,
   busy,
-}: { tree: ManagedTree } & Pick<FormProps, "run" | "busy">) {
+}: { tree: ManagedTree; capture: Capture } & Pick<FormProps, "run" | "busy">) {
   const { tr, tag, count: quantity } = useLanguage();
 
   const received = tree.received ?? [];
@@ -56,7 +59,8 @@ export function Invites({
         </p>
         {code ? (
           <>
-            <InviteActions key={code} code={code} />
+            <InviteActions key={code} code={code} copyOnly />
+            <ShareTree key={tree.id + code} tree={tree} capture={capture} busy={busy} />
             <div className="flex flex-wrap gap-x-5">
               <button
                 className={link}

@@ -8,7 +8,7 @@
 - **High, fixed in branch** — unconfigured owner challenges could pass outside localhost. The request boundary now requires a trusted origin and hostname-bound proof outside local development and rejects [dummy credentials](https://developers.cloudflare.com/turnstile/troubleshooting/testing/). Unidentified builds now default to preview and check a pinned Neon branch before application queries. Migration 0005 reserves issued public codes permanently to prevent reuse across trees.
 - **High, open** — production bindings, authorized real widget, sender delivery, isolation, backup and migration state remain unverified. Cloudflare inventory required login. Only localhost was approved for writes. Public GETs on the primary Worker returned 200 for / and /preview but 404 for /trees and /ornami-preview.png. Verify the intended release version and assets before launch. Previously retired codes cannot be reconstructed from active records alone. Reconcile historical codes from approved backups into issued_invites before issuing further codes if previous invites were distributed.
 - **Medium** — cookies provide best-effort visitor limits only. Retention, abuse escalation and privacy terms need independent review. Test physical mobile Safari and Chrome, real mail, native sharing and deployed resource usage before launch.
-- **Low, fixed** — submission copy now distinguishes the owner-visible sender name from a sealed greeting. The footer links to /privacy with terms and abuse reporting via rackhold@proton.me.
+- **Low, fixed** — submission copy now distinguishes the owner-visible sender name from a sealed greeting. The footer links to /privacy with terms and abuse reporting via report@ornami.xyz.
 
 ## Controls and evidence
 
