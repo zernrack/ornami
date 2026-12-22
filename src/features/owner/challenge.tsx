@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "../i18n/language";
 import Script from "next/script";
 type Widget = {
   render: (node: HTMLElement, options: Record<string, unknown>) => string;
@@ -11,6 +12,7 @@ export function Challenge({
   siteKey?: string;
   onToken: (value: string) => void;
 }) {
+  const { tr } = useLanguage();
   const [error, setError] = useState("");
   const ref = useRef<HTMLDivElement>(null);
   const widget = useRef<string>(undefined);
@@ -36,7 +38,7 @@ export function Challenge({
       <div ref={ref} />
       {error && (
         <p role="alert" className="text-sm font-semibold text-primary">
-          {error}
+          {tr(error)}
         </p>
       )}
       <Script

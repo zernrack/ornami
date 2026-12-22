@@ -1,0 +1,404 @@
+export const filipino: Readonly<Record<string, string>> = {
+  "{name} added.": "Nailagay na ang {name}.",
+  "Ornami | A Christmas tree full of love": "Ornami | Isang puno ng pagmamahal",
+  "Invite loved ones to hang a greeting on your Christmas tree and open their messages on Christmas Day.":
+    "Anyayahan ang mga mahal sa buhay na magsabit ng pagbati sa iyong puno at basahin ang kanilang mga mensahe sa Pasko.",
+  "Privacy, terms and abuse reports":
+    "Pagkapribado, mga tuntunin at pagsumbong",
+  "Decorate a Tree | Ornami": "Palamutian ang puno | Ornami",
+  "Back home": "Bumalik sa simula",
+  "Local 3D preview": "Lokal na silip sa 3D",
+  Decorate: "Palamutian",
+  "Lighting the tree…": "Sinisindihan ang mga ilaw…",
+  "My trees | Ornami": "Mga puno ko | Ornami",
+  Close: "Isara",
+  "This invite is unavailable. Ask your friend for a new link.":
+    "Hindi na magagamit ang imbitasyon. Humingi ng bagong link sa kaibigan mo.",
+  "Check that cookies are enabled and complete the security check again.":
+    "Tiyaking pinapayagan ang cookies at ulitin ang pagsusuri sa seguridad.",
+  "Too many attempts. Please try again in 15 minutes.":
+    "Napakaraming pagsubok. Subukan ulit pagkalipas ng 15 minuto.",
+  "Check your name, greeting and spot, then try again.":
+    "Suriin ang pangalan, pagbati at puwesto, saka subukan ulit.",
+  "We couldn’t confirm the tree’s status. Please refresh to check it.":
+    "Hindi makumpirma ang kalagayan ng puno. I-refresh ang pahina.",
+  "The last spot was taken. We kept your greeting and ornament so you can leave a gift instead.":
+    "May nauna sa huling puwesto. Maaari mong gawing regalo ang palamuti. Narito pa rin ang pagbati mo.",
+  "The tree changed. We refreshed the available ornaments and spots. Please choose again.":
+    "Nagbago ang puno. Na-update na ang mga palamuti at puwesto. Pumili ulit.",
+  "✦ Christmas tree ✦": "✦ Punong Pamasko ✦",
+  "Spot selected. Confirm below.": "May puwesto na. Kumpirmahin sa ibaba.",
+  "Tap a + on the tree or choose a spot below.":
+    "Pindutin ang + sa puno o pumili ng puwesto sa ibaba.",
+  "Guest ornament": "Palamuti ng bisita",
+  "Your gift is under the tree.": "Nasa ilalim na ng puno ang regalo mo.",
+  "Your ornament is on the tree.": "Nakasabit na ang palamuti mo.",
+  "Your greeting is private to the tree owner.":
+    "Ang may-ari lang ng puno ang makababasa ng pagbati mo.",
+  "Create Your Own Tree": "Gumawa ng sariling puno",
+  "This tree has received all the greetings it can hold this season. Thank you for visiting!":
+    "Naabot na ang dami ng pagbating matatanggap ngayong Pasko. Salamat sa pagbisita!",
+  "Keep a copy of your unsent greeting":
+    "Kopyahin ang hindi pa naipapadalang pagbati",
+  "Decorating is temporarily unavailable.":
+    "Pansamantalang hindi puwedeng maglagay ng palamuti.",
+  "This tree is full of ornaments, but there’s room for Christmas gifts underneath. Tuck a sealed greeting inside.":
+    "Puno na ang mga sanga pero may lugar pa sa ilalim para sa mga regalo. Maglagay ng lihim na pagbati sa loob.",
+  "Leave a little Christmas cheer. Pick an ornament and tuck a sealed greeting inside.":
+    "Maghatid ng saya ngayong Pasko. Pumili ng palamuti at maglagay ng lihim na pagbati.",
+  "Leave a Gift": "Mag-iwan ng regalo",
+  "Decorate Tree": "Maglagay ng palamuti",
+  "Choose a keepsake for your gift": "Pumili ng alaala para sa regalo",
+  "Choose an ornament": "Pumili ng palamuti",
+  "Your name (optional)": "Pangalan mo (opsiyonal)",
+  Anonymous: "Walang pangalan",
+  "Christmas greeting": "Pagbati sa Pasko",
+  "Review gift": "Suriin ang regalo",
+  "Choose a spot": "Pumili ng puwesto",
+  "Edit greeting": "Baguhin ang pagbati",
+  "We’ll wrap your keepsake and place it under the tree.":
+    "Ibabalot namin ang iyong alaala at ilalagay sa ilalim ng puno.",
+  "Available spot": "Bakanteng puwesto",
+  Spot: "Puwesto",
+  Your: "Ang iyong",
+  "will be public. Once sealed, your greeting can’t be edited.":
+    "ay makikita ng lahat. Hindi na mababago ang pagbati kapag naisara na.",
+  "Sealing…": "Isinasara…",
+  "Confirm and seal gift": "Kumpirmahin at isara ang regalo",
+  "Confirm and seal": "Kumpirmahin at isara",
+  "A Filipino parol lights up a Christmas tree hung with sealed letters and golden lights.":
+    "Isang parol ang tumatanglaw sa punong may mga liham at ginintuang ilaw.",
+  "Pause tree animation": "Ihinto ang galaw ng puno",
+  "Create your tree": "Gumawa ng puno",
+  "Name your tree, choose a glow and save your private recovery code.":
+    "Pangalanan ang puno, pumili ng liwanag at itago ang pribadong code.",
+  "Hang a greeting": "Magsabit ng pagbati",
+  "Friends can tuck a greeting into an ornament.":
+    "Puwedeng maglagay ng pagbati ang mga kaibigan sa loob ng palamuti.",
+  "Open on Christmas Day": "Buksan sa Pasko",
+  "At midnight in Manila, open each ornament and gift to read your greetings.":
+    "Pagsapit ng hatinggabi sa Maynila, buksan ang bawat palamuti at regalo para mabasa ang mga pagbati.",
+  "How it works": "Paano ito?",
+  "A Christmas tree": "Isang puno",
+  "Make a little piece of Christmas your own. Name your tree and fill its branches with lights, parols and keepsakes.":
+    "Gawing iyo ang Pasko. Pangalanan ang puno at punuin ang mga sanga ng ilaw, parol at mga alaala.",
+  "No account needed.": "Walang kailangang account.",
+  "My trees": "Mga puno ko",
+  "Preview in 3D": "Silipin sa 3D",
+  "Join a Tree": "Bumisita sa puno",
+  "Use a friend’s invite code to visit their tree. Pick an ornament and tuck a greeting inside. Only the tree owner can open it from Christmas Day.":
+    "Gamitin ang code ng kaibigan mo para bisitahin ang puno niya. Pumili ng palamuti at maglagay ng pagbati. Ang may-ari lang ang makabubukas nito mula sa araw ng Pasko.",
+  "Create Your Tree": "Gumawa ng puno",
+  "Enter the 12 letters and numbers from your invite.":
+    "Ilagay ang 12 titik at numero ng imbitasyon.",
+  "Invite code": "Code ng imbitasyon",
+  "Visit tree": "Bisitahin ang puno",
+  "Frequently asked questions": "Mga madalas itanong",
+  "About Ornami": "Tungkol sa Ornami",
+  "Create a tree and invite friends to decorate it.":
+    "Gumawa ng puno at anyayahan ang mga kaibigan na palamutian ito.",
+  "Do I need an account?": "Kailangan ko ba ng account?",
+  "No. Save your private recovery code after creating your tree.":
+    "Hindi. Itago ang pribadong code pagkatapos gumawa ng puno.",
+  "What can I share?": "Ano ang puwede kong ibahagi?",
+  "Keep your recovery code private. Share only the public invite link or code.":
+    "Ilihim ang pribadong code. Ang link o code ng imbitasyon lang ang ibahagi.",
+  "Can guests read other greetings?":
+    "Mababasa ba ng mga bisita ang ibang pagbati?",
+  "No. Guests see the ornaments. Only the tree owner can read greetings, starting at midnight on December 25 in Manila.":
+    "Hindi. Mga palamuti lang ang makikita nila. Ang may-ari lang ang makababasa ng mga pagbati mula hatinggabi ng Disyembre 25 sa Maynila.",
+  "Restoring this tree signs out its previous owner session, even on another device. You’ll get a new private code. Your old code will stop working.":
+    "Kapag binawi mo ang access, matatapos ang dating sesyon kahit sa ibang device. Papalitan ang pribadong code at hindi na gagana ang luma.",
+  "One or more sessions expired. Use a private code or a verified email to return.":
+    "May nag-expire na sesyon. Gamitin ang pribadong code o beripikadong email para makabalik.",
+  "No trees are open on this device. Create one or restore a tree you already own.":
+    "Walang bukas na puno sa device na ito. Gumawa ng bago o bawiin ang access sa puno mo.",
+  "Create a tree": "Gumawa ng puno",
+  "Restore access": "Bawiin ang access",
+  "This is your": "Ito ang iyong",
+  "Code copied.": "Nakopya na ang code.",
+  "Select and copy the code above.": "Piliin at kopyahin ang code sa itaas.",
+  "Copy private code": "Kopyahin ang pribadong code",
+  "Check your email to verify it within 15 minutes.":
+    "Tingnan ang email at kumpirmahin sa loob ng 15 minuto.",
+  "Email wasn’t sent. Try again in tree settings.":
+    "Hindi naipadala ang email. Subukan ulit sa mga setting ng puno.",
+  "Your session has ended.": "Tapos na ang sesyon mo.",
+  "Private recovery code": "Pribadong code sa pagbawi",
+  "Use your verified email. Requesting a link won’t sign you out. Confirming recovery will.":
+    "Gamitin ang beripikadong email. Matatapos lang ang sesyon kapag kinumpirma mo ang pagbawi.",
+  "Restore my tree": "Bawiin ang puno ko",
+  "Email me a link": "Ipadala ang link sa email",
+  "Use a verified email instead": "Gamitin ang beripikadong email",
+  "Use my private code": "Gamitin ang pribadong code",
+  "Confirm you requested recovery email setup for your tree.":
+    "Kumpirmahing ikaw ang humiling na gamitin ang email para sa pagbawi.",
+  "If you didn’t request this, close the page.":
+    "Kung hindi ikaw ang humiling nito, isara ang pahina.",
+  "Confirm my email": "Kumpirmahin ang email",
+  "This email can now help you restore your tree.":
+    "Magagamit mo na ang email na ito sa pagbawi ng puno.",
+  "Your tree and its decorations have been removed.":
+    "Nabura na ang puno at mga palamuti nito.",
+  "Security checks aren’t enabled for this address. Open Ornami on its approved site to continue.":
+    "Walang pagsusuri sa seguridad para sa adres na ito. Buksan ang opisyal na site ng Ornami.",
+  "The security check couldn’t load. Check your connection and reload the page.":
+    "Hindi nag-load ang pagsusuri sa seguridad. Suriin ang koneksiyon at i-refresh ang pahina.",
+  "This session, code or link is no longer valid. Restore access to continue.":
+    "Hindi na wasto ang sesyon, code o link. Bawiin ang access para magpatuloy.",
+  "That spot changed. Reopen your tree to refresh.":
+    "Nagbago ang puwesto. Buksan ulit ang puno.",
+  "Security check failed. Refresh and try again.":
+    "Hindi pumasa sa pagsusuri sa seguridad. I-refresh at subukan ulit.",
+  "Check your entries and try again.":
+    "Suriin ang mga inilagay at subukan ulit.",
+  "We couldn’t reach your tree. Please try again.":
+    "Hindi maabot ang puno. Subukan ulit.",
+  "If you lose both this device session and your private code, only a verified recovery email can get your tree back.":
+    "Kung mawala ang sesyon at pribadong code, beripikadong email lang ang magagamit sa pagbawi ng puno.",
+  "Recovery email": "Email sa pagbawi",
+  "Remove this ornament and permanently delete its greeting?":
+    "Alisin ang palamuti at tuluyang burahin ang pagbati nito?",
+  "The current code and link will stop working immediately. Continue?":
+    "Agad na mawawalan ng bisa ang kasalukuyang code at link. Magpatuloy?",
+  "Invite friends": "Mag-imbita ng mga kaibigan",
+  "Anyone with the link or code can see your tree and leave an ornament. Keep your recovery code private.":
+    "Sinumang may link o code ay makakakita ng puno at makapaglalagay ng palamuti. Ilihim ang pribadong code.",
+  "Regenerate link": "Palitan ang link",
+  "Disable invites": "Ihinto ang mga imbitasyon",
+  "Create invite link": "Gumawa ng imbitasyon",
+  "Received greetings": "Mga natanggap na pagbati",
+  Refresh: "I-refresh",
+  "Newest first. Received gifts can’t be removed.":
+    "Pinakabago muna. Hindi maaalis ang mga regalong natanggap.",
+  "Wrapped gift": "Nakabalot na regalo",
+  Remove: "Alisin",
+  "Verify your Ornami recovery email":
+    "Beripikahin ang email sa pagbawi ng Ornami",
+  "Restore your Ornami tree": "Bawiin ang puno mo sa Ornami",
+  "Open this private link and confirm within 15 minutes.":
+    "Buksan ang pribadong link at kumpirmahin sa loob ng 15 minuto.",
+  "If you did not request this, ignore this email. Never forward this link.":
+    "Kung hindi ikaw ang humiling nito, balewalain ang email. Huwag ipasa ang link.",
+  "Make it": "Gawin itong",
+  My: "Mga",
+  Welcome: "Maligayang",
+  Verify: "Beripikahin",
+  Restore: "Bawiin",
+  "Keep it": "Itago",
+  Tree: "Mga setting",
+  "We couldn’t load your trees. Check your connection and try again.":
+    "Hindi ma-load ang mga puno. Suriin ang koneksiyon at subukan ulit.",
+  "Connection lost. Check My trees before trying again.":
+    "Naputol ang koneksiyon. Tingnan muna ang Mga puno ko bago sumubok ulit.",
+  "If that email is verified, a private link will arrive shortly. Check your inbox and spam folder.":
+    "Kung beripikado ang email, may darating na pribadong link. Tingnan ang inbox at spam.",
+  "Check your inbox to confirm the address within 15 minutes.":
+    "Tingnan ang inbox at kumpirmahin ang email sa loob ng 15 minuto.",
+  "Email could not be sent. Your current recovery options are unchanged.":
+    "Hindi naipadala ang email. Walang nabago sa mga paraan ng pagbawi.",
+  "Tree settings saved.": "Nai-save ang mga setting.",
+  "Please enter a tree name.": "Maglagay ng pangalan ng puno.",
+  "One moment…": "Sandali lang…",
+  "Try again": "Subukan ulit",
+  "Lighting your tree…": "Sinisindihan ang mga ilaw ng puno…",
+  "Your Christmas tree": "Ang iyong punong Pamasko",
+  "Private owner access": "Pribadong access ng may-ari",
+  "Edit tree": "Baguhin ang puno",
+  "Read greetings": "Basahin ang mga pagbati",
+  "Tree settings": "Mga setting ng puno",
+  "Tree name": "Pangalan ng puno",
+  "Our family Christmas…": "Pasko ng pamilya…",
+  Theme: "Tema",
+  "No themes available": "Walang magagamit na tema",
+  "Tree glow": "Liwanag ng puno",
+  "Create my tree": "Gawin ang puno ko",
+  "Save changes": "I-save ang mga pagbabago",
+  "No account needed. Your tree starts empty.":
+    "Walang kailangang account. Walang laman ang bagong puno.",
+  "Back to decorating": "Balik sa paglalagay ng palamuti",
+  "Recovery email verified.": "Beripikado na ang email sa pagbawi.",
+  "No verified email.": "Walang beripikadong email.",
+  "Verification pending.": "Naghihintay ng kumpirmasyon.",
+  "Send verification link": "Ipadala ang link sa pagkumpirma",
+  "Sign out of this tree": "Mag-sign out sa punong ito",
+  "Delete this tree, all its decorations, gifts and sealed greetings permanently? This can’t be undone.":
+    "Tuluyang burahin ang puno, mga palamuti, regalo at lihim na pagbati? Hindi na ito maibabalik.",
+  "Permanently delete tree": "Tuluyang burahin ang puno",
+  Cancel: "Kanselahin",
+  "Delete tree": "Burahin ang puno",
+  "This greeting is sealed or no longer available. Refresh the tree to check.":
+    "Sarado pa o wala na ang pagbating ito. I-refresh ang puno.",
+  "We couldn’t confirm this opening. Check your connection and try again.":
+    "Hindi makumpirma ang pagbukas. Suriin ang koneksiyon at subukan ulit.",
+  From: "Mula kay",
+  "Opening your greeting…": "Binubuksan ang pagbati…",
+  "Back to my tree": "Bumalik sa puno ko",
+  All: "Lahat",
+  Unopened: "Di pa bukas",
+  Gifts: "Mga regalo",
+  Gift: "Regalo",
+  Ornament: "Palamuti",
+  Sealed: "Sarado",
+  Opened: "Nabuksan na",
+  "Greeting collection": "Mga pagbati",
+  "Filter greetings": "Salain ang mga pagbati",
+  Available: "Puwede nang buksan",
+  "You’ve opened every greeting.": "Nabuksan mo na ang lahat ng pagbati.",
+  "No gifts yet.": "Wala pang regalo.",
+  "Christmas greetings": "Mga pagbati sa Pasko",
+  "Check again": "Suriin ulit",
+  "Checking availability…": "Sinusuri pa…",
+  Opens: "Magbubukas sa",
+  "Next opening": "Susunod na pagbukas",
+  "· Manila time": "· Oras sa Maynila",
+  "Couldn’t share. Download the PNG instead.":
+    "Hindi maibahagi. I-download ang PNG.",
+  "Couldn’t share. Copy the link instead.":
+    "Hindi maibahagi. Kopyahin ang link.",
+  "Select the public": "Piliin ang pampublikong",
+  "Public invite": "Pampublikong imbitasyon",
+  Copy: "Kopyahin",
+  "Link unavailable. Share the public code instead.":
+    "Walang link. Ibahagi ang code ng imbitasyon.",
+  "Share link": "Ibahagi ang link",
+  "Maligayang Pasko! Visit my tree": "Maligayang Pasko! Dalawin ang puno ko",
+  "Leave a wish on my tree": "Mag-iwan ng hiling sa puno ko",
+  "Join ·": "Sumali ·",
+  "Visit a Christmas tree | Ornami": "Bumisita sa punong Pamasko | Ornami",
+  "Visit this Christmas tree and leave a little Christmas cheer with a personalized greeting.":
+    "Bisitahin ang punong ito at mag-iwan ng personal na pagbati ngayong Pasko.",
+  "Ornami Christmas parol": "Parol ng Ornami",
+  "Share tree": "Ibahagi",
+  "Share your tree": "Ibahagi ang puno",
+  "Only your public tree and greeting count appear.":
+    "Puno at bilang lang ng mga pagbati ang makikita.",
+  "This is taking too long. Try again or copy the invite.":
+    "Matagal ang paghihintay. Subukan ulit o kopyahin ang imbitasyon.",
+  "This tree or invite changed. Reopen the tree to refresh.":
+    "Nagbago ang puno o imbitasyon. Buksan ulit ang puno.",
+  "Couldn’t make the image. Check that the 3D tree has loaded or share the link.":
+    "Hindi magawa ang larawan. Hintaying mag-load ang 3D na puno o ibahagi ang link.",
+  Download: "I-download",
+  "Share image": "Ibahagi ang larawan",
+  "Preparing your": "Inihahanda ang",
+  "For Stories, add the PNG in your app and paste the invite into a link sticker.":
+    "Para sa Stories, ilagay ang PNG sa app at idikit ang imbitasyon sa link sticker.",
+  "Classic bauble": "Bolang Pamasko",
+  "Golden bell": "Gintong kampana",
+  "Christmas gift": "Regalong Pamasko",
+  "Mini parol": "Munting parol",
+  "Christmas cookie": "Biskwit na Pamasko",
+  "Capiz star": "Bituing capiz",
+  "Tap an ornament to add it.": "Pindutin ang palamuting ilalagay.",
+  "Rotate to see it.": "Paikutin para makita.",
+  "Tap it to edit.": "Pindutin para baguhin.",
+  "Choose a new spot or rotate for more.":
+    "Pumili ng bagong puwesto o paikutin ang puno.",
+  "Decoration moved.": "Nailipat na ang palamuti.",
+  "Decoration removed.": "Naalis na ang palamuti.",
+  "Tap a decoration to edit it.": "Pindutin ang palamuti para baguhin.",
+  "Last change undone.": "Naibalik ang huling binago.",
+  "Tree cleared.": "Naalis na ang mga palamuti.",
+  "Ornament picker": "Pili ng palamuti",
+  Ornaments: "Mga palamuti",
+  Full: "Puno na",
+  Undo: "Ibalik",
+  "Reset all": "I-reset",
+  "Remove all decorations?": "Alisin ang lahat ng palamuti?",
+  "This clears every ornament on your preview tree. You can undo this once.":
+    "Mawawala ang lahat ng palamuti sa silip na ito. Maaari itong ibalik nang isang beses.",
+  "Remove all": "Alisin lahat",
+  "Owner decorations save automatically.":
+    "Kusang nase-save ang mga palamuti ng may-ari.",
+  "Refreshing clears your decorations.":
+    "Mawawala ang mga palamuti kapag nag-refresh.",
+  Move: "Ilipat",
+  "Tree full. Select a decoration to edit.":
+    "Puno na. Pumili ng palamuti para baguhin.",
+  "Cancel selection": "Kanselahin ang pagpili",
+  "Choose spot": "Pumili ng puwesto",
+  Edit: "Baguhin",
+  "Move to spot": "Ilipat sa puwesto",
+  "Read again": "Basahin ulit",
+  Open: "Buksan",
+  "Saving…": "Nagse-save…",
+  "Change not confirmed. Reopen the tree to refresh.":
+    "Hindi nakumpirma ang pagbabago. Buksan ulit ang puno.",
+  "Rotate left": "Paikutin pakaliwa",
+  "Rotate right": "Paikutin pakanan",
+  "Zoom out": "Ilayo",
+  "Zoom in": "Ilapit",
+  "Reset view": "Ibalik ang tanaw",
+  "Interactive tree": "Interaktibong puno",
+  "A 3D pine tree with golden lights, red planter and a Filipino parol":
+    "Punong may gintong ilaw, pulang paso at parol",
+  "Drag to rotate · Pinch or scroll to zoom":
+    "I-drag para paikutin · Kurutin o mag-scroll para mag-zoom",
+  "Tree controls": "Mga kontrol ng puno",
+  "Pause rotation": "Ihinto ang pag-ikot",
+  "Spin tree": "Paikutin",
+  "Show attachment slots": "Ipakita ang mga puwesto",
+  "3D is unavailable. Showing the illustrated tree.":
+    "Walang 3D. Ipinapakita ang guhit ng puno.",
+  "your tree": "ang puno mo",
+  "full of love.": "ng pagmamahal.",
+  "(optional)": "(opsiyonal)",
+  "private recovery code": "pribadong code sa pagbawi",
+  ". It’s shown once. Save it in a password manager. Never share it as an invite.":
+    ". Isang beses lang ito ipapakita. Itago ito sa password manager. Huwag itong ipamahagi bilang imbitasyon.",
+  "/500 · The owner sees your name now and can read your greeting from Christmas Day.":
+    "/500 · Makikita agad ng may-ari ang pangalan mo. Mababasa niya ang pagbati mula sa araw ng Pasko.",
+  "A red and gold parol, warm lights and a woven planter.":
+    "Pula at gintong parol, banayad na ilaw at hinabing paso.",
+  "A pearl star, sea-glass pine and champagne ribbons.":
+    "Bituing perlas, punong kulay-dagat at mga lasong mapusyaw na ginto.",
+  "A sea-green pine with pearl lights and an eight-point capiz star":
+    "Punong kulay-dagat na may ilaw na perlas at walong sinag ng bituing capiz",
+  gold: "ginto",
+  rose: "rosas",
+  pine: "luntian",
+  "(current)": "(kasalukuyan)",
+  placed: "nailagay",
+  ornament: "palamuti",
+  gift: "regalo",
+  gifts: "mga regalo",
+  "open spot": "bakanteng puwesto",
+  "overflow gift": "regalo sa ilalim",
+  greeting: "pagbati",
+  unopened: "di pa nabubuksan",
+  more: "pang",
+  "beyond the 3D view": "sa labas ng 3D",
+  "in this collection": "sa koleksiyong ito",
+  "in your collection": "sa koleksiyon mo",
+  received: "natanggap",
+  greetings: "pagbati",
+  "link copied.": "Nakopya na ang link.",
+  "code copied.": "Nakopya na ang code.",
+  "Select the public link above and copy it manually.":
+    "Piliin at kopyahin ang link sa itaas.",
+  "Select the public code above and copy it manually.":
+    "Piliin at kopyahin ang code sa itaas.",
+  Square: "Parisukat",
+  square: "parisukat",
+  Join: "Sumali",
+  "Your time": "Oras mo",
+  "at spot": "sa puwesto",
+  "Manila time": "Oras sa Maynila",
+  spot: "puwesto",
+  left: "pa",
+  "Filipino Christmas traditions": "Mga tradisyong Pamasko",
+  "A star lantern that lights Filipino homes at Christmas.":
+    "Isang hugis-bituing ilaw na nakasabit sa mga tahanan tuwing Pasko.",
+  "A Christmas gift, often money tucked into a small envelope.":
+    "Regalong Pamasko, kadalasang perang nasa maliit na sobre.",
+  "Translucent shells that give lanterns a pearly glow.":
+    "Manipis na kabibeng nagbibigay ng mala-perlas na liwanag sa parol.",
+  "Rice cake baked in banana leaves, often enjoyed after Simbang Gabi.":
+    "Kakaning niluluto sa dahon ng saging at madalas kainin pagkatapos ng Simbang Gabi.",
+  "Purple rice steamed in bamboo and topped with coconut.":
+    "Kakaning mula sa lilang bigas na pinasingawan sa kawayan at nilagyan ng niyog.",
+  "A series of nine Masses leading up to Christmas.":
+    "Siyam na misa bilang paghahanda sa Pasko.",
+  "I’ve saved my code": "Naitago ko na ang code",
+};

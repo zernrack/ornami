@@ -1,4 +1,5 @@
 "use client";
+import { RevealTime, useLanguage } from "@/features/i18n/language";
 import { InviteActions } from "../sharing/actions";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -50,6 +51,8 @@ export function GuestPage() {
   return <Visit key={code} code={code} />;
 }
 function Visit({ code }: { code: string }) {
+  const { tr } = useLanguage();
+
   const [tree, setTree] = useState<PublicTree>();
   const [error, setError] = useState("");
   useEffect(() => {
@@ -79,7 +82,7 @@ function Visit({ code }: { code: string }) {
           Ornami
         </Link>
         <Link href="/" className={link}>
-          Back home
+          {tr("Back home")}
         </Link>
       </header>
       {tree ? (
@@ -89,7 +92,7 @@ function Visit({ code }: { code: string }) {
           role="status"
           className="mx-auto mt-24 max-w-md px-6 text-center text-lg"
         >
-          {error || "Lighting the tree…"}
+          {error ? tr(error) : tr("Lighting the tree…")}
         </main>
       )}
     </div>
@@ -123,6 +126,8 @@ const GuestViewer = memo(function GuestViewer({
   );
 });
 function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
+  const { tr, count: quantity } = useLanguage();
+
   const [tree, setTree] = useState(initial);
   const [step, setStep] = useState<"visit" | "write" | "place">("visit");
   const [model, setModel] = useState<OrnamentId>();
@@ -244,32 +249,31 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
         className="mx-auto w-full max-w-md px-5 text-center outline-none lg:self-end lg:text-left"
       >
         <p className="text-xs font-bold uppercase tracking-[.18em] text-primary">
-          ✦　Christmas tree　✦
+          {tr("✦ Christmas tree ✦")}
         </p>
         <h1 className="mt-2 font-heading text-4xl leading-tight tracking-tight [overflow-wrap:anywhere] lg:text-6xl">
           {tree.name}
         </h1>
         <p className="mt-2">
-          {count} ornament{count === 1 ? "" : "s"} · {gifts} gift
-          {gifts === 1 ? "" : "s"}
-          {!gift && (
-            <>
-              {" "}
-              · {free.length} open spot{free.length === 1 ? "" : "s"}
-            </>
-          )}
+          {quantity(count, "ornament")} · {quantity(gifts, "gift")}
+          {!gift && <> · {quantity(free.length, "open spot")}</>}
         </p>
+        {tree.revealAt && (
+          <p className="mt-2 text-sm">
+            {tr("Opens")} <RevealTime at={Date.parse(tree.revealAt)} />
+          </p>
+        )}
         {hidden > 0 && (
           <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold">
-            <Gift aria-hidden size={16} />+{hidden} more{" "}
-            {hidden === 1 ? "gift" : "gifts"} beyond the 3D view
+            <Gift aria-hidden size={16} />+{hidden} {tr("more")}{" "}
+            {hidden === 1 ? tr("gift") : tr("gifts")} {tr("beyond the 3D view")}
           </p>
         )}
         {step === "place" && !gift && (
           <p role="status" className="mt-2 font-semibold text-primary">
             {spot
-              ? "Spot selected. Confirm below."
-              : "Tap a + on the tree or choose a spot below."}
+              ? tr("Spot selected. Confirm below.")
+              : tr("Tap a + on the tree or choose a spot below.")}
           </p>
         )}
       </div>
@@ -282,7 +286,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
       <section
         id="card"
         tabIndex={-1}
-        aria-label="Guest ornament"
+        aria-label={tr("Guest ornament")}
         className="mx-auto grid w-full min-w-0 max-w-md gap-4 px-5 outline-none lg:self-start"
       >
         {tree.contributed ? (
@@ -290,50 +294,55 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
             <p role="status" className="text-lg font-semibold">
               Salamat!{" "}
               {tree.ownGift
-                ? "Your gift is under the tree."
-                : "Your ornament is on the tree."}{" "}
-              Your greeting is private to the tree owner.
+                ? tr("Your gift is under the tree.")
+                : tr("Your ornament is on the tree.")}{" "}
+              {tr("Your greeting is private to the tree owner.")}
             </p>
             <InviteActions guest code={code} />
             <Link
               className="flex min-h-12 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground"
               href="/trees?new"
             >
-              Create Your Own Tree
+              {tr("Create Your Own Tree")}
             </Link>
           </>
         ) : tree.limitReached ? (
           <>
             <p role="status">
-              This tree has received all the greetings it can hold this season.
-              Thank you for visiting!
+              {tr(
+                "This tree has received all the greetings it can hold this season. Thank you for visiting!",
+              )}
             </p>
             {message && (
               <label>
-                Keep a copy of your unsent greeting
+                {tr("Keep a copy of your unsent greeting")}
                 <textarea className={field} readOnly value={message} />
               </label>
             )}
           </>
         ) : !tree.siteKey || !choices.length ? (
-          <p>Decorating is temporarily unavailable.</p>
+          <p>{tr("Decorating is temporarily unavailable.")}</p>
         ) : step === "visit" ? (
           <>
             <p className="text-center text-lg lg:text-left">
               {gift
-                ? "This tree is full of ornaments, but there’s room for Christmas gifts underneath. Tuck a sealed greeting inside."
-                : "Leave a little Christmas cheer. Pick an ornament and tuck a sealed greeting inside."}
+                ? tr(
+                    "This tree is full of ornaments, but there’s room for Christmas gifts underneath. Tuck a sealed greeting inside.",
+                  )
+                : tr(
+                    "Leave a little Christmas cheer. Pick an ornament and tuck a sealed greeting inside.",
+                  )}
             </p>
             <Button size="hero" onClick={() => change("write")}>
               {gift ? (
                 <>
                   <Gift aria-hidden />
-                  Leave a Gift
+                  {tr("Leave a Gift")}
                 </>
               ) : (
                 <>
                   <Mail aria-hidden />
-                  Decorate Tree
+                  {tr("Decorate Tree")}
                 </>
               )}
             </Button>
@@ -350,8 +359,8 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
             <fieldset className="min-w-0">
               <legend className="mb-2 font-heading text-2xl">
                 {gift
-                  ? "Choose a keepsake for your gift"
-                  : "Choose an ornament"}
+                  ? tr("Choose a keepsake for your gift")
+                  : tr("Choose an ornament")}
               </legend>
               <div className="grid grid-cols-3 gap-2">
                 {choices.map((i) => (
@@ -363,24 +372,24 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
                     onClick={() => setModel(i.id)}
                   >
                     <Artwork item={i} />
-                    {i.name}
+                    {tr(i.name)}
                   </button>
                 ))}
               </div>
             </fieldset>
             <label>
-              Your name (optional)
+              {tr("Your name (optional)")}
               <input
                 className={field}
                 autoComplete="off"
-                placeholder="Anonymous"
+                placeholder={tr("Anonymous")}
                 maxLength={60}
                 value={sender}
                 onChange={(e) => setSender(e.target.value)}
               />
             </label>
             <label>
-              Christmas greeting
+              {tr("Christmas greeting")}
               <textarea
                 className={field + " py-2"}
                 rows={3}
@@ -392,43 +401,47 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
               />
             </label>
             <p className={small}>
-              {message.length}/500 · The owner sees your name now and can read
-              your greeting from Christmas Day.
+              {message.length}
+              {tr(
+                "/500 · The owner sees your name now and can read your greeting from Christmas Day.",
+              )}
             </p>
             <Button type="submit" size="hero" disabled={!message.trim()}>
-              {gift ? "Review gift" : "Choose a spot"}
+              {gift ? tr("Review gift") : tr("Choose a spot")}
             </Button>
           </form>
         ) : (
           <>
             <div className="flex items-center gap-3">
               <Artwork item={item} />
-              <h2 className="font-heading text-2xl">{item.name}</h2>
+              <h2 className="font-heading text-2xl">{tr(item.name)}</h2>
               <button
                 className={link + " ml-auto"}
                 disabled={busy}
                 onClick={() => change("write")}
               >
-                Edit greeting
+                {tr("Edit greeting")}
               </button>
             </div>
             {gift ? (
-              <p>We’ll wrap your keepsake and place it under the tree.</p>
+              <p>
+                {tr("We’ll wrap your keepsake and place it under the tree.")}
+              </p>
             ) : (
               <label>
-                Available spot
+                {tr("Available spot")}
                 <select
                   className={field}
                   disabled={busy}
                   value={spot}
                   onChange={(e) => setSpot(e.target.value)}
                 >
-                  <option value="">Choose a spot</option>
+                  <option value="">{tr("Choose a spot")}</option>
                   {slots.map(
                     (s, i) =>
                       available.includes(s.id) && (
                         <option key={s.id} value={s.id}>
-                          Spot {i + 1}
+                          {tr("Spot")} {i + 1}
                         </option>
                       ),
                   )}
@@ -436,8 +449,10 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
               </label>
             )}
             <p className={small}>
-              Your {gift ? "gift" : "ornament"} will be public. Once sealed,
-              your greeting can’t be edited.
+              {tr("Your")} {gift ? tr("gift") : tr("ornament")}{" "}
+              {tr(
+                "will be public. Once sealed, your greeting can’t be edited.",
+              )}
             </p>
             <Challenge key={round} siteKey={tree.siteKey} onToken={setProof} />
             <Button
@@ -446,16 +461,16 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
               onClick={send}
             >
               {busy
-                ? "Sealing…"
+                ? tr("Sealing…")
                 : gift
-                  ? "Confirm and seal gift"
-                  : "Confirm and seal"}
+                  ? tr("Confirm and seal gift")
+                  : tr("Confirm and seal")}
             </Button>
           </>
         )}
         {error && (
           <p role="alert" className="font-semibold text-primary">
-            {error}
+            {tr(error)}
           </p>
         )}
       </section>

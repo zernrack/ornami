@@ -1,8 +1,9 @@
+import { RevealTime, useLanguage } from "@/features/i18n/language";
 import { useEffect, useEffectEvent, useState } from "react";
 import { LockKeyhole, MailOpen } from "lucide-react";
 import type { ManagedTree } from "../owner/contract";
 import { small } from "../owner/forms";
-import { countdown, manila } from "./status";
+import { countdown } from "./status";
 
 // Count down elapsed monotonic time. At zero, only a new server response
 // can change eligibility, including after sleep or a browser clock change.
@@ -15,6 +16,8 @@ export function RevealSummary({
   refresh: () => boolean;
   failed: boolean;
 }) {
+  const { tr, locale, count: quantity } = useLanguage();
+
   const { received, serverNow } = tree;
   const gifts = received.filter((r) => r.kind === "gift").length;
   const target = Date.parse(tree.revealAt);
@@ -54,24 +57,24 @@ export function RevealSummary({
   }, [serverNow, next]);
   const unopened = received.filter((r) => !r.openedAt).length;
   return (
-    <section className="mt-3 grid gap-1" aria-label="Christmas greetings">
+    <section className="mt-3 grid gap-1" aria-label={tr("Christmas greetings")}>
       {Number.isFinite(next) ? (
         <>
           <p className="inline-flex items-center justify-center gap-2 text-lg font-semibold text-primary tabular-nums lg:justify-start">
             <LockKeyhole size={17} aria-hidden />
             {remaining > 0 ? (
-              countdown(remaining)
+              countdown(remaining, locale)
             ) : failed ? (
               <button onClick={refresh} className="min-h-11 underline">
-                Check again
+                {tr("Check again")}
               </button>
             ) : (
-              "Checking availability…"
+              tr("Checking availability…")
             )}
           </p>
           <p className={small}>
-            {target > serverNow ? "Opens" : "Next opening"}{" "}
-            {manila.format(next)} · Manila time
+            {target > serverNow ? tr("Opens") : tr("Next opening")}{" "}
+            <RevealTime at={next} />
           </p>
         </>
       ) : (
@@ -81,9 +84,8 @@ export function RevealSummary({
         </p>
       )}
       <p className="text-sm font-semibold">
-        {received.length - gifts} ornament
-        {received.length - gifts === 1 ? "" : "s"} · {gifts} gift
-        {gifts === 1 ? "" : "s"} · {unopened} unopened
+        {quantity(received.length - gifts, "ornament")} ·{" "}
+        {quantity(gifts, "gift")} · {unopened} {tr("unopened")}
       </p>
     </section>
   );

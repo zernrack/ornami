@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/features/i18n/language";
 import { useRouter } from "next/navigation";
 
 import { invite } from "../guest/contract";
@@ -24,6 +25,8 @@ const actions = [
 ] as const;
 
 export function TreeActions() {
+  const { tr } = useLanguage();
+
   const router = useRouter();
   return (
     <div className="flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
@@ -32,7 +35,7 @@ export function TreeActions() {
         className={buttonVariants({ size: "hero", className: "shadow-md" })}
       >
         <TreePine aria-hidden />
-        Create Your Tree
+        {tr("Create Your Tree")}
       </a>
       {actions.map(({ label, icon: Icon, description, variant }) => (
         <Dialog key={label}>
@@ -50,13 +53,15 @@ export function TreeActions() {
             }
           >
             <Icon aria-hidden />
-            {label}
+            {tr(label)}
           </DialogTrigger>
           <DialogContent className="max-h-[90dvh] gap-3 overflow-y-auto rounded-3xl p-6 sm:p-8">
             <Icon className="text-primary" aria-hidden />
-            <DialogTitle className="font-heading text-3xl">{label}</DialogTitle>
+            <DialogTitle className="font-heading text-3xl">
+              {tr(label)}
+            </DialogTitle>
             <DialogDescription className="text-base leading-relaxed">
-              {description}
+              {tr(description)}
             </DialogDescription>
             <form
               className="grid gap-4"
@@ -67,14 +72,14 @@ export function TreeActions() {
                 if (parsed.success) router.push("/t/" + parsed.data);
                 else {
                   input.setCustomValidity(
-                    "Enter the 12 letters and numbers from your invite.",
+                    tr("Enter the 12 letters and numbers from your invite."),
                   );
                   input.reportValidity();
                 }
               }}
             >
               <label>
-                Invite code
+                {tr("Invite code")}
                 <input
                   required
                   maxLength={24}
@@ -86,7 +91,7 @@ export function TreeActions() {
                 />
               </label>
               <Button type="submit" size="hero">
-                Visit tree
+                {tr("Visit tree")}
               </Button>
             </form>
           </DialogContent>
@@ -97,6 +102,8 @@ export function TreeActions() {
 }
 
 export function Help() {
+  const { tr } = useLanguage();
+
   return (
     <Dialog>
       <DialogTrigger
@@ -105,7 +112,7 @@ export function Help() {
             variant="outline"
             size="icon-lg"
             className="size-11 rounded-full"
-            aria-label="Frequently asked questions"
+            aria-label={tr("Frequently asked questions")}
           />
         }
       >
@@ -113,23 +120,29 @@ export function Help() {
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl p-6 sm:p-8">
         <DialogTitle className="font-heading text-3xl">
-          About Ornami
+          {tr("About Ornami")}
         </DialogTitle>
         <DialogDescription>
-          Create a tree and invite friends to decorate it.
+          {tr("Create a tree and invite friends to decorate it.")}
         </DialogDescription>
         <dl className="grid gap-2 leading-relaxed [&_dt]:font-bold">
-          <dt>Do I need an account?</dt>
-          <dd>No. Save your private recovery code after creating your tree.</dd>
-          <dt>What can I share?</dt>
+          <dt>{tr("Do I need an account?")}</dt>
           <dd>
-            Keep your recovery code private. Share only the public invite link
-            or code.
+            {tr(
+              "No. Save your private recovery code after creating your tree.",
+            )}
           </dd>
-          <dt>Can guests read other greetings?</dt>
+          <dt>{tr("What can I share?")}</dt>
           <dd>
-            No. Guests see the ornaments. Only the tree owner can read
-            greetings, starting at midnight on December 25 in Manila.
+            {tr(
+              "Keep your recovery code private. Share only the public invite link or code.",
+            )}
+          </dd>
+          <dt>{tr("Can guests read other greetings?")}</dt>
+          <dd>
+            {tr(
+              "No. Guests see the ornaments. Only the tree owner can read greetings, starting at midnight on December 25 in Manila.",
+            )}
           </dd>
         </dl>
       </DialogContent>

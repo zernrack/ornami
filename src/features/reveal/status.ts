@@ -6,7 +6,7 @@ export function greetingState(row: Received, serverNow: number) {
   return row.openedAt ? "Opened" : "Available";
 }
 
-export function countdown(ms: number) {
+export function countdown(ms: number, locale: "en" | "fil" = "en") {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
   const days = Math.floor(seconds / 86400);
   const clock = [
@@ -16,14 +16,10 @@ export function countdown(ms: number) {
   ]
     .map((n) => String(n).padStart(2, "0"))
     .join(":");
-  return (days ? days + (days === 1 ? " day " : " days ") : "") + clock;
+  return (
+    (days
+      ? days.toLocaleString(locale) +
+        (locale === "fil" ? " araw " : days === 1 ? " day " : " days ")
+      : "") + clock
+  );
 }
-export const manila = new Intl.DateTimeFormat("en-PH", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "Asia/Manila",
-  hour12: true,
-});

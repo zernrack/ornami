@@ -1,3 +1,4 @@
+import { useLanguage } from "@/features/i18n/language";
 import { buttonVariants } from "@/components/ui/button";
 import type { FormEvent, ReactNode } from "react";
 import type { Command } from "./contract";
@@ -17,12 +18,14 @@ export const link =
   "inline-flex min-h-11 items-center justify-center text-sm font-semibold underline underline-offset-4";
 export const primary = buttonVariants({ size: "hero", className: "w-full" });
 export function Address({ optional = false }: { optional?: boolean }) {
+  const { tr } = useLanguage();
+
   return (
     <label className="block font-semibold">
-      Recovery email{" "}
+      {tr("Recovery email")}{" "}
       {optional && (
         <span className="text-sm font-normal text-muted-foreground">
-          (optional)
+          {tr("(optional)")}
         </span>
       )}
       <input

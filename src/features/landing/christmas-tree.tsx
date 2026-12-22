@@ -1,3 +1,5 @@
+"use client";
+import { useLanguage } from "@/features/i18n/language";
 import { Pause, Play } from "lucide-react";
 import styles from "./tree.module.css";
 
@@ -26,9 +28,11 @@ function Garland({ width, y }: { width: number; y: number }) {
 }
 
 export function ChristmasTree() {
+  const { tr } = useLanguage();
+
   return (
     <div className={`${styles.scene} relative mx-auto w-full max-w-xl`}>
-      <svg viewBox="-300 0 600 600" role="img" aria-label="A Filipino parol lights up a Christmas tree hung with sealed letters and golden lights.">
+      <svg viewBox="-300 0 600 600" role="img" aria-label={tr("A Filipino parol lights up a Christmas tree hung with sealed letters and golden lights.")}>
         <defs>
           <linearGradient id="pine" x2="0.3" y2="1">
             <stop stopColor="#217459" />
@@ -102,7 +106,7 @@ export function ChristmasTree() {
         <use href="#gift" transform="translate(165 563) scale(.64)" fill="#18604b" />
       </svg>
       <label className="absolute right-0 bottom-0 grid size-11 cursor-pointer place-items-center rounded-full border bg-background has-focus-visible:ring-2 motion-reduce:hidden">
-        <input type="checkbox" className="peer sr-only" aria-label="Pause tree animation" />
+        <input type="checkbox" className="peer sr-only" aria-label={tr("Pause tree animation")} />
         <Pause aria-hidden size={18} className="peer-checked:hidden" />
         <Play aria-hidden size={18} className="hidden peer-checked:block" />
       </label>

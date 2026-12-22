@@ -176,3 +176,11 @@ In **My trees**, enable an invite under **Invite friends**, then choose **Share 
 The browser needs WebGL for personalized images. Copy the invite even if capture fails. File and URL sharing depend on device support and a secure context. For Stories, download the PNG and add the copied link manually with the app’s link sticker. Regenerating or disabling an invite invalidates its code, but cannot recall downloaded cards or previews cached by other platforms.
 
 Set `NEXT_PUBLIC_APP_URL` to the same trusted origin at build and runtime. Public links use this origin, never the owner page URL. Crawlers receive a static 1200 × 630 Ornami image with the active tree’s public name. Invalid and disabled codes use generic metadata. Run `bunx playwright test tests/sharing.spec.ts` against the configured preview to check both PNGs and sharing fallbacks. The native share sheet is simulated in automated tests.
+
+## Languages and cultural context
+
+English is the server-rendered default and missing-copy fallback. The browser suggests Filipino on first use for `fil` and `tl` locales. The Language / Wika selector saves only an explicit choice in the one-year `ornami-lang` cookie. Neither the public invite path nor any database key changes. Public tree metadata reads the saved choice on the next request. Anonymous crawlers see English by default.
+
+Use `useLanguage()` for interface copy in client components and `Text` in server-rendered pages. Add Filipino strings in `src/features/i18n/messages.ts`. The longer privacy notice loads separately on its own route. Keep names, greetings, codes and identifiers outside translation functions. Cards receive a locale alongside the existing allowlisted public fields. The expandable traditions guide explains local names without changing the models.
+
+The public tree response includes only the tree-level opening date for time display. The interface formats that instant in Manila and the browser time zone. The existing server checks still control each greeting. Run the locale unit tests and guest and sharing browser suites when changing labels, date formatting or export layouts.
