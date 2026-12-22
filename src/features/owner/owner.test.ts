@@ -151,6 +151,8 @@ it("scopes edits, decorations, deletion, multiple sessions and guest reads", asy
 it("rotates codes and sessions, rejects revoked and expired access", async () => {
   const a = await run(create);
   const treeId = a.body.treeId;
+  const other = await run(create);
+  const oldDevice = a.cookie + "; " + other.cookie;
   const cmd = { action: "code", token: a.body.code } as const;
   expect((await run({ action: "code", token: secret() })).status).toBe(401);
   const next = await run(cmd);
@@ -158,7 +160,19 @@ it("rotates codes and sessions, rejects revoked and expired access", async () =>
   expect(next.body.code).not.toBe(a.body.code);
   expect((await run(cmd)).status).toBe(401);
   const open = { action: "open", treeId } as const;
-  expect((await run(open, a.cookie)).status).toBe(401);
+  expect((await run(open, oldDevice)).status).toBe(401);
+  expect((await run(open, next.cookie)).status).toBe(200);
+  expect((await run({ action: "home" }, oldDevice)).body.trees).toEqual([
+    { id: other.body.treeId, name: create.name },
+  ]);
+  const edit = {
+    action: "edit",
+    treeId,
+    name: "Restored",
+    glow: "rose",
+  } as const;
+  expect((await run(edit, oldDevice)).status).toBe(401);
+  expect((await run(edit, next.cookie)).status).toBe(200);
   expect((await run({ action: "logout", treeId }, next.cookie)).status).toBe(
     200,
   );
@@ -194,9 +208,24 @@ it("verifies email deliberately, returns generic replies and consumes a recovery
   await run(request);
   await pending.shift()!();
   const latest = { ...recover, token: send.mock.calls[2][2] };
+  const open = { action: "open", treeId } as const;
+  expect((await run(open, a.cookie)).status).toBe(200);
+  const results = await Promise.all([run(latest), run(latest)]);
+  expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+  const restored = results.find((r) => r.status === 200)!;
+  expect((await run(open, restored.cookie)).status).toBe(200);
   expect(
-    (await Promise.all([run(latest), run(latest)])).map((r) => r.status).sort(),
-  ).toEqual([200, 401]);
+    (await run({ action: "delete", treeId, confirmation: "DELETE" }, a.cookie))
+      .status,
+  ).toBe(401);
+  expect(
+    (
+      await run(
+        { action: "edit", treeId, name: "Restored", glow: "pine" },
+        restored.cookie,
+      )
+    ).status,
+  ).toBe(200);
   expect((await run({ action: "open", treeId }, a.cookie)).status).toBe(401);
   expect((await run({ action: "code", token: a.body.code })).status).toBe(401);
 });

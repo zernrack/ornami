@@ -74,7 +74,59 @@ test("recovery fragment is scrubbed and requires explicit confirmation", async (
   const confirm = page.getByRole("button", { name: "Restore my tree" });
   await expect(confirm).toBeVisible();
   expect(new URL(page.url()).hash).toBe("");
+  await expect(
+    page.getByText(/signs out its previous owner session/),
+  ).toBeVisible();
   expect(redeemed).toBe(false);
   await confirm.click();
   await expect(page.getByText("replacement")).toBeVisible();
+});
+
+test("code recovery warns before submission and link requests keep access", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.route("**/api/owner", (route) =>
+    route.fulfill({ json: { themes } }),
+  );
+  await page.goto("/trees?restore");
+  await expect(
+    page.getByText(/signs out its previous owner session/),
+  ).toBeVisible();
+  await expect(page.getByText(/old code will stop working/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Use a verified email instead" })
+    .click();
+  await expect(
+    page.getByText(/Requesting a link won’t sign you out/),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+
+test("an unauthorized Turnstile hostname explains why recovery is blocked", async ({
+  page,
+}) => {
+  await page.route("**/api/owner", (route) =>
+    route.fulfill({ json: { themes, siteKey: "test-site" } }),
+  );
+  await page.route(
+    "https://challenges.cloudflare.com/turnstile/v0/api.js*",
+    (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: `window.turnstile = {
+      render(node, options) { options["error-callback"]("110200"); return "widget"; },
+      remove() {}
+    };`,
+      }),
+  );
+  await page.goto("/trees?restore");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "approved site" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Restore my tree" }),
+  ).toBeDisabled();
 });

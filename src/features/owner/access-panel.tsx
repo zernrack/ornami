@@ -13,6 +13,9 @@ import {
 import type { Reply } from "./contract";
 import type { Mode } from "./owner-page";
 
+const recoveryNotice =
+  "Restoring this tree signs out its previous owner session, even on another device. You’ll get a new private code. Your old code will stop working.";
+
 export function AccessPanel({
   mode,
   home,
@@ -135,8 +138,8 @@ export function AccessPanel({
             )}
             <p className={small}>
               {mode === "request"
-                ? "Use the address you verified for your tree."
-                : "Restoring access replaces your previous code and signs out the old session for this tree."}
+                ? "Use your verified email. Requesting a link won’t sign you out. Confirming recovery will."
+                : recoveryNotice}
             </p>
             {check}
             <Button disabled={blocked} type="submit" size="hero">
@@ -169,7 +172,7 @@ export function AccessPanel({
           <p>
             {mode === "verify"
               ? "Confirm you requested recovery email setup for your tree."
-              : "Replace your old session and private recovery code on this device."}{" "}
+              : recoveryNotice}{" "}
             If you didn’t request this, close the page.
           </p>
           {check}

@@ -51,7 +51,7 @@ Choose **Create Your Tree** or visit [My trees](http://localhost:3000/trees). Ch
 
 **My trees** lists trees with active device sessions. Add, move and remove owner decorations directly. Each change waits for a server acknowledgement. Tree settings let you change the name and glow, verify a recovery email, sign out of one tree or permanently delete it. Undo and reset are local-preview controls.
 
-- One active session per tree lasts 30 days. A device can hold cookies for multiple trees. Signing out revokes only the selected session. A private code or confirmed email recovery replaces that tree’s previous session, code and pending links.
+- One active session per tree lasts 30 days. A device can hold cookies for multiple trees. Signing out revokes only the selected session. Requesting a recovery link leaves your current session active. Completing recovery by code or email signs out the previous owner session for that tree on any device, replaces the private code and invalidates pending links. Other trees stay signed in.
 - Verification and recovery links expire after 15 minutes. Opening a link does not consume it. Confirm explicitly in the browser. Recovery requests return a generic response and send a separate link for each matching verified tree.
 - Losing the code and device session without a verified recovery email permanently loses access. A tree ID alone never grants access.
 
@@ -67,9 +67,11 @@ Set `NEXT_PUBLIC_APP_URL` to the exact trusted origin, including the port on loc
 
 Set the public build settings per environment and configure the secret bindings independently before deploying. Local Next reads the server environment. The vinext server resolves the same settings from Worker bindings. The owner API uses PostgreSQL counters shared across instances, including five creations per source per 15 minutes and three recovery requests per destination per 15 minutes. Cloudflare supplies the source address. Without its trusted header, local requests share a fallback bucket. Never expose a standalone server that accepts spoofed Cloudflare headers.
 
+For a configured Turnstile widget, use an approved development hostname matching `NEXT_PUBLIC_APP_URL`. [Cloudflare error 110200](https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/) means the hostname is unauthorized. Use a separate development widget for local testing. Keep production hostname checks enabled. [Cloudflare test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) exercise Siteverify responses separately. A dummy success does not establish a valid token for the application hostname.
+
 ## Database development
 
-Landing, local preview and builds work without database access. Persistent trees require a migrated and seeded Neon branch. If Neon exports `DATABASE_URL_UNPOOLED` and `DATABASE_URL`, map them to Ornami’s direct and pooled variables respectively before running commands.
+Landing, local preview and builds work without database access. Persistent trees require a migrated and seeded Neon branch. Use the two variable names below in every environment. The application has no direct-URL fallback. Drizzle Kit and the development seed reject pooled Neon endpoints.
 
 | Variable | Scope | Purpose |
 | --- | --- | --- |
@@ -117,11 +119,15 @@ bunx playwright test
 
 With Google Chrome already installed, skip the browser download and use `PLAYWRIGHT_CHANNEL=chrome bunx playwright test`. Set PLAYWRIGHT_BASE_URL to test a different preview URL. The Chrome suite covers four viewport widths, navigation, focus, motion, mouse and touch gestures, WebGL fallback context loss, one-tap additions, moving, removing, undo and reset. The 3D tests allow software WebGL in headless Chrome.
 
-## Cloudflare deployment
+## Production rollout
 
-1. Run the checks above. Stop the Next server and run `bun run start:vinext` to preview the Workers build. Check the printed URL, landing page, parol asset and dialog interactions.
-2. Confirm the target Cloudflare account, deployment permissions and intended KV namespace. Authenticate the Cloudflare CLI in the deployment environment. Review cloudflare.config.ts for the ornami Worker and its ASSETS, IMAGES and VINEXT_KV_CACHE bindings. vite.config.ts connects the image optimizer and KV adapter.
-3. When release is authorized, run `bun run deploy:vinext`. Verify the deployed root, static assets and preview controls on the resulting Worker URL.
+Release approval, production database changes and production secret changes are separate steps. No build, startup or deployment command applies migrations.
+
+1. Review `drizzle/0000_tree_persistence.sql` and `drizzle/0001_owner_access.sql` in order. Verify the intended Neon project, branch, database and restore point. Compare the Drizzle journal against these files. After explicit approval, run `bun run db:migrate` with only the direct production `DATABASE_URL` in the administrative environment. Apply only pending migrations and check the journal and both owner tables afterward.
+2. Verify the catalog contains the enabled Pasko theme and all six matching ornament IDs. Migrations create the tables only. Provision missing catalog data through a separately reviewed production change. Do not run the development seed against production.
+3. In the intended Ornami Worker’s **Settings → Variables and Secrets**, verify secret names before release. Use `DATABASE_URL_POOLED` for the matching production branch, `RESEND_API_KEY` and `RESEND_FROM_EMAIL` for the authorized sender, and `TURNSTILE_SECRET_KEY` when using Turnstile. Store these as **Secret** bindings only. Never upload `DATABASE_URL`. With an authenticated CLI, `bunx cf workers secrets list --worker ornami` lists names without returning secret values.
+4. Set public build variables `NEXT_PUBLIC_APP_URL` to the exact production HTTPS origin and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` to the corresponding public widget key when enabled. Check the hostname allowlist. Preview deployments need separate settings and a nonproduction database. Confirm ASSETS, IMAGES and VINEXT_KV_CACHE still target the intended resources.
+5. Run the quality gate and preview the built Worker with `bun run start:vinext`. Verify the landing page, public preview and recovery warnings. Only after deployment approval run `bun run deploy:vinext`. Check the deployed origin and confirm the private API returns no-store responses. Do not use production for automated mutation tests.
 
 ## Project layout
 
