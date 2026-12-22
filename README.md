@@ -2,7 +2,7 @@
 
 Ornami brings a Filipino Christmas tradition to friends and family across distances. The idea is simple. Create a 3D Christmas tree, share an invite code and let loved ones hang ornaments with personal greetings. On Christmas Day, open each message.
 
-**Today’s build** includes a responsive landing page, animated SVG tree, FAQ and an interactive 3D tree preview at `/preview`. Create Your Tree and Join a Tree open informational previews. No data is collected or stored by these flows. Persistence, owner access, email recovery and payments are outside this release.
+**Today’s build** includes a responsive landing page, animated SVG tree, FAQ and an interactive 3D tree preview at `/preview`. Create Your Tree and Join a Tree open informational previews. No data is collected or stored by these flows. Tree persistence is available to internal server code only. Owner access, email recovery and payments are outside this release.
 
 ## Stack
 
@@ -13,7 +13,8 @@ Ornami brings a Filipino Christmas tradition to friends and family across distan
 | Workers | vinext, Vite, Cloudflare Workers, Images, static assets and KV |
 | 3D preview | Three.js, React Three Fiber and Drei |
 | Future interactions | Motion |
-| Future services | Neon PostgreSQL with Drizzle, Resend for optional verified email recovery and Cloudflare R2 for objects |
+| Persistence | Neon PostgreSQL, Drizzle ORM and the Neon HTTP driver |
+| Future services | Resend for optional verified email recovery and Cloudflare R2 for objects |
 | Checks | ESLint, TypeScript, Playwright and Vitest for unit tests |
 
 The landing page needs no database, email provider or R2 bucket. R2 is not bound yet. The KV binding is for vinext caching.
@@ -42,6 +43,34 @@ Select a placed decoration to **Move** or **Remove** it. Only **Move** shows ava
 Decorations exist only in local React state. Refreshing starts with an empty tree. Each placement has a local ID, catalog ID and slot ID. The catalog and placement rules live in `src/features/tree/ornaments`.
 
 During development, enable **Show attachment slots** to inspect the 42 magenta branch anchors. The slot IDs and local transforms in `src/features/tree/slots.ts` belong to the v1 tree profile. Preserve that mapping when adding new profiles.
+
+## Database development
+
+Public pages and builds work without a database. The editor remains temporary. There are no persistence routes or server actions. A tree ID identifies a record and grants no permissions. Keep these services internal until owner authorization exists.
+
+| Variable | Scope | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Administrative shell or local `.env.local` | Direct Neon connection for Drizzle Kit migrations, Studio and development seed data |
+| `DATABASE_URL_POOLED` | Server runtime | Pooled Neon connection with the `-pooler` host for application queries over HTTP |
+
+Use separate Neon branches and roles for development, preview and production. Copy the direct and pooled connection strings for the **same development branch** from Neon, preserving TLS options. Set them locally in the ignored `.env.local`. Check for overriding shell variables before running administration commands. Keep the direct URL out of Cloudflare, client bundles, public variables and build configuration.
+
+### Migrations and development seed
+
+1. After changing `src/db/schema`, run `bun run db:generate` offline. Review the SQL and commit it with its journal and snapshot in `drizzle/`. Never edit an applied migration.
+2. Verify the direct URL points to a disposable development branch. Review pending migrations for data loss before running `bun run db:migrate` on that branch. The initial migration creates four tables, constraints and indexes.
+3. Run `ORNAMI_DB_TARGET=development bun run db:seed` on that same development branch. Repeating it updates theme and ornament metadata from the existing catalog while preserving availability and placements. The flag acknowledges your target and cannot verify the remote branch for you.
+4. Optionally run `bun run db:studio` locally against that development database. Studio can modify records.
+
+Startup, build and deployment never migrate or seed. Production schema changes require separate approval, a reviewed migration plan and a verified target. Never run the development seed there.
+
+### Runtime and tests
+
+In the Cloudflare dashboard, choose the intended Worker and environment, open Settings → Variables and Secrets, and add `DATABASE_URL_POOLED` as a **Secret** before an authorized deployment. Configure preview separately with a nonproduction pooled URL. The binding declaration contains no value. Only pass the pooled binding to `database(env)` from `src/db/client.ts` inside server work. For browser-only local Workers checks without a database, use `DATABASE_URL_POOLED=postgresql://test@preview-pooler.invalid/test bun run start:vinext` after building. Next.js can call `database()` using its server environment. Neither path initializes a connection at import.
+
+`src/features/tree/persistence` contains selectors and commands. Trees store a season, theme and versioned list of enabled slot IDs. The default uses all 42 branches and eight floor positions. A subset can restrict a layout. Geometry stays in the existing renderer. Each placement stores its tree, catalog ID and deterministic slot. The unique tree/slot constraint resolves competing writes. Handle `slot_taken` by reloading the tree before retrying. Keep the last confirmed client state on failures and keep database errors private.
+
+Run `bunx vitest run` without credentials. The integration suite runs migrations and seeds against an isolated in-memory PGlite PostgreSQL instance, including overlapping service calls on its single connection. A separate mocked fetch checks the Neon HTTP request. Neither test uses a remote database.
 
 ## Verify a change
 
