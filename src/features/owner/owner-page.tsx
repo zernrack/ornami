@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/features/i18n/language";
 import { ShareTree } from "../sharing/share-tree";
 import { Collection } from "../reveal/collection";
 import { RevealSummary } from "../reveal/summary";
@@ -37,6 +38,19 @@ const titles = {
   deleted: "Tree",
   verified: "Email",
 };
+const headings = {
+  create: ["Gawin itong", "iyo."],
+  list: ["Mga puno", "ko"],
+  code: ["Maligayang", "pagbabalik."],
+  request: ["Pagbawi sa", "email"],
+  verify: ["Kumpirmahin ang", "email"],
+  recover: ["Bawiin ang", "access"],
+  handoff: ["Itagong", "mabuti."],
+  manage: ["", ""],
+  settings: ["Mga setting ng", "puno"],
+  deleted: ["Nabura na ang", "puno"],
+  verified: ["Beripikado ang", "email"],
+};
 const emphasis = {
   create: "yours.",
   list: "trees",
@@ -53,6 +67,8 @@ const emphasis = {
 export type Mode = keyof typeof titles;
 
 export function OwnerPage() {
+  const { tr, locale } = useLanguage();
+
   const fragment = useRef<string | null>(null);
   const [reading, setReading] = useState(false);
   const [revision, bump] = useState(0);
@@ -256,15 +272,15 @@ export function OwnerPage() {
     mode === "manage" && tree && reading && tree.received?.length > 0;
   const feedback = (
     <>
-      {busy && <p role="status">One moment…</p>}
+      {busy && <p role="status">{tr("One moment…")}</p>}
       {error && (
         <p role="alert" className="font-semibold text-primary">
-          {error}
+          {tr(error)}
         </p>
       )}
       {message && (
         <p className="font-semibold" role="status">
-          {message}
+          {tr(message)}
         </p>
       )}
     </>
@@ -284,7 +300,7 @@ export function OwnerPage() {
           className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline"
         >
           <TreePine size={18} aria-hidden />
-          {mode === "list" ? "Back home" : "My trees"}
+          {mode === "list" ? tr("Back home") : tr("My trees")}
         </a>
       </header>
       {!home ? (
@@ -293,11 +309,11 @@ export function OwnerPage() {
             <>
               {feedback}
               <a href="/trees" className={link}>
-                Try again
+                {tr("Try again")}
               </a>
             </>
           ) : (
-            <p role="status">Lighting your tree…</p>
+            <p role="status">{tr("Lighting your tree…")}</p>
           )}
         </main>
       ) : (
@@ -314,8 +330,8 @@ export function OwnerPage() {
               {mode === "create"
                 ? "A tree of your own"
                 : mode === "manage"
-                  ? "Your Christmas tree"
-                  : "Private owner access"}
+                  ? tr("Your Christmas tree")
+                  : tr("Private owner access")}
             </p>
             <h1
               className={`mt-2 font-heading leading-[1.04] tracking-[-.05em] [overflow-wrap:anywhere] ${mode === "manage" ? "text-3xl lg:text-5xl" : "text-4xl lg:text-6xl"}`}
@@ -324,8 +340,10 @@ export function OwnerPage() {
                 tree?.name
               ) : (
                 <>
-                  {titles[mode]}{" "}
-                  <em className="text-primary">{emphasis[mode]}</em>
+                  {locale === "fil" ? headings[mode][0] : titles[mode]}{" "}
+                  <em className="text-primary">
+                    {locale === "fil" ? headings[mode][1] : emphasis[mode]}
+                  </em>
                 </>
               )}
             </h1>
@@ -350,7 +368,7 @@ export function OwnerPage() {
                       disabled={busy}
                       onClick={() => setReading(!reading)}
                     >
-                      {reading ? "Edit tree" : "Read greetings"}
+                      {reading ? tr("Edit tree") : tr("Read greetings")}
                     </button>
                   )}
                   {tree.inviteCode && (
@@ -362,7 +380,7 @@ export function OwnerPage() {
                     />
                   )}
                   <a className={link} href="#invites">
-                    Invite friends
+                    {tr("Invite friends")}
                   </a>
                   <Button
                     className="min-h-11 rounded-full"
@@ -371,7 +389,7 @@ export function OwnerPage() {
                     onClick={() => go("settings")}
                   >
                     <Settings2 aria-hidden />
-                    Tree settings
+                    {tr("Tree settings")}
                   </Button>
                 </div>
               </>
@@ -441,7 +459,7 @@ export function OwnerPage() {
                             r.kind !== "gift" &&
                             !next.some((p) => p.id === r.id),
                         );
-                        if (removed && !confirm(removal)) return before;
+                        if (removed && !confirm(tr(removal))) return before;
                         setBusy(true);
                         const saved = await decorate(tree.id, before, next);
                         setTree(

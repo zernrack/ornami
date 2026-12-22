@@ -1,3 +1,4 @@
+import { useLanguage } from "@/features/i18n/language";
 import { useRef, type RefObject } from "react";
 import type { ViewerProps } from "../viewer";
 
@@ -10,6 +11,8 @@ export function RevealButtons({
   reveal: NonNullable<ViewerProps["reveal"]>;
   pause: () => void;
 }) {
+  const { tr } = useLanguage();
+
   const start = useRef<[number, number] | null>(null);
   return (
     <div
@@ -22,7 +25,9 @@ export function RevealButtons({
           type="button"
           data-slot={"slotId" in t ? t.slotId : undefined}
           data-gift={"gift" in t ? t.gift : undefined}
-          aria-label={(t.opened ? "Read again" : "Open") + " " + t.label}
+          aria-label={
+            (t.opened ? tr("Read again") : tr("Open")) + " " + t.label
+          }
           className="pointer-events-auto invisible absolute top-0 left-0 grid size-8 touch-manipulation place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-white lg:size-11"
           onPointerDown={(e) => {
             start.current = e.isPrimary ? [e.clientX, e.clientY] : null;

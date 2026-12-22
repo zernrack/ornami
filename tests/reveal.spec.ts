@@ -180,3 +180,22 @@ test("the collection works without WebGL and closing a backgrounded card clears 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText(/Private fixture/)).toHaveCount(0);
 });
+
+test("switching to Filipino cannot open a sealed greeting or change the server deadline", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const state = await setup(page, -86400000);
+  await page.getByLabel("Language / Wika").selectOption("fil");
+  await expect(
+    page.getByRole("button", { name: /Walang pangalan Munting parol/ }),
+  ).toBeDisabled();
+  await expect(page.locator("time").first()).toHaveAttribute(
+    "datetime",
+    revealAt,
+  );
+  expect(state.reads).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});

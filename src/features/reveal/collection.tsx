@@ -1,3 +1,4 @@
+import { useLanguage } from "@/features/i18n/language";
 import { useState } from "react";
 import { LockKeyhole, Mail, MailOpen, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,8 @@ interface Props {
   opened: (id: string, at: string) => void;
 }
 export function Collection({ capture, tree, opened, expired }: Props) {
+  const { tr } = useLanguage();
+
   const [selected, select] = useState<string>();
   const [filter, setFilter] = useState<"All" | "Unopened" | "Gifts">("All");
   const rows = tree.received;
@@ -29,10 +32,10 @@ export function Collection({ capture, tree, opened, expired }: Props) {
   function title(row: Received) {
     const model = placements.get(row.id);
     return row.kind === "gift"
-      ? "Gift " + numbers.get(row.id)
+      ? tr("Gift") + " " + numbers.get(row.id)
       : model
-        ? ornament(model.ornamentId).name
-        : "Ornament";
+        ? tr(ornament(model.ornamentId).name)
+        : tr("Ornament");
   }
   // Oldest gifts map to the first boxes, independent of new arrivals.
   rows.forEach((r) => {
@@ -63,19 +66,23 @@ export function Collection({ capture, tree, opened, expired }: Props) {
         reveal={{ targets, select }}
       />
       <section
-        aria-label="Greeting collection"
+        aria-label={tr("Greeting collection")}
         className="mx-auto grid w-full min-w-0 max-w-md gap-3 px-4 lg:col-start-1 lg:row-start-2 lg:self-start"
       >
-        <div className="flex gap-2" role="group" aria-label="Filter greetings">
+        <div
+          className="flex gap-2"
+          role="group"
+          aria-label={tr("Filter greetings")}
+        >
           {(["All", "Unopened", "Gifts"] as const).map((name) => (
             <Button
               key={name}
               variant={filter === name ? "default" : "outline"}
-              className="min-h-11 flex-1 rounded-full px-2"
+              className="h-auto min-h-11 min-w-0 flex-1 rounded-full px-2 whitespace-normal"
               aria-pressed={filter === name}
               onClick={() => setFilter(name)}
             >
-              {name}
+              {tr(name)}
               {name === "Gifts" ? " (" + gifts.length + ")" : ""}
             </Button>
           ))}
@@ -83,12 +90,13 @@ export function Collection({ capture, tree, opened, expired }: Props) {
         {hidden > 0 && (
           <p className="flex items-center justify-center gap-1 rounded-xl bg-background/80 px-2 py-2 text-sm font-medium">
             <Gift className="mr-1 inline" size={16} aria-hidden />
-            {hidden} more {hidden === 1 ? "gift" : "gifts"} in this collection
+            {hidden} {tr("more")} {hidden === 1 ? tr("gift") : tr("gifts")}{" "}
+            {tr("in this collection")}
           </p>
         )}
         <ul
           className="grid max-h-[min(44svh,26rem)] gap-2 overflow-y-auto p-1"
-          aria-label="Received greetings"
+          aria-label={tr("Received greetings")}
         >
           {shown.map((r) => {
             const state = greetingState(r, tree.serverNow);
@@ -111,7 +119,7 @@ export function Collection({ capture, tree, opened, expired }: Props) {
                   <Artwork item={design} />
                   <span className="min-w-0 flex-1 text-sm">
                     <strong className="block [overflow-wrap:anywhere]">
-                      {r.sender || "Anonymous"}
+                      {r.sender || tr("Anonymous")}
                     </strong>
                     {title(r)}
                   </span>
@@ -124,7 +132,7 @@ export function Collection({ capture, tree, opened, expired }: Props) {
                     }
                   >
                     <Icon aria-hidden size={16} />
-                    {state}
+                    {tr(state)}
                   </span>
                 </button>
               </li>
@@ -134,8 +142,8 @@ export function Collection({ capture, tree, opened, expired }: Props) {
         {!shown.length && (
           <p role="status">
             {filter === "Unopened"
-              ? "You’ve opened every greeting."
-              : "No gifts yet."}
+              ? tr("You’ve opened every greeting.")
+              : tr("No gifts yet.")}
           </p>
         )}
       </section>

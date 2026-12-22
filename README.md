@@ -115,13 +115,73 @@ The owner-only `readGreeting` command checks the active session, placement membe
 
 For development verification, use isolated synthetic trees for future and elapsed seasons. Run `bunx vitest run src/features/reveal/reveal.test.ts` for the database boundary and permission matrix, then `bunx playwright test tests/reveal.spec.ts` against the built local Worker for countdown, recovery and keyboard/touch coverage. Never change a real tree’s season to test unlocking.
 
-### Isolated Worker previews
+### Worker deployment configuration
 
-Non-main Workers Builds branches (`WORKERS_CI_BRANCH`) select preview bindings. Set `ORNAMI_PREVIEW=1` for manual preview builds and local preview runs. Pin `PREVIEW_NEON_BRANCH_ID` at build time to a confirmed nonproduction branch and supply only its pooled `PREVIEW_DATABASE_URL_POOLED` Worker secret. Use a separate preview origin and development widget. The server checks the connected branch ID before application queries and rejects incomplete or mismatched preview configuration. Configure both settings independently of production and verify the target before provisioning. Run reviewed migrations separately with that branch’s direct administrative URL. Avoid copying production greetings or recovery data into preview.
+Use the existing `ornami` Worker. The project uses typed `cf/config` with vinext’s KV data adapter, Images optimizer and RSC/SSR environments. The previous upload could omit the site key, emit a blank trusted origin and leave namespace selection implicit. A successful Vite bundle does not reconcile those values with an existing Worker. Stop at any remaining configuration difference. Never force an upload.
+
+#### Build variables
+
+In **Workers & Pages → ornami → Settings → Build**, review the repository, build branch and trigger settings. Set the production branch to `main` and root to the repository root. Review **Build variables and secrets** for each trigger. Runtime settings alone do not populate a build. See [Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) and [build branches](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/).
+
+| Build variable | Production | Native Preview |
+| --- | --- | --- |
+| `NEXT_PUBLIC_APP_URL` | `https://ornami.rackhold.workers.dev` if confirmed as canonical, otherwise the exact authorized custom origin | Exact approved HTTPS origin of this Preview from the Previews tab |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Existing public site key of the production widget | Separate public site key authorized for that preview hostname |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | `rackhold@proton.me` | Same approved public address |
+| `VINEXT_KV_PRODUCTION_ID` | ID currently bound to production `VINEXT_KV_CACHE` | Same ID for comparison only |
+| `VINEXT_KV_PREVIEW_ID` | Omit | Distinct, existing nonproduction namespace ID |
+| `PREVIEW_NEON_BRANCH_ID` | Omit | Independently verified nonproduction Neon branch ID starting with `br-` |
+
+Use lowercase HTTPS origins without paths, credentials, query, fragment or trailing slash. Under **Turnstile → Widgets**, match the public site key and hostname allowlist to each target. Confirm exact equality with production **Settings → Variables and Secrets** for the origin and site key before uploading. These two public values are also emitted as Worker text bindings. Support email is build-only. Never enter private values in public fields.
+
+Under **Settings → Bindings → Production**, locate `VINEXT_KV_CACHE` and follow its namespace. In **Storage & databases → KV** copy the namespace ID corresponding to that exact name. Verify the account, namespace name and 32 hexadecimal characters. Repeat for the approved isolated preview namespace. A name, binding label or Worker ID cannot substitute for a namespace ID. Stop if either mapping is uncertain. Never create, replace, flush or remove production storage for reconciliation.
+
+#### Exact dashboard changes for the current shared build settings
+
+On 22 December the dashboard showed one empty **Builds → Variables and secrets** list, branch `main`, root `/`, no build command, production command `bun run deploy:vinext` and version command `bunx @vinext/cloudflare previews deploy`. The branch check failed before upload with `Missing build setting NEXT_PUBLIC_APP_URL`. The runtime widget key is present, but runtime values cannot fill this build list.
+
+Keep the branch, root and empty build command. Use only the variable names in `.env.example`. For a shared build environment, supply the public URL and widget key directly in each command. Replace the angle-bracket placeholders with the approved public values from the table before saving.
+
+1. Set `NEXT_PUBLIC_SUPPORT_EMAIL`, both KV IDs and `PREVIEW_NEON_BRANCH_ID` in **Builds → Variables and secrets**. The production binding `VINEXT_KV_CACHE` links to `ornami-vinext-kv-cache`. Copy its existing ID there. Obtain an independently approved nonproduction namespace ID before retrying.
+2. Scope the **Version command** to the approved Preview hostname. A fixed URL cannot serve multiple branch hosts. Use per-branch settings if the hostname varies.
+
+```sh
+NEXT_PUBLIC_APP_URL='<preview-https-origin>' NEXT_PUBLIC_TURNSTILE_SITE_KEY='<preview-public-site-key>' bun run preview:vinext
+```
+
+3. Only after production release approval, set the **Deploy command** to
+
+```sh
+NEXT_PUBLIC_APP_URL='<production-https-origin>' NEXT_PUBLIC_TURNSTILE_SITE_KEY='<production-public-site-key>' bun run deploy:vinext release
+```
+
+If using independent trigger environments, set the three canonical public names directly per trigger and use the shorter commands below. Never put the pooled URL, Turnstile secret, Resend key, or sender credential in this shared list. See the [read-only inventory](docs/cloudflare-release.md#dashboard-evidence) before reconciling any runtime settings.
+
+#### Runtime secrets
+
+Under **Settings → Variables and Secrets**, compare names under **Production** and **Previews Base** separately. Verify existing previews individually under **Previews**. Use [Cloudflare’s Preview configuration guidance](https://developers.cloudflare.com/workers/previews/configuration/). Never import production values into previews. Use Secret type for every item below, including the sender. Keep all of them out of build variables.
+
+| Runtime binding | Production | Preview |
+| --- | --- | --- |
+| `DATABASE_URL_POOLED` | Production Neon pooled URL | Absent |
+| `PREVIEW_DATABASE_URL_POOLED` | Absent | Isolated pooled URL matching the branch pin |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Approved verified sender and restricted key | Separate sandbox key and sender with delivery restricted to testers |
+| `TURNSTILE_SECRET_KEY` | Production widget’s secret | Preview widget’s secret |
+
+The config derives `ORNAMI_DATABASE_MODE`, emits the preview branch pin only for previews, and retains `ASSETS`, `IMAGES` and `VINEXT_KV_CACHE`. The server rejects missing or mixed bindings and checks the connected Neon branch before preview application queries. A matching pin cannot establish that the chosen branch is nonproduction. Verify it independently. Never bind either direct URL. A declared secret has no value baked into the output. Missing settings, authentication failures and mismatched targets require distinct checks. Compare names first, then verify provider access and hostname or branch identity with synthetic data. Do not print environment contents, tokens or complete generated configs.
+
+#### Commands and safeguards
+
+- Leave the separate build command empty when using the commands below. Both rebuild via vinext. If a build step is required, use `bun run lint` and let the deployment command build. Keep production triggers paused until separately authorized.
+- The **Preview command** is `bun run preview:vinext`. It calls `vinext-cloudflare previews deploy` with native `isPreview` and `cf previews deploy`. Do not substitute a production deploy with a mode flag. Use isolated trigger values. If settings are shared, create separate trigger scopes or supply the preview values in the preview job before invoking the command. Leave automatic previews disabled if separate values or a stable authorized origin are unavailable.
+- The approved **Production deploy command** is `bun run deploy:vinext release` on main. For an explicitly approved manual release only, use a clean reviewed main checkout outside CI and run `ORNAMI_RELEASE=production bun run deploy:vinext release`. Bare deploy, arbitrary extra flags and preview contexts are refused. Never store the release flag in build settings.
+- Workers Builds supplies `WORKERS_CI_BRANCH`. Non-main branches, native Previews and `ORNAMI_PREVIEW=1` override release intent. A conflicting checkout blocks production. Ordinary local builds require no KV IDs. Unclassified local output uses local KV, preview database bindings and a nonproduction Worker name. A non-native preview-mode build is for inspection only. Do not upload it. Use the native preview command for all Preview uploads.
+- For an offline build inspection with approved preview build variables set, run `CLOUDFLARE_PREVIEW_BUILD=true bun run build:vinext`. Check `.cloudflare/output/v1/config.json` for `buildContext.isPreview=true` and `workers/default/worker.config.json` beneath that directory for the Worker name, expected text and KV bindings and secret declarations. No deploy command is needed. Run `bun run typecheck` afterward.
+- For local Workers development omit release and CI flags and use the localhost origin matching the port. To exercise data on the local Worker provide `PREVIEW_NEON_BRANCH_ID` and `PREVIEW_DATABASE_URL_POOLED` for the same development branch. Keep production credentials out of this environment. For ordinary Next development use local `DATABASE_URL_POOLED`. Only development administration uses `DATABASE_URL`.
 
 ### Runtime and tests
 
-In the Cloudflare dashboard, choose the intended Worker and environment, open Settings → Variables and Secrets, and add `DATABASE_URL_POOLED` as a **Secret** before an authorized deployment. For previews, use the isolated bindings below. The binding declaration contains no value. Only pass the pooled binding to `database(env)` from `src/db/client.ts` inside server work. For browser-only local Workers checks without a database, use `RESEND_API_KEY=disabled RESEND_FROM_EMAIL=disabled DATABASE_URL_POOLED=postgresql://test@preview-pooler.invalid/test bun run start:vinext` after building. Next.js can call `database()` using its server environment. Neither path initializes a connection at import.
+Run `bun run start:vinext` after a local Worker build. For browser-only fixtures with no database, use an inert preview URL such as `PREVIEW_DATABASE_URL_POOLED=postgresql://test@preview-pooler.invalid/test` and disabled email credentials. Use only the isolated branch for live tests. Neither Worker nor Next initializes a database connection at import.
 
 `src/features/tree/persistence` contains selectors and commands. Trees store a season, theme and versioned list of enabled slot IDs. The default uses all 42 branches and eight floor positions. A subset can restrict a layout. Geometry stays in the existing renderer. Each placement stores its tree, catalog ID and deterministic slot. The unique tree/slot constraint resolves competing writes. Handle `slot_taken` by reloading the tree before retrying. Keep the last confirmed client state on failures and keep database errors private.
 
@@ -155,9 +215,7 @@ Release approval, production database changes and production secret changes are 
 
 Follow the [release assessment and runbook](docs/launch-readiness.md). Review migrations 0000–0005. Only after explicit production approval use the direct `DATABASE_URL_PRODUCTION` in a separate administrative shell and run `ORNAMI_DB_TARGET=production bun run db:migrate:production`. Production runtime uses only `DATABASE_URL_POOLED`. Provision both enabled themes and all nine matching ornaments separately. Never use development seed scripts on production.
 
-1. In the intended Ornami Worker’s **Settings → Variables and Secrets**, verify secret names before release. Use `DATABASE_URL_POOLED` for the matching production branch, `RESEND_API_KEY` and `RESEND_FROM_EMAIL` for the authorized sender, and `TURNSTILE_SECRET_KEY`. Store these as **Secret** bindings only. Never upload `DATABASE_URL`. With an authenticated CLI, `bunx cf workers secrets list --worker ornami` lists names without returning secret values.
-2. Set public build variables `NEXT_PUBLIC_APP_URL` to the exact production HTTPS origin and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` to the corresponding public widget key. Check the hostname allowlist. Preview deployments need separate settings and a nonproduction database. Confirm ASSETS, IMAGES and VINEXT_KV_CACHE still target the intended resources.
-3. Run the quality gate and preview the built Worker with `bun run start:vinext`. Verify the landing page, public preview and recovery warnings. Only after deployment approval from reviewed main run `ORNAMI_RELEASE=production bun run deploy:vinext`. Check the deployed origin and confirm the private API returns no-store responses. Do not use production for automated mutation tests.
+Complete the [release verification checklist](docs/cloudflare-release.md) before enabling any deploy trigger. Use separate approval for migrations, configuration changes and deployment.
 
 ## Project layout
 
@@ -176,3 +234,11 @@ In **My trees**, enable an invite under **Invite friends**, then choose **Share 
 The browser needs WebGL for personalized images. Copy the invite even if capture fails. File and URL sharing depend on device support and a secure context. For Stories, download the PNG and add the copied link manually with the app’s link sticker. Regenerating or disabling an invite invalidates its code, but cannot recall downloaded cards or previews cached by other platforms.
 
 Set `NEXT_PUBLIC_APP_URL` to the same trusted origin at build and runtime. Public links use this origin, never the owner page URL. Crawlers receive a static 1200 × 630 Ornami image with the active tree’s public name. Invalid and disabled codes use generic metadata. Run `bunx playwright test tests/sharing.spec.ts` against the configured preview to check both PNGs and sharing fallbacks. The native share sheet is simulated in automated tests.
+
+## Languages and cultural context
+
+English is the server-rendered default and missing-copy fallback. The browser suggests Filipino on first use for `fil` and `tl` locales. The Language / Wika selector saves only an explicit choice in the one-year `ornami-lang` cookie. Neither the public invite path nor any database key changes. Public tree metadata reads the saved choice on the next request. Anonymous crawlers see English by default.
+
+Use `useLanguage()` for interface copy in client components and `Text` in server-rendered pages. Add Filipino strings in `src/features/i18n/messages.ts`. The longer privacy notice loads separately on its own route. Keep names, greetings, codes and identifiers outside translation functions. Cards receive a locale alongside the existing allowlisted public fields. The expandable traditions guide explains local names without changing the models.
+
+The public tree response includes only the tree-level opening date for time display. The interface formats that instant in Manila and the browser time zone. The existing server checks still control each greeting. Run the locale unit tests and guest and sharing browser suites when changing labels, date formatting or export layouts.

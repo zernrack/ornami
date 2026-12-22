@@ -1,3 +1,4 @@
+import { useLanguage } from "@/features/i18n/language";
 import { useState, type ReactNode } from "react";
 import { ArrowRight, LockKeyhole, Check } from "lucide-react";
 import { themeFor, backdrop } from "../tree/themes";
@@ -29,12 +30,14 @@ export function TreeForm({
   setGlow: (value: Glow) => void;
   feedback: ReactNode;
 }) {
+  const { tr } = useLanguage();
+
   const [deleting, setDeleting] = useState(false);
   return (
     <div className="mx-auto grid w-full max-w-md gap-4 px-5 lg:col-start-1 lg:row-start-2 lg:self-start">
       <form method="post" className="grid gap-4" onSubmit={submit}>
         <label className="font-semibold">
-          Tree name
+          {tr("Tree name")}
           <input
             required
             maxLength={70}
@@ -42,12 +45,12 @@ export function TreeForm({
             autoComplete="off"
             defaultValue={tree?.name}
             className={field}
-            placeholder="Our family Christmas…"
+            placeholder={tr("Our family Christmas…")}
           />
         </label>
         <div>
           <label className="font-semibold">
-            Theme
+            {tr("Theme")}
             <select
               className={field}
               name="themeId"
@@ -60,11 +63,11 @@ export function TreeForm({
                 tree?.themeId &&
                 !home.themes?.some((t) => t.id === tree.themeId) && (
                   <option value={tree.themeId}>
-                    {themeFor(tree.themeId).name} (current)
+                    {themeFor(tree.themeId).name} {tr("(current)")}
                   </option>
                 )}
               {!home.themes?.length && (
-                <option value="">No themes available</option>
+                <option value="">{tr("No themes available")}</option>
               )}
               {home.themes?.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -74,11 +77,11 @@ export function TreeForm({
             </select>
           </label>
           <p className={small + " mt-1"} id="theme-note">
-            {themeFor(themeId).description}
+            {tr(themeFor(themeId).description)}
           </p>
         </div>
         <fieldset>
-          <legend className="mb-1.5 font-semibold">Tree glow</legend>
+          <legend className="mb-1.5 font-semibold">{tr("Tree glow")}</legend>
           <div className="flex gap-2">
             {(["gold", "rose", "pine"] as const).map((g) => (
               <button
@@ -86,12 +89,12 @@ export function TreeForm({
                 style={backdrop(themeId, g)}
                 className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-full border font-medium capitalize aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary"
                 key={g}
-                aria-label={g[0].toUpperCase() + g.slice(1)}
+                aria-label={tr(g)[0].toUpperCase() + tr(g).slice(1)}
                 aria-pressed={glow === g}
                 onClick={() => setGlow(g)}
               >
                 {glow === g && <Check size={15} aria-hidden />}
-                {g}
+                {tr(g)}
               </button>
             ))}
           </div>
@@ -107,14 +110,14 @@ export function TreeForm({
           size="hero"
           disabled={mode === "create" ? blocked || !home.themes?.length : busy}
         >
-          {mode === "create" ? "Create my tree" : "Save changes"}{" "}
+          {mode === "create" ? tr("Create my tree") : tr("Save changes")}{" "}
           <ArrowRight aria-hidden />
         </Button>
       </form>
       {mode === "create" && (
         <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <LockKeyhole size={15} aria-hidden />
-          No account needed. Your tree starts empty.
+          {tr("No account needed. Your tree starts empty.")}
         </p>
       )}
       {feedback}
@@ -126,7 +129,7 @@ export function TreeForm({
             disabled={busy}
             onClick={() => run({ action: "open", treeId: tree.id })}
           >
-            Back to decorating
+            {tr("Back to decorating")}
           </Button>
           <form
             method="post"
@@ -144,9 +147,9 @@ export function TreeForm({
           >
             <p>
               {tree.verified
-                ? "Recovery email verified."
-                : "No verified email."}{" "}
-              {tree.pending && "Verification pending."}
+                ? tr("Recovery email verified.")
+                : tr("No verified email.")}{" "}
+              {tree.pending && tr("Verification pending.")}
             </p>
             <Address />
             {check}
@@ -156,22 +159,23 @@ export function TreeForm({
               className="min-h-11"
               disabled={blocked}
             >
-              Send verification link
+              {tr("Send verification link")}
             </Button>
           </form>
-          <p className={small}>{warning}</p>
+          <p className={small}>{tr(warning)}</p>
           <button
             disabled={busy}
             className={link}
             onClick={() => run({ action: "logout", treeId: tree.id })}
           >
-            Sign out of this tree
+            {tr("Sign out of this tree")}
           </button>
           {deleting ? (
             <div className="grid gap-2 rounded-2xl border border-primary p-4">
               <p>
-                Delete this tree, all its decorations, gifts and sealed
-                greetings permanently? This can’t be undone.
+                {tr(
+                  "Delete this tree, all its decorations, gifts and sealed greetings permanently? This can’t be undone.",
+                )}
               </p>
               <Button
                 className="min-h-11"
@@ -184,10 +188,10 @@ export function TreeForm({
                   })
                 }
               >
-                Permanently delete tree
+                {tr("Permanently delete tree")}
               </Button>
               <button className={link} onClick={() => setDeleting(false)}>
-                Cancel
+                {tr("Cancel")}
               </button>
             </div>
           ) : (
@@ -195,7 +199,7 @@ export function TreeForm({
               className="min-h-11 font-semibold text-primary"
               onClick={() => setDeleting(true)}
             >
-              Delete tree
+              {tr("Delete tree")}
             </button>
           )}
         </>

@@ -1,3 +1,4 @@
+import { labels, type Locale } from "../i18n/locale";
 import type { Metadata } from "next";
 import { invite } from "../guest/contract";
 
@@ -24,7 +25,9 @@ export async function publicMetadata(
   code: string,
   lookup: (code: string) => Promise<string | undefined>,
   origin = process.env.NEXT_PUBLIC_APP_URL,
+  locale: Locale = "en",
 ): Promise<Metadata> {
+  const { tr } = labels(locale);
   const base = {
     robots: { index: false, follow: false },
     referrer: "no-referrer",
@@ -32,16 +35,17 @@ export async function publicMetadata(
   const url = inviteUrl(code, origin);
   const name = url && (await lookup(invite.parse(code)).catch(() => undefined));
   if (!name || !url)
-    return { ...base, title: "Visit a Christmas tree | Ornami" };
+    return { ...base, title: tr("Visit a Christmas tree | Ornami") };
   const title = name + " | Ornami";
-  const description =
-    "Visit this Christmas tree and leave a little Christmas cheer with a personalized greeting.";
+  const description = tr(
+    "Visit this Christmas tree and leave a little Christmas cheer with a personalized greeting.",
+  );
   const images = [
     {
       url: new URL("/ornami-preview.png", url).href,
       width: 1200,
       height: 630,
-      alt: "Ornami Christmas parol",
+      alt: tr("Ornami Christmas parol"),
     },
   ];
   return {
@@ -51,6 +55,7 @@ export async function publicMetadata(
     alternates: { canonical: url },
     openGraph: {
       type: "website",
+      locale: locale === "fil" ? "fil_PH" : "en_PH",
       siteName: "Ornami",
       url,
       title,

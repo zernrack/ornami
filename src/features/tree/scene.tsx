@@ -1,3 +1,4 @@
+import { useLanguage } from "@/features/i18n/language";
 import { themeFor, capiz } from "./themes";
 import type { ViewerProps } from "./viewer";
 import { CaptureFrame } from "./capture";
@@ -53,6 +54,8 @@ export default function Scene({
   giftCount = 0,
   receivedGiftIds,
 }: ViewerProps & { fallback: ReactNode }) {
+  const { tr } = useLanguage();
+
   const [available, setAvailable] = useState(supported);
   const [inspect, setInspect] = useState(false);
   const [spinning, setSpinning] = useState(false);
@@ -163,7 +166,7 @@ export default function Scene({
         />
       )}
       <section
-        aria-label="Interactive tree"
+        aria-label={tr("Interactive tree")}
         className="row-start-2 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1"
       >
         <div
@@ -186,8 +189,12 @@ export default function Scene({
             role="img"
             aria-label={
               shell
-                ? "A sea-green pine with pearl lights and an eight-point capiz star"
-                : "A 3D pine tree with golden lights, red planter and a Filipino parol"
+                ? tr(
+                    "A sea-green pine with pearl lights and an eight-point capiz star",
+                  )
+                : tr(
+                    "A 3D pine tree with golden lights, red planter and a Filipino parol",
+                  )
             }
           >
             <Lighting rim={theme.lightColor} shell={shell} />
@@ -222,18 +229,18 @@ export default function Scene({
           )}
         </div>
         <p className="mb-2 text-center text-xs font-medium text-foreground/80">
-          Drag to rotate · Pinch or scroll to zoom
+          {tr("Drag to rotate · Pinch or scroll to zoom")}
         </p>
         <div
           role="group"
-          aria-label="Tree controls"
+          aria-label={tr("Tree controls")}
           className="mx-auto flex w-fit flex-wrap justify-center rounded-full border bg-background p-1 shadow-md"
         >
           {actions.map(([label, Icon, act]) => (
             <Button
               key={label}
-              aria-label={label}
-              title={label}
+              aria-label={tr(label)}
+              title={tr(label)}
               size="icon-lg"
               variant="ghost"
               className="size-11 rounded-full sm:size-12"
@@ -246,9 +253,9 @@ export default function Scene({
             </Button>
           ))}
           <Button
-            aria-label={spinning ? "Pause rotation" : "Spin tree"}
+            aria-label={spinning ? tr("Pause rotation") : tr("Spin tree")}
             size="icon-lg"
-            title={spinning ? "Pause rotation" : "Spin tree"}
+            title={spinning ? tr("Pause rotation") : tr("Spin tree")}
             className="size-11 rounded-full sm:size-12"
             onClick={() => setSpinning((value) => !value)}
           >
@@ -269,7 +276,7 @@ export default function Scene({
               checked={inspect}
               onChange={(event) => setInspect(event.target.checked)}
             />
-            Show attachment slots
+            {tr("Show attachment slots")}
           </label>
         )}
       </section>

@@ -64,6 +64,12 @@ async function setup(page: Page, celebrate = false, webgl = true) {
   await page.addInitScript(() => {
     const draw = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (...args) {
+      if (
+        this.canvas.width === 1080 &&
+        args[3] &&
+        (args[1] - args[3] / 2 < 36 || args[1] + args[3] / 2 > 1044)
+      )
+        document.body.dataset.overflow = "true";
       if (this.canvas.width === 1080)
         document.body.dataset.labels =
           (document.body.dataset.labels ?? "") + " " + args[0];
@@ -254,4 +260,39 @@ test("without WebGL owners can still copy the link", async ({ page }) => {
     timeout: 8000,
   });
   await expect(dialog.getByRole("img")).toHaveCount(0);
+});
+
+test("Filipino cards keep the original name and public code in both formats", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await setup(page, true);
+  await page.getByLabel("Language / Wika").selectOption("fil");
+  await page.getByRole("button", { name: "Ibahagi", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  for (const height of [1920, 1080]) {
+    if (height === 1080) {
+      await page.evaluate(() => {
+        document.body.dataset.labels = "";
+      });
+      await dialog.getByText(/Parisukat ·/).click();
+    }
+    await expect
+      .poll(() =>
+        dialog
+          .getByRole("img")
+          .evaluateAll((els) => (els[0] as HTMLImageElement)?.naturalHeight),
+      )
+      .toBe(height);
+    const text = await page.locator("body").getAttribute("data-labels");
+    expect(text).toContain("Pasko sa Bahay");
+    expect(text).toContain("24 pagbati");
+    expect(text).toContain("Dalawin ang puno ko");
+    expect(text).toContain("ABCD-EFGH-2345");
+    expect(text).not.toContain("PRIVATE_");
+    expect(await page.locator("body").getAttribute("data-overflow")).toBeNull();
+    expect(
+      await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  }
 });

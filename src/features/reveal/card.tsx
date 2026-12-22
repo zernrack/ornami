@@ -1,3 +1,4 @@
+import { useLanguage } from "@/features/i18n/language";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Image from "next/image";
 import { capiz } from "../tree/themes";
@@ -32,6 +33,8 @@ export function GreetingCard({
   expired,
   opened,
 }: Props) {
+  const { tr } = useLanguage();
+
   const [card, setCard] = useState<GreetingCardData>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -110,7 +113,7 @@ export function GreetingCard({
           Maligayang Pasko!
         </DialogTitle>
         <DialogDescription className="text-base font-semibold text-foreground [overflow-wrap:anywhere]">
-          From {(card ? card.sender : row.sender) || "Anonymous"}
+          {tr("From")} {(card ? card.sender : row.sender) || tr("Anonymous")}
         </DialogDescription>
         {card ? (
           <p
@@ -120,11 +123,11 @@ export function GreetingCard({
             {card.message}
           </p>
         ) : (
-          !error && <p role="status">Opening your greeting…</p>
+          !error && <p role="status">{tr("Opening your greeting…")}</p>
         )}
         {error && (
           <>
-            <p role="alert">{error}</p>
+            <p role="alert">{tr(error)}</p>
             <Button
               className="min-h-11"
               variant="outline"
@@ -133,12 +136,12 @@ export function GreetingCard({
                 setAttempt((n) => n + 1);
               }}
             >
-              Try again
+              {tr("Try again")}
             </Button>
           </>
         )}
         <DialogClose render={<Button size="hero" />}>
-          Back to my tree
+          {tr("Back to my tree")}
         </DialogClose>
       </DialogContent>
     </Dialog>
