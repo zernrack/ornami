@@ -90,3 +90,32 @@ export function workerTarget(
     throw Error("Invalid PREVIEW_NEON_BRANCH_ID");
   return { production, origin, siteKey, kv, branchId };
 }
+
+// Workers Builds invokes the dashboard command without positional arguments.
+// Reuse the binding decision so a Preview can only use the native Preview CLI.
+export function deploymentArgs(
+  args: string[],
+  env: Environment,
+  gitBranch?: string,
+) {
+  const [action] = args;
+  const automatic =
+    args.length === 0 &&
+    env.WORKERS_CI === "1" &&
+    env.WORKERS_CI_BRANCH?.trim();
+  if (
+    !automatic &&
+    (args.length !== 1 || (action !== "release" && action !== "preview"))
+  ) {
+    throw Error("Use preview:vinext or explicitly authorize a manual release.");
+  }
+
+  const target = workerTarget(
+    env,
+    { isPreview: action === "preview" },
+    gitBranch,
+  );
+  if (action === "release" && !target.production)
+    throw Error("Release refused outside production. Use preview:vinext.");
+  return target.production ? ["deploy"] : ["previews", "deploy"];
+}

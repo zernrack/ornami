@@ -1,6 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 import config from "../../../cloudflare.config";
-import { workerTarget, checkout } from "../../../scripts/worker-target";
+import {
+  workerTarget,
+  checkout,
+  deploymentArgs,
+} from "../../../scripts/worker-target";
 
 vi.mock("../../../scripts/worker-target", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../scripts/worker-target")>()),
@@ -185,4 +189,53 @@ it("permits local dev without remote resources and keeps unidentified CI isolate
       "main",
     ).production,
   ).toBe(false);
+});
+
+it("accepts the dashboard command without an action on a validated main build", () => {
+  const env = { ...production, WORKERS_CI: "1" };
+  expect(deploymentArgs([], env, "")).toEqual(["deploy"]);
+  expect(() => deploymentArgs([], env, "feat/other")).toThrow(/main/);
+  expect(() =>
+    deploymentArgs([], { ...env, NEXT_PUBLIC_APP_URL: "" }, ""),
+  ).toThrow("NEXT_PUBLIC_APP_URL");
+});
+
+it("routes non-main and forced preview CI builds through the native Preview command", () => {
+  const env = { ...preview, WORKERS_CI: "1", ORNAMI_RELEASE: "production" };
+  expect(deploymentArgs([], env, "feat/test")).toEqual(["previews", "deploy"]);
+  expect(() => deploymentArgs(["release"], env, "feat/test")).toThrow(
+    /Release refused/,
+  );
+  const main = { ...env, WORKERS_CI_BRANCH: "main" };
+  for (const flag of [
+    { ORNAMI_PREVIEW: "1" },
+    { CLOUDFLARE_PREVIEW_BUILD: "true" },
+  ])
+    expect(deploymentArgs([], { ...main, ...flag }, "main")).toEqual([
+      "previews",
+      "deploy",
+    ]);
+  expect(deploymentArgs(["preview"], main, "main")).toEqual([
+    "previews",
+    "deploy",
+  ]);
+});
+
+it("keeps manual release explicit and rejects incomplete CI context and extra flags", () => {
+  const manual = {
+    ...production,
+    WORKERS_CI_BRANCH: undefined,
+    ORNAMI_RELEASE: "production",
+  };
+  expect(deploymentArgs(["release"], manual, "main")).toEqual(["deploy"]);
+  for (const env of [manual, production, { ...manual, WORKERS_CI: "1" }])
+    expect(() => deploymentArgs([], env, "main")).toThrow(/manual release/);
+  for (const args of [
+    ["release", "--skip-build"],
+    ["--force"],
+    ["preview", "release"],
+  ])
+    expect(() =>
+      deploymentArgs(args, { ...production, WORKERS_CI: "1" }, "main"),
+    ).toThrow();
 });
