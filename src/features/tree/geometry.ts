@@ -76,7 +76,7 @@ export function pineGeometry(shell = false) {
   return pine.attributes();
 }
 
-export function parolGeometry(shell = false) {
+export function parolGeometry(shell = false, classic = false) {
   const star = new Facets();
   const rays = shell ? 8 : 5;
   const points: Triple[] = Array.from({ length: rays * 2 }, (_, i) => {
@@ -104,6 +104,7 @@ export function parolGeometry(shell = false) {
       ),
     );
   });
+  if (classic) return star.attributes();
   // A thin painted frame on both sides echoes the ribs of a capiz parol.
   points.forEach((point, i) => {
     const next = points[(i + 1) % points.length];

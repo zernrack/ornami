@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="600" viewBox="0 0 800 600" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#567994"/><stop offset=".46" stop-color="#ffd7a6"/><stop offset=".82" stop-color="#d2ebdd"/><stop offset="1" stop-color="#d2ebdd" stop-opacity="0"/>
+    </linearGradient>
+    <path id="pine" d="M0-190 27-121 15-125 43-68 27-73 58-16 6-21 6 0H-6v-21l-52 5 31-57-16 5 28-57-12 4z"/>
+  </defs>
+  <rect width="800" height="600" rx="44" fill="url(#sky)"/>
+  <circle cx="656" cy="170" r="64" fill="#fff2bc"/>
+  <path fill="#9196a1" d="M0 247l123-72 163 137 180-92 68 35 80-41 186 94v160H0z"/>
+  <path fill="#69908d" d="M0 255l193 71 150 64 222-71 235-88v249H0z"/>
+  <path fill="#477875" d="M0 328l184 66 165 18 191-54 141 3 119-38v170H0z"/>
+  <g fill="#295357">
+    <use xlink:href="#pine" transform="translate(75 462) scale(1.32)"/>
+    <use xlink:href="#pine" transform="translate(155 450) scale(.8)"/>
+    <use xlink:href="#pine" transform="translate(714 456) scale(1.23)"/>
+    <use xlink:href="#pine" transform="translate(624 465) scale(.6)"/>
+  </g>
+  <path fill="#d2ebdd" d="M0 449Q368 418 800 454v52Q396 563 0 505Z"/>
+</svg>

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="600" viewBox="0 0 800 600" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#644155"/><stop offset=".56" stop-color="#ef9771"/><stop offset=".9" stop-color="#ffe9bd"/><stop offset="1" stop-color="#ffe9bd" stop-opacity="0"/>
+    </linearGradient>
+    <g id="lantern">
+      <path d="M-17 15l-13 34 10-6 7 9 4-36m25-1 14 34-10-6-7 9-4-36" fill="#c23b27"/>
+      <circle r="28" fill="#ffbf54" stroke="#ffdf91" stroke-width="4"/>
+      <path d="M0-32 8-9 31-9 13 5 19 26 0 13-19 26-13 5-31-9-8-9Z" fill="#fffbc7" stroke="#ce5a26" stroke-width="3"/>
+    </g>
+    <g id="house">
+      <path d="M0 0h112v106H0z" fill="#924536"/>
+      <path d="M-10 2 36-39h48l39 41z" fill="#733732"/>
+      <path d="M10 17h92v38H10z" fill="#ffde8e"/>
+      <path stroke="#924536" stroke-width="5" d="M34 17v40m22 0V17m23 0v40M9 34h94"/>
+      <path d="M0 66h112" stroke="#cc7954" stroke-width="6"/>
+    </g>
+  </defs>
+  <rect width="800" height="600" rx="44" fill="url(#sky)"/>
+  <g fill="none" stroke="#532f37" stroke-width="3">
+    <path d="M0 44Q392 180 800 28M87 71v49m98-26v54m510-89v81m-90-60v32"/>
+  </g>
+  <use xlink:href="#lantern" transform="translate(87 144)"/>
+  <use xlink:href="#lantern" transform="translate(185 165) scale(.65)"/>
+  <use xlink:href="#lantern" transform="translate(695 163) scale(1.14)"/>
+  <use xlink:href="#lantern" transform="translate(605 124) scale(.62)"/>
+  <g opacity=".78">
+    <use xlink:href="#house" transform="translate(150 439) scale(.6)"/>
+    <use xlink:href="#house" transform="translate(22 372) scale(1.25)"/>
+    <use xlink:href="#house" transform="translate(579 428) scale(.81)"/>
+    <use xlink:href="#house" transform="translate(663 392)"/>
+  </g>
+  <path fill="#ffdfaf" d="M0 468Q408 503 800 457v49Q396 563 0 503Z"/>
+</svg>

@@ -22,6 +22,9 @@ function composition(tree: ManagedTree) {
     tree.themeId,
     tree.name,
     tree.glow,
+    tree.appearance?.topper,
+    tree.appearance?.base,
+    tree.appearance?.environment,
     tree.received.length,
     tree.placements.map((p) => p.slotId + ":" + p.ornamentId).sort(),
   ]);
@@ -112,6 +115,7 @@ function Preview({ tree, capture, format }: Props & { format: Format }) {
             name: fresh.name,
             code: fresh.inviteCode,
             glow: fresh.glow,
+            appearance: fresh.appearance,
             themeId: fresh.themeId,
             locale,
             count: fresh.received.length,

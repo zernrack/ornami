@@ -53,7 +53,9 @@ async function establish(
       themeId: input.themeId,
       season,
     });
+    if (!treeThemes.some((t) => t.id === input.themeId)) throw new Denied(400);
     config.glow = input.glow;
+    if (input.appearance) config.appearance = input.appearance;
     // Both records are created by a single PostgreSQL statement.
     const result = await returning(
       db,
@@ -221,7 +223,7 @@ export async function manage(
         .set({
           name: input.name,
           themeId,
-          config: sql`jsonb_set(config,'{glow}',to_jsonb(${input.glow}::text))`,
+          config: sql`config || ${JSON.stringify({ glow: input.glow, appearance: input.appearance })}::jsonb`,
         })
         .where(and(ownTree, compatible))
         .returning({ id: trees.id });
@@ -263,6 +265,7 @@ export async function manage(
           name: tree.name,
           themeId: tree.themeId,
           glow: tree.config.glow ?? "gold",
+          appearance: tree.config.appearance,
           inviteCode: tree.inviteCode,
           capacity: tree.config.slotIds.length,
           serverNow: owner.serverNow,

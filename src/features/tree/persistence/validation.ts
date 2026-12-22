@@ -1,12 +1,22 @@
 import { z } from "zod";
 import { slots, slotMap } from "../ornaments/anchors";
 import { catalog, ornament, type OrnamentId } from "../ornaments/catalog";
-
+import { bases, environments, lightStyles, toppers } from "../themes";
+function option<T extends object>(choices: T) {
+  return z.enum(Object.keys(choices) as (keyof T & string)[]);
+}
+export const glow = option(lightStyles);
+export const appearance = z.strictObject({
+  topper: option(toppers).optional(),
+  base: option(bases).optional(),
+  environment: option(environments).optional(),
+});
 export const profile = "pasko-v1";
 const slotId = z.string().refine((id) => slotMap.has(id));
 export const configuration = z.strictObject({
   profile: z.literal(profile),
-  glow: z.enum(["gold", "rose", "pine"]).optional(),
+  glow: glow.optional(),
+  appearance: appearance.optional(),
   slotIds: z
     .array(slotId)
     .min(1)

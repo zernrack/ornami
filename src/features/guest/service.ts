@@ -53,6 +53,7 @@ export async function visit(
     themeId: rows[0].themeId,
     revealAt: rows[0].revealAt.toISOString(),
     glow: config.glow ?? "gold",
+    ...(config.appearance ? { appearance: config.appearance } : {}),
     slotIds: config.slotIds,
     available: designs
       .filter((d) => d.id === d.model && ornamentId.safeParse(d.id).success)

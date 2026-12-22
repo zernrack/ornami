@@ -71,7 +71,7 @@ function Visit({ code }: { code: string }) {
   return (
     <div
       className="min-h-svh"
-      style={backdrop(tree?.themeId, tree?.glow ?? "gold")}
+      style={backdrop(tree?.themeId, tree?.glow ?? "gold", tree?.appearance)}
     >
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 sm:px-10 sm:py-5">
         <Link
@@ -118,6 +118,8 @@ const GuestViewer = memo(function GuestViewer({
   return (
     <Viewer
       themeId={tree.themeId}
+      glow={tree.glow}
+      appearance={tree.appearance}
       giftCount={tree.giftCount ?? 0}
       previewOnly
       saved={saved}

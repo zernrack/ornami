@@ -1,5 +1,5 @@
 import { labels, type Locale } from "../i18n/locale";
-import { capiz, themeFor } from "../tree/themes";
+import { capiz, themeFor, environments, type Appearance } from "../tree/themes";
 import type { Glow } from "../owner/contract";
 import { displayCode } from "../guest/contract";
 
@@ -11,6 +11,7 @@ interface Card {
   name: string;
   code: string;
   glow: Glow;
+  appearance?: Appearance;
   themeId: string;
   count: number;
   celebrating: boolean;
@@ -51,7 +52,13 @@ export async function makeCard(
   data: Card,
   capture: () => ImageData,
 ) {
+  const setting = environments[data.appearance?.environment ?? "theme"];
   const mark = await assets();
+  const art = setting.art ? new Image() : null;
+  if (art && setting.art) {
+    art.src = setting.art;
+    await art.decode();
+  }
   const frame = capture();
   const { tr, count } = labels(data.locale ?? "en");
   const story = format === "Story";
@@ -69,11 +76,12 @@ export async function makeCard(
       story ? 810 : 630,
     );
     const theme = themeFor(data.themeId);
-    glow.addColorStop(0, theme.glow[data.glow]);
+    glow.addColorStop(0, setting.color ?? theme.glow[data.glow]);
     if (theme === capiz) glow.addColorStop(0.7, "#ecf6f4");
     glow.addColorStop(1, ivory);
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 1080, h);
+    if (art) ctx.drawImage(art, 48, story ? 475 : 250, 984, story ? 880 : 520);
     ctx.strokeStyle = gold;
     ctx.lineWidth = 2;
     ctx.beginPath();

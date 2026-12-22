@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { ornamentId } from "../tree/persistence/validation";
+import type { Appearance } from "../tree/themes";
+import { ornamentId, appearance, glow } from "../tree/persistence/validation";
 import type { Placement } from "../tree/ornaments/editor";
 
 const email = z
@@ -15,7 +16,7 @@ const name = z
 const treeId = z.uuid();
 const token = z.string().regex(/^[\w-]{43}$/);
 const slotId = z.string().max(64);
-const glow = z.enum(["gold", "rose", "pine"]);
+
 export const requests = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("home") }),
   z.strictObject({
@@ -23,6 +24,7 @@ export const requests = z.discriminatedUnion("action", [
     name,
     themeId: z.string().max(80),
     glow,
+    appearance: appearance.optional(),
     email: email.optional(),
   }),
   z.strictObject({ action: z.literal("code"), token }),
@@ -47,6 +49,7 @@ export const requests = z.discriminatedUnion("action", [
     treeId,
     name,
     glow,
+    appearance: appearance.optional(),
     themeId: z.string().min(1).max(80).optional(),
   }),
   z.strictObject({
@@ -77,6 +80,7 @@ export interface Summary {
 export interface ManagedTree extends Summary {
   themeId: string;
   glow: Glow;
+  appearance?: Appearance;
   placements: Placement[];
   inviteCode: string | null;
   capacity: number;

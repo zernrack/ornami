@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ornamentId } from "../tree/persistence/validation";
-import type { Glow } from "../owner/contract";
+import type { Appearance, Glow } from "../tree/themes";
 import type { Placement } from "../tree/ornaments/editor";
 
 export const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -53,6 +53,7 @@ export interface PublicTree {
   themeId: string;
   name: string;
   glow: Glow;
+  appearance?: Appearance;
   slotIds: string[];
   available: Placement["ornamentId"][];
   placements: Pick<Placement, "slotId" | "ornamentId">[];

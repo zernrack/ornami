@@ -1,6 +1,7 @@
 "use client";
 import { Text, useLanguage } from "@/features/i18n/language";
 
+import type { Appearance, Glow } from "./themes";
 import type { Placement } from "./ornaments/editor";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
@@ -50,6 +51,9 @@ export type RevealTarget = { id: string; opened: boolean; label: string } & (
 );
 export interface ViewerProps {
   themeId?: string;
+  glow?: Glow;
+  appearance?: Appearance;
+  editing?: boolean;
   available?: readonly Placement["ornamentId"][];
   capture?: import("./capture").Capture;
   reveal?: { targets: RevealTarget[]; select: (id: string) => void };
