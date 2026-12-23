@@ -15,9 +15,11 @@ test("the public notice is keyboard accessible and has a reporting channel", asy
   await expect(page.locator('a[href^="mailto:"]')).toBeVisible();
   await expect(page.getByText(/Only dates and counts/)).toBeVisible();
   await expect(page.getByText(/Only guests may leave gifts/)).toBeVisible();
+  await expect(page.getByText(/January 4, 2027 .*Philippine time/)).toBeVisible();
   await page.getByLabel("Language / Wika").selectOption("fil");
   await expect(page.getByText(/Petsa at bilang lang/)).toBeVisible();
   await expect(page.getByText(/Mga bisita lang/)).toBeVisible();
+  await expect(page.getByText(/Enero 4, 2027 .*oras sa Pilipinas/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
