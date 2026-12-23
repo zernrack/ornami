@@ -22,7 +22,9 @@ import {
   type Glow,
 } from "../tree/themes";
 import type { Summary } from "./contract";
-import { link } from "./forms";
+import { petKinds, type Kind } from "../tree/pet-motion";
+import { choosePets, nameLimit, shuffleName } from "../tree/pet-names";
+import { field, link } from "./forms";
 
 export interface AppearanceProps {
   themeId: string;
@@ -109,6 +111,13 @@ export function AppearanceEditor({
 }: AppearanceProps & { themes: Summary[]; current?: string }) {
   const { tr } = useLanguage();
   const [section, setSection] = useState<string>("Topper");
+  function rename(kind: Kind, name: string) {
+    setAppearance({
+      ...appearance,
+      petNames: { ...appearance.petNames, [kind]: name },
+    });
+  }
+  const pets = petKinds(appearance.companion ?? "none");
   const { base, topper, environment } = appearanceFor(themeId, appearance);
   const setting = settings[environment];
   function reset() {
@@ -213,13 +222,54 @@ export function AppearanceEditor({
           <Options
             choices={companions}
             selected={appearance.companion ?? "none"}
-            choose={(companion) => setAppearance({ ...appearance, companion })}
+            choose={(companion) =>
+              setAppearance(choosePets(appearance, companion))
+            }
             label={section}
           />
+          {pets.map((kind) => {
+            const value = appearance.petNames?.[kind] ?? "";
+            const dog = kind === "aspin";
+            return (
+              <div key={kind} className="flex items-end gap-2">
+                <label className="min-w-0 flex-1 text-sm font-semibold">
+                  {tr(dog ? "Dog name" : "Cat name")}
+                  <input
+                    autoComplete="off"
+                    className={field}
+                    maxLength={nameLimit}
+                    value={value}
+                    onChange={(event) =>
+                      rename(
+                        kind,
+                        event.target.value
+                          .replace(/[^\p{L}\p{M}\p{N} ’'-]/gu, "")
+                          .replace(/^[^\p{L}\p{N}]+/u, ""),
+                      )
+                    }
+                    onBlur={() => {
+                      if (value !== value.trim() || !value)
+                        rename(kind, value.trim() || shuffleName(kind));
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className={link}
+                  aria-label={tr(dog ? "Shuffle dog name" : "Shuffle cat name")}
+                  onClick={() => rename(kind, shuffleName(kind, value))}
+                >
+                  {tr("Shuffle")}
+                </button>
+              </div>
+            );
+          })}
           <p className="text-sm leading-tight text-muted-foreground">
-            {tr(
-              "Aspin and Puspin are affectionate names for local Filipino dogs and cats.",
-            )}
+            {pets.length
+              ? tr("Visitors can see your pets’ names.")
+              : tr(
+                  "Aspin and Puspin are affectionate names for local Filipino dogs and cats.",
+                )}
           </p>
         </>
       )}

@@ -12,6 +12,13 @@ export const filipino: Readonly<Record<string, string>> = {
   "Pause pet movement": "Ihinto ang galaw ng alaga",
   "Resume pet movement": "Ituloy ang galaw ng alaga",
   Pet: "Alaga",
+  "Dog name": "Pangalan ng aso",
+  "Cat name": "Pangalan ng pusa",
+  "Shuffle dog name": "Palitan ang pangalan ng aso",
+  "Shuffle cat name": "Palitan ang pangalan ng pusa",
+  Shuffle: "Iba pa",
+  "Visitors can see your pets’ names.":
+    "Makikita ng mga bisita ang pangalan ng mga alaga mo.",
   "No pet": "Wala",
   Both: "Pareho",
   Aspin: "Aspin",

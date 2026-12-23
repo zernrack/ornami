@@ -233,7 +233,11 @@ export default function Scene({
                     tr(toppers[topper]),
                     tr(lightStyles[glow].label),
                     tr(bases[base]),
-                    ...petKinds(pet).map((kind) => companions[kind]),
+                    ...petKinds(pet).map((kind) =>
+                      [companions[kind], appearance?.petNames?.[kind]]
+                        .filter(Boolean)
+                        .join(" "),
+                    ),
                   ].join(", ")
                 : shell
                   ? tr(
@@ -292,9 +296,9 @@ export default function Scene({
                 <span
                   key={kind}
                   hidden
-                  className="absolute top-0 left-0 rounded-full border border-gold/60 bg-background/95 px-2 text-[11px] leading-4 font-semibold text-foreground shadow-sm"
+                  className="absolute top-0 left-0 max-w-28 truncate rounded-full border border-gold/60 bg-background/95 px-2 text-[11px] leading-4 font-semibold text-foreground shadow-sm"
                 >
-                  {companions[kind]}
+                  {appearance?.petNames?.[kind]?.trim() || companions[kind]}
                 </span>
               ))}
             </div>

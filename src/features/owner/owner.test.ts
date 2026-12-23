@@ -419,6 +419,9 @@ it("validates all appearance fields, persists custom styles and accepts older ed
   for (const patch of [
     { glow: "bad" },
     { appearance: { companion: "not-a-pet" } },
+    { appearance: { companion: "aspin", petNames: { puspin: "Ming" } } },
+    { appearance: { companion: "aspin", petNames: { aspin: "<script>" } } },
+    { appearance: { companion: "aspin", petNames: { aspin: "a".repeat(15) } } },
     { appearance: { base: "spoof" } },
     { appearance: { topper: "bad" } },
     { appearance: { environment: "url" } },
@@ -433,7 +436,11 @@ it("validates all appearance fields, persists custom styles and accepts older ed
   }
   expect((await run(edit, cookie)).status).toBe(200);
   expect(await open()).toMatchObject({ appearance, glow: "pine" });
-  const pair = { ...appearance, companion: "both" } as const;
+  const pair = {
+    ...appearance,
+    companion: "both",
+    petNames: { aspin: "Bantay", puspin: "Piña" },
+  } as const;
   expect((await run({ ...edit, appearance: pair }, cookie)).status).toBe(200);
   expect((await open()).appearance).toEqual(pair);
   expect((await run({ ...edit, appearance: {} }, cookie)).status).toBe(200);

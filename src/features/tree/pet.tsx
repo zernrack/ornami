@@ -291,7 +291,7 @@ export const Pet = memo(function Pet({
         Math.abs(point.x) > 1 ||
         top < 20 ||
         top > size.height;
-      tag.style.transform = `translate(${Math.min(size.width - 26, Math.max(26, left))}px,${top}px) translate(-50%,-100%)`;
+      tag.style.transform = `translate(${Math.min(size.width - 58, Math.max(58, left))}px,${top}px) translate(-50%,-100%)`;
     }
   });
   useLayoutEffect(() => {

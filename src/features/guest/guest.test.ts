@@ -563,6 +563,11 @@ it("restyles a legacy tree without changing sealed gifts, hanging contributions 
   );
   const owner = await open();
   const guest = await visit(db, code, secret());
+  expect(owner.appearance?.petNames?.puspin).toBeTruthy();
+  expect(guest?.appearance?.petNames).toEqual(owner.appearance?.petNames);
+  expect((await open()).appearance?.petNames).toEqual(
+    owner.appearance?.petNames,
+  );
   expect(owner).toMatchObject({
     received: original.received,
     placements: original.placements,

@@ -281,6 +281,12 @@ test("compact style preview, reset, translated details and draft survive navigat
   await button("Reset style").click();
   await expect(button("No pet")).toHaveAttribute("aria-pressed", "true");
   await button("Puspin").click();
+  const cat = page.getByLabel("Cat name", {exact:true});
+  const initial = await cat.inputValue();
+  expect(initial).toBeTruthy();
+  await button("Shuffle cat name").click();
+  await expect(cat).not.toHaveValue(initial);
+  await cat.fill("Piña");
   await button("Topper").click();
   await button("Classic star").click();
   await button("Lights").click();
@@ -332,6 +338,7 @@ test("compact style preview, reset, translated details and draft survive navigat
     appearance: {
       topper: "classic",
       companion: "puspin",
+      petNames: { puspin: "Piña" },
       environment: "simbang-gabi",
       base: "brass",
     },
@@ -377,8 +384,19 @@ test("pets release their buffers and settle without a background render loop", a
   for (const pet of ["Aspin", "Puspin", "Both"]) {
     await click(pet);
     const scene = page.getByRole("region", { name: "Interactive tree" });
-    for (const name of pet === "Both" ? ["Aspin", "Puspin"] : [pet])
+    for (const species of pet === "Both" ? ["Aspin", "Puspin"] : [pet]) {
+      const input = page.getByLabel(species === "Aspin" ? "Dog name" : "Cat name", {exact:true});
+      const name = await input.inputValue();
+      expect(name).not.toBe(species);
       await expect(scene.getByText(name, { exact: true })).toBeVisible();
+    }
+    if (pet === "Both") {
+      await page.getByLabel("Dog name", {exact:true}).fill("Bantay");
+      await page.getByLabel("Cat name", {exact:true}).fill("Muning");
+      await expect(scene.getByText("Bantay")).toBeVisible();
+      await expect(scene.getByText("Muning")).toBeVisible();
+      await page.screenshot({path:test.info().outputPath("pet-names.png"), fullPage:true});
+    }
     await expect.poll(() => count("buffers")).toBeGreaterThan(baseline);
     await click("No pet");
     await expect.poll(() => count("buffers")).toBe(baseline);
