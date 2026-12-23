@@ -8,8 +8,17 @@ import {
   MeshStandardMaterial,
   SphereGeometry,
   TorusGeometry,
+  Vector3,
 } from "three";
-import { duration, trail, type Activity, type Kind } from "./pet-motion";
+import type { Companion } from "./themes";
+import {
+  duration,
+  trail,
+  petKinds,
+  walkProgress,
+  type Activity,
+  type Kind,
+} from "./pet-motion";
 import { paintedModel } from "./painted-model";
 
 export type PetPortrait = RefObject<(() => () => void) | null>;
@@ -234,27 +243,56 @@ function buildPet(kind: Kind) {
 
 export const Pet = memo(function Pet({
   kind,
+  labels,
   gifts,
   reduced,
   portrait,
   play,
 }: {
-  kind: Kind;
+  kind: Exclude<Companion, "none">;
+  labels: RefObject<HTMLDivElement | null>;
   gifts: boolean;
   reduced: boolean;
   portrait: PetPortrait;
   play: RefObject<(() => void) | null>;
 }) {
-  const model = useMemo(() => buildPet(kind), [kind]);
+  const pets = useMemo(
+    () =>
+      petKinds(kind).map((species) => ({
+        species,
+        model: buildPet(species),
+        point: new Vector3(),
+      })),
+    [kind],
+  );
   const anchor = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   const canvas = useThree((s) => s.gl.domElement);
-  useLayoutEffect(() => () => model.dispose(), [model]);
-  useFrame(({ camera }) => {
+  useLayoutEffect(
+    () => () => pets.forEach((pet) => pet.model.dispose()),
+    [pets],
+  );
+  useFrame(({ camera, size }) => {
     anchor.current!.rotation.y = Math.atan2(
       camera.position.x,
       camera.position.z,
     );
+    // Project the tags without re-rendering React. Hide them behind the trunk.
+    for (const [i, { model, point, species }] of pets.entries()) {
+      const tag = labels.current?.children[i] as HTMLElement | undefined;
+      if (!tag) continue;
+      const { x, z } = model.root.position;
+      point.set(x, species === "aspin" ? 1.57 : 1.34, z);
+      anchor.current!.localToWorld(point).project(camera);
+      const left = ((1 + point.x) * size.width) / 2;
+      const top = ((1 - point.y) * size.height) / 2;
+      tag.hidden =
+        (z < 0 && Math.abs(x) < 1.65) ||
+        Math.abs(point.x) > 1 ||
+        top < 20 ||
+        top > size.height;
+      tag.style.transform = `translate(${Math.min(size.width - 26, Math.max(26, left))}px,${top}px) translate(-50%,-100%)`;
+    }
   });
   useLayoutEffect(() => {
     const radius = gifts ? 3.29 : 2.61;
@@ -267,9 +305,19 @@ export const Pet = memo(function Pet({
     let crossings = 0;
     let waiting = false;
     let queued = false;
-    const paint = () => model.pose(side, radius, activity, progress);
+    let catRest: Activity = "look";
+    const paint = () => {
+      for (const [i, { model, species }] of pets.entries()) {
+        const motion = i && activity === "sleep" ? catRest : activity;
+        const t =
+          kind === "both" && activity === "walk"
+            ? walkProgress(species, progress)
+            : progress;
+        model.pose(i ? -side : side, radius, motion, t);
+      }
+    };
     portrait.current = () => {
-      model.pose(1, radius, "look", 0);
+      pets.forEach(({ model }, i) => model.pose(i ? -1 : 1, radius, "look", 0));
       return paint;
     };
     function tick() {
@@ -278,7 +326,8 @@ export const Pet = memo(function Pet({
       progress = Math.min(
         1,
         progress +
-          Math.min(100, now - last) / (duration(kind, activity) * 1000),
+          Math.min(100, now - last) /
+            (duration(kind === "both" ? "puspin" : kind, activity) * 1000),
       );
       last = now;
       paint();
@@ -302,6 +351,7 @@ export const Pet = memo(function Pet({
       waiting = true;
       // Keep the first round trip predictable. Occasionally nap on later laps.
       const nap = crossings > 1 && Math.random() < 0.3;
+      catRest = Math.random() < 0.5 ? "look" : "sleep";
       timer = window.setTimeout(
         () => start(arrived ? (nap ? "sleep" : "look") : "walk"),
         1000 + Math.random() * 500,
@@ -344,17 +394,20 @@ export const Pet = memo(function Pet({
       portrait.current = null;
       play.current = null;
     };
-  }, [canvas, model, gifts, invalidate, kind, portrait, play, reduced]);
+  }, [canvas, pets, gifts, invalidate, kind, portrait, play, reduced]);
 
   return (
     <group ref={anchor}>
-      <primitive
-        object={model.root}
-        scale={kind === "puspin" ? 0.87 : 0.96}
-        onClick={(event: { delta: number }) => {
-          if (event.delta < 6) play.current?.();
-        }}
-      />
+      {pets.map(({ species, model }) => (
+        <primitive
+          key={species}
+          object={model.root}
+          scale={species === "puspin" ? 0.87 : 0.96}
+          onClick={(event: { delta: number }) => {
+            if (event.delta < 6) play.current?.();
+          }}
+        />
+      ))}
     </group>
   );
 });

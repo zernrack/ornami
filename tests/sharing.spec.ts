@@ -29,7 +29,7 @@ async function setup(
       ? {
           topper: "classic",
           base: "brass",
-          companion: environment === "lanterns" ? "aspin" : "puspin",
+          companion: environment === "lanterns" ? "aspin" : "both",
           environment,
         }
       : undefined,

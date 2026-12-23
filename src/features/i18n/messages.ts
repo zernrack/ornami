@@ -13,6 +13,7 @@ export const filipino: Readonly<Record<string, string>> = {
   "Resume pet movement": "Ituloy ang galaw ng alaga",
   Pet: "Alaga",
   "No pet": "Wala",
+  Both: "Pareho",
   Aspin: "Aspin",
   Puspin: "Puspin",
   "Aspin and Puspin are affectionate names for local Filipino dogs and cats.":

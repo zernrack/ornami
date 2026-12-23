@@ -1,6 +1,19 @@
 import type { Companion } from "./themes";
 
-export type Kind = Exclude<Companion, "none">;
+export type Kind = Exclude<Companion, "none" | "both">;
+export function petKinds(choice: Companion): Kind[] {
+  if (choice === "none") return [];
+  return choice === "both" ? ["aspin", "puspin"] : [choice];
+}
+
+// Share a crossing window, keeping both walkers on separate semicircles.
+export function walkProgress(kind: Kind, progress: number) {
+  return Math.min(
+    1,
+    (progress * duration("puspin", "walk")) / duration(kind, "walk"),
+  );
+}
+
 export type Activity = "look" | "walk" | "play" | "sleep";
 
 export function duration(kind: Kind, activity: Activity) {

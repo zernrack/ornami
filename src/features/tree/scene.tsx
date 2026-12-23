@@ -32,6 +32,7 @@ import { Decorations, ProjectSlots } from "./ornaments/decorations";
 import { editor, initialEditor, type Action } from "./ornaments/editor";
 import { RevealButtons } from "./ornaments/reveal-buttons";
 import { Picker, Instructions, SlotButtons } from "./ornaments/picker";
+import { petKinds } from "./pet-motion";
 import { Pet } from "./pet";
 import { TreeModel } from "./tree-model";
 import type { ReactNode } from "react";
@@ -80,6 +81,7 @@ export default function Scene({
   );
   const [petPaused, setPetPaused] = useState(false);
   const portrait = useRef<(() => () => void) | null>(null);
+  const petLabels = useRef<HTMLDivElement>(null);
   const playPet = useRef<(() => void) | null>(null);
   const orbit = useRef<Orbit>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -230,7 +232,7 @@ export default function Scene({
                     tr(toppers[topper]),
                     tr(lightStyles[glow].label),
                     tr(bases[base]),
-                    ...(hasPet ? [companions[pet]] : []),
+                    ...petKinds(pet).map((kind) => companions[kind]),
                   ].join(", ")
                 : shell
                   ? tr(
@@ -253,6 +255,7 @@ export default function Scene({
               <Pet
                 key={pet}
                 kind={pet}
+                labels={petLabels}
                 gifts={giftCount > 0}
                 reduced={reduced || petPaused}
                 portrait={portrait}
@@ -278,6 +281,23 @@ export default function Scene({
               pause={pause}
             />
           </Canvas>
+          {hasPet && (
+            <div
+              ref={petLabels}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden"
+            >
+              {petKinds(pet).map((kind) => (
+                <span
+                  key={kind}
+                  hidden
+                  className="absolute top-0 left-0 rounded-full border border-gold/60 bg-background/95 px-2 text-[11px] leading-4 font-semibold text-foreground shadow-sm"
+                >
+                  {companions[kind]}
+                </span>
+              ))}
+            </div>
+          )}
           {hasPet && !reduced && (
             <div className="absolute top-1 right-1 flex rounded-full bg-background/95 shadow-sm">
               <Button
