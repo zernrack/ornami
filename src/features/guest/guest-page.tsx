@@ -1,4 +1,5 @@
 "use client";
+import { ChristmasDay, FireworksControls } from "../reveal/fireworks";
 import { RevealTime, useLanguage } from "@/features/i18n/language";
 import { InviteActions } from "../sharing/actions";
 import Link from "next/link";
@@ -219,6 +220,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
   }
   const count = tree.placements.length;
   return (
+    <ChristmasDay tree={tree}>
     <main className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-y-4 pb-12 lg:min-h-[calc(100svh-8rem)] lg:grid-cols-[44%_56%] lg:px-10">
       <div
         id="tree"
@@ -231,6 +233,9 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
         <h1 className="mt-2 font-heading text-4xl leading-tight tracking-tight [overflow-wrap:anywhere] lg:text-6xl">
           {tree.name}
         </h1>
+        <div className="flex flex-wrap items-center justify-center gap-x-3 lg:justify-start">
+          <FireworksControls welcome />
+        </div>
         <p className="mt-2">
           {quantity(count, "ornament")} · {quantity(gifts, "gift")}
         </p>
@@ -407,5 +412,6 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
         )}
       </section>
     </main>
+    </ChristmasDay>
   );
 }

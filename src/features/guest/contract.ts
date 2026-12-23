@@ -46,6 +46,7 @@ export const guestRequest = z.union([
 ]);
 export type Contribution = z.infer<typeof contribution>;
 export interface PublicTree {
+  serverNow: number;
   revealAt: string;
   themeId: string;
   name: string;

@@ -469,3 +469,28 @@ test("own invite is view only even when the tree has room for gifts", async ({
     ).toHaveCount(0);
   }
 });
+
+test("public fireworks use server time, repeat, and end at Manila midnight",async ({page})=>{
+  const start = Date.UTC(2026,11,24,16);
+  let serverNow = start-60000;
+  await page.route("**/api/guest",route=>route.fulfill({json:{
+    ...tree, placements:[], giftCount:0, serverNow, revealAt:new Date(start).toISOString()
+  }}));
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.clock.install({time:new Date("2040-06-01")});
+  await page.goto("/t/"+code);
+  await expect(page.getByRole("heading",{name:tree.name})).toBeVisible();
+  const toggle = page.getByRole("button",{name:"Fireworks"});
+  await expect(toggle).toHaveCount(0);
+  await page.clock.fastForward(61000);
+  await expect(toggle).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator('[data-fireworks="opening"]')).toBeVisible();
+  await page.clock.fastForward(61000);
+  await expect(page.locator('[data-fireworks="repeat"]')).toBeVisible();
+  serverNow = start+86400000-10000;
+  await page.reload();
+  await expect(toggle).toBeVisible();
+  await page.clock.fastForward(11000);
+  await expect(toggle).toHaveCount(0);
+  await expect(page.locator("[data-fireworks]")).toHaveCount(0);
+});
