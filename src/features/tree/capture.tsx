@@ -6,13 +6,20 @@ import {
   Vector3,
   WebGLRenderTarget,
 } from "three";
+import type { PetPortrait } from "./pet";
 import { view } from "./config";
 
 export type Capture = RefObject<(() => ImageData) | null>;
 
 // Mounted alongside the procedural meshes, inside the same R3F suspense boundary.
 // Render only scene geometry. DOM controls and greeting overlays never enter WebGL.
-export function CaptureFrame({ capture }: { capture: Capture }) {
+export function CaptureFrame({
+  capture,
+  portrait,
+}: {
+  capture: Capture;
+  portrait: PetPortrait;
+}) {
   const get = useThree((s) => s.get);
   useImperativeHandle(
     capture,
@@ -33,11 +40,13 @@ export function CaptureFrame({ capture }: { capture: Capture }) {
       });
       const previous = gl.getRenderTarget();
       const pixels = new Uint8Array(size * size * 4);
+      const restore = portrait.current?.();
       try {
         gl.setRenderTarget(target);
         gl.render(scene, lens);
         gl.readRenderTargetPixels(target, 0, 0, size, size, pixels);
       } finally {
+        restore?.();
         gl.setRenderTarget(previous);
         target.dispose();
       }
@@ -55,7 +64,7 @@ export function CaptureFrame({ capture }: { capture: Capture }) {
         );
       return image;
     },
-    [get],
+    [get, portrait],
   );
   return null;
 }

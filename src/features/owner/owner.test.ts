@@ -433,6 +433,9 @@ it("validates all appearance fields, persists custom styles and accepts older ed
   }
   expect((await run(edit, cookie)).status).toBe(200);
   expect(await open()).toMatchObject({ appearance, glow: "pine" });
+  const pair = { ...appearance, companion: "both" } as const;
+  expect((await run({ ...edit, appearance: pair }, cookie)).status).toBe(200);
+  expect((await open()).appearance).toEqual(pair);
   expect((await run({ ...edit, appearance: {} }, cookie)).status).toBe(200);
   expect((await open()).appearance).toEqual({});
 });

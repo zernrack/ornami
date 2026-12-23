@@ -16,6 +16,7 @@ import { Canvas } from "@react-three/fiber";
 import {
   Minus,
   Pause,
+  PawPrint,
   Play,
   Plus,
   RotateCcw,
@@ -31,6 +32,7 @@ import { Decorations, ProjectSlots } from "./ornaments/decorations";
 import { editor, initialEditor, type Action } from "./ornaments/editor";
 import { RevealButtons } from "./ornaments/reveal-buttons";
 import { Picker, Instructions, SlotButtons } from "./ornaments/picker";
+import { petKinds } from "./pet-motion";
 import { Pet } from "./pet";
 import { TreeModel } from "./tree-model";
 import type { ReactNode } from "react";
@@ -77,6 +79,10 @@ export default function Scene({
   const [reduced, setReduced] = useState(
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  const [petPaused, setPetPaused] = useState(false);
+  const portrait = useRef<(() => () => void) | null>(null);
+  const petLabels = useRef<HTMLDivElement>(null);
+  const playPet = useRef<(() => void) | null>(null);
   const orbit = useRef<Orbit>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pause = useCallback(() => setSpinning(false), []);
@@ -226,7 +232,7 @@ export default function Scene({
                     tr(toppers[topper]),
                     tr(lightStyles[glow].label),
                     tr(bases[base]),
-                    ...(hasPet ? [companions[pet]] : []),
+                    ...petKinds(pet).map((kind) => companions[kind]),
                   ].join(", ")
                 : shell
                   ? tr(
@@ -249,8 +255,11 @@ export default function Scene({
               <Pet
                 key={pet}
                 kind={pet}
+                labels={petLabels}
                 gifts={giftCount > 0}
-                reduced={reduced}
+                reduced={reduced || petPaused}
+                portrait={portrait}
+                play={playPet}
               />
             )}
             <Decorations
@@ -259,7 +268,9 @@ export default function Scene({
               giftFinishes={giftFinishes}
               placements={previewOnly && saved ? saved : state.placements}
             />
-            {capture && !inspect && <CaptureFrame capture={capture} />}
+            {capture && !inspect && (
+              <CaptureFrame portrait={portrait} capture={capture} />
+            )}
             <ProjectSlots layer={layer} />
             <CameraControls
               hasPet={hasPet}
@@ -270,6 +281,52 @@ export default function Scene({
               pause={pause}
             />
           </Canvas>
+          {hasPet && (
+            <div
+              ref={petLabels}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden"
+            >
+              {petKinds(pet).map((kind) => (
+                <span
+                  key={kind}
+                  hidden
+                  className="absolute top-0 left-0 rounded-full border border-gold/60 bg-background/95 px-2 text-[11px] leading-4 font-semibold text-foreground shadow-sm"
+                >
+                  {companions[kind]}
+                </span>
+              ))}
+            </div>
+          )}
+          {hasPet && !reduced && (
+            <div className="absolute top-1 right-1 flex rounded-full bg-background/95 shadow-sm">
+              <Button
+                size="icon-lg"
+                className="size-11 rounded-full"
+                variant="ghost"
+                disabled={petPaused}
+                aria-label={tr("Play with pet")}
+                title={tr("Play with pet")}
+                onClick={() => playPet.current?.()}
+              >
+                <PawPrint aria-hidden />
+              </Button>
+              <Button
+                size="icon-lg"
+                className="size-11 rounded-full"
+                variant="ghost"
+                aria-label={tr(
+                  petPaused ? "Resume pet movement" : "Pause pet movement",
+                )}
+                title={tr(
+                  petPaused ? "Resume pet movement" : "Pause pet movement",
+                )}
+                onClick={() => setPetPaused((value) => !value)}
+              >
+                {petPaused ? <Play aria-hidden /> : <Pause aria-hidden />}
+              </Button>
+            </div>
+          )}
           {reveal && (
             <RevealButtons layer={layer} reveal={reveal} pause={pause} />
           )}

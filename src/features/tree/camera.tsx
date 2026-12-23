@@ -46,12 +46,14 @@ export function CameraControls({
   useLayoutEffect(() => {
     // Leave room beside the skirt or outer gift ring on narrow screens.
     const aspectFloor = hasPet ? (hasGifts ? 1.04 : 0.93) : 0.66;
+    // Leave floor space for the paws at the closest point of the front arc.
+    const fov = view.fov + (hasGifts ? 4 : 0) + (hasPet ? 5 : 0);
     const { camera } = get();
     if ("fov" in camera) {
       camera.fov =
         (2 *
           Math.atan(
-            Math.tan(((view.fov + (hasGifts ? 4 : 0)) * Math.PI) / 360) *
+            Math.tan((fov * Math.PI) / 360) *
               Math.max(1, (aspectFloor * size.height) / size.width),
           ) *
           180) /

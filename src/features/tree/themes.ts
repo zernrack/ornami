@@ -98,6 +98,7 @@ export const companions = {
   none: "No pet",
   aspin: "Aspin",
   puspin: "Puspin",
+  both: "Both",
 } as const;
 export type Companion = keyof typeof companions;
 export type Glow = keyof typeof lightStyles;
