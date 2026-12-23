@@ -329,10 +329,11 @@ test("a mobile guest keeps their selected keepsake, name and greeting when the l
     320,
   );
 });
-test("owner can see a received gift without a removal control", async ({
+test("existing trees show default and matching gifts with pet controls", async ({
   page,
-}) => {
+}, info) => {
   const id = "00000000-0000-4000-8000-000000000001";
+  await page.setViewportSize({ width: 390, height: 844 });
   let removed = false;
   await page.route("**/api/owner", (r) => {
     const { command } = r.request().postDataJSON();
@@ -344,18 +345,18 @@ test("owner can see a received gift without a removal control", async ({
           tree: {
             ...tree,
             id,
+            appearance: { companion: "aspin" },
             capacity: 2,
             placements: [
               { id: "original", slotId: slotIds[0], ornamentId: "bell" },
             ],
-            received: [
-              {
-                id: "box",
-                kind: "gift",
-                sender: "Lola",
-                at: "2026-12-22T00:00:00Z",
-              },
-            ],
+            received: ["Lola", "Lolo", "Tita", "Tito"].map((sender, i) => ({
+              id: i ? "box-" + i : "box",
+              kind: "gift",
+              sender,
+              at: "2026-12-22T00:00:00Z",
+              ...(i > 1 ? { finish: { color: "ube", trim: "mint" } } : {}),
+            })),
           },
         },
       });
@@ -367,7 +368,21 @@ test("owner can see a received gift without a removal control", async ({
   });
   await page.goto("/trees");
   await page.getByRole("button", { name: tree.name }).click();
-  await expect(page.getByText("Wrapped gift")).toBeVisible();
+  const gifts = page.locator("#invites li").filter({ hasText: "Wrapped gift" });
+  await expect(gifts).toHaveCount(4);
+  for (const gift of await gifts.all()) {
+    await expect(gift.locator("svg")).toBeVisible();
+    await expect(gift.getByText("Sealed")).toBeVisible();
+  }
+  await expect(gifts.locator('rect[fill="#9951ba"][width="42"]')).toHaveCount(2);
+  await page.locator("#invites ul").screenshot({ path: info.outputPath("gift-list.png") });
+  await expect(page.getByText("Aspin", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Resume pet movement" }).click();
+  await page.getByRole("button", { name: "Pause pet movement" }).click();
+  await page.getByText("Tree settings").click();
+  await page.getByRole("button", { name: "Pet", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Both", exact: true })).toBeVisible();
+  await page.getByText("Back to decorating").click();
   await expect(page.getByText(/Received gifts can’t be removed/)).toBeVisible();
   await expect(
     page.getByRole("listitem").getByRole("button", { name: "Remove" }),

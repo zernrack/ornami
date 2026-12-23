@@ -79,7 +79,7 @@ export default function Scene({
   const [reduced, setReduced] = useState(
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const [petPaused, setPetPaused] = useState(false);
+  const [petPaused, setPetPaused] = useState(reduced);
   const portrait = useRef<(() => () => void) | null>(null);
   const petLabels = useRef<HTMLDivElement>(null);
   const playPet = useRef<(() => void) | null>(null);
@@ -91,6 +91,7 @@ export default function Scene({
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const change = () => {
       setReduced(media.matches);
+      setPetPaused(media.matches);
       if (media.matches) pause();
     };
     const element = canvas.current;
@@ -257,7 +258,7 @@ export default function Scene({
                 kind={pet}
                 labels={petLabels}
                 gifts={giftCount > 0}
-                reduced={reduced || petPaused}
+                reduced={petPaused}
                 portrait={portrait}
                 play={playPet}
               />
@@ -298,13 +299,13 @@ export default function Scene({
               ))}
             </div>
           )}
-          {hasPet && !reduced && (
+          {hasPet && (
             <div className="absolute top-1 right-1 flex rounded-full bg-background/95 shadow-sm">
               <Button
                 size="icon-lg"
                 className="size-11 rounded-full"
                 variant="ghost"
-                disabled={petPaused}
+                hidden={petPaused}
                 aria-label={tr("Play with pet")}
                 title={tr("Play with pet")}
                 onClick={() => playPet.current?.()}

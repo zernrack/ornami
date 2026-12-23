@@ -126,15 +126,13 @@ export function Invites({
               (kind === "gift" || placement) && (
                 <li
                   key={id}
-                  className="flex items-center justify-between gap-3 py-3"
+                  className="flex items-center gap-3 py-3"
                 >
-                  {row.finish && (
-                    <Artwork
-                      item={ornament(placement?.ornamentId ?? "gift")}
-                      finish={row.finish}
-                    />
-                  )}
-                  <span className="[overflow-wrap:anywhere]">
+                  <Artwork
+                    item={ornament(placement?.ornamentId ?? "gift")}
+                    finish={row.finish}
+                  />
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     <strong>
                       {placement
                         ? tr(ornament(placement.ornamentId).name)

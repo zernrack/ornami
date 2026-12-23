@@ -104,7 +104,7 @@ export function GreetingCard({
           className="flex items-center justify-center gap-4 text-gold motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:duration-500 [&>svg]:size-14"
         >
           ✦
-          {row.finish ? (
+          {row.kind === "gift" || row.finish ? (
             <Artwork item={design} finish={row.finish} />
           ) : themeId === capiz.id ? (
             <Artwork item={ornament("capiz-star")} />
