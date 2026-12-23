@@ -1,3 +1,4 @@
+import { Fireworks } from "./fireworks";
 import { useLanguage } from "@/features/i18n/language";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Image from "next/image";
@@ -101,8 +102,9 @@ export function GreetingCard({
       <DialogContent className="max-h-[88svh] overflow-y-auto overscroll-contain rounded-3xl border-4 border-double border-gold bg-background px-6 py-7 text-center sm:max-w-md motion-reduce:animate-none">
         <div
           aria-hidden
-          className="flex items-center justify-center gap-4 text-gold motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:duration-500 [&>svg]:size-14"
+          className="relative flex items-center justify-center gap-4 text-gold motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:duration-500 [&>svg]:size-14"
         >
+          {card && row.kind === "gift" && <Fireworks gift />}
           ✦
           {row.kind === "gift" || row.finish ? (
             <Artwork item={design} finish={row.finish} />

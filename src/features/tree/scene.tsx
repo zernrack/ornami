@@ -1,3 +1,4 @@
+import { Fireworks } from "../reveal/fireworks";
 import { useLanguage } from "@/features/i18n/language";
 import {
   companions,
@@ -220,6 +221,7 @@ export default function Scene({
               <span className="absolute top-[41%] left-[10%] text-sm">✧</span>
             </div>
           )}
+          <Fireworks />
           <Canvas
             ref={canvas}
             frameloop="demand"

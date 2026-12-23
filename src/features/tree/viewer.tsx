@@ -5,6 +5,7 @@ import type { Appearance, Glow } from "./themes";
 import type { Placement } from "./ornaments/editor";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
+import { Fireworks } from "../reveal/fireworks";
 import { ChristmasTree } from "@/features/landing/christmas-tree";
 
 const Scene = dynamic(() => import("./scene"), {
@@ -21,7 +22,10 @@ export function StaticTree() {
 
   return (
     <div className="m-auto flex lg:col-start-2 lg:row-span-2 lg:row-start-1 w-full max-w-md flex-col items-center gap-2 text-center">
-      <ChristmasTree />
+      <div className="relative w-full">
+        <Fireworks />
+        <ChristmasTree />
+      </div>
       <p role="status" className="text-sm">
         {tr("3D is unavailable. Showing the illustrated tree.")}
       </p>

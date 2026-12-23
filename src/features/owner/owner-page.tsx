@@ -1,4 +1,5 @@
 "use client";
+import { ChristmasDay, FireworksControls } from "../reveal/fireworks";
 import { useLanguage } from "@/features/i18n/language";
 import { ShareTree } from "../sharing/share-tree";
 import { Collection } from "../reveal/collection";
@@ -420,6 +421,7 @@ export function OwnerPage() {
           )}
         </main>
       ) : (
+        <ChristmasDay tree={mode === "manage" ? tree : undefined}>
         <main
           className={`mx-auto grid max-w-7xl grid-cols-1 items-center gap-y-4 pb-8 lg:min-h-[calc(100svh-8rem)] lg:grid-cols-[44%_56%] lg:px-10 ${mode === "manage" ? "lg:grid-rows-[1fr_2fr]" : ""}`}
         >
@@ -465,6 +467,7 @@ export function OwnerPage() {
                   />
                 )}
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 lg:justify-start">
+                  <FireworksControls />
                   {tree.revealAt && tree.received.length > 0 && (
                     <button
                       className={link}
@@ -619,6 +622,7 @@ export function OwnerPage() {
             />
           )}
         </main>
+        </ChristmasDay>
       )}
     </div>
   );

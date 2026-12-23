@@ -70,6 +70,7 @@ export async function visit(
     name,
     ...(rows[0].viewOnly ? { viewOnly: true } : {}),
     themeId: rows[0].themeId,
+    serverNow: Date.now(),
     revealAt: rows[0].revealAt.toISOString(),
     glow: config.glow ?? "gold",
     ...(config.appearance

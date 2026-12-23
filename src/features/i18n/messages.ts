@@ -7,6 +7,9 @@ export const filipino: Readonly<Record<string, string>> = {
     "Hindi maipakita ang mga tema ng puno. Subukan ulit mamaya.",
   "We couldn’t load your trees. Please try again shortly.":
     "Hindi maipakita ang iyong mga puno. Subukan ulit mamaya.",
+  Fireworks: "Paputok",
+  "Fireworks on": "Naka-on ang paputok",
+  "Fireworks off": "Naka-off ang paputok",
   "Made with ❤️": "Ginawa nang may ❤️",
   "Play with pet": "Makipaglaro sa alaga",
   "Pause pet movement": "Ihinto ang galaw ng alaga",

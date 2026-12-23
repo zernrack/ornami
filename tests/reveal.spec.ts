@@ -207,3 +207,29 @@ test("switching to Filipino cannot open a sealed greeting or change the server d
     320,
   );
 });
+
+test("Christmas fireworks default on, respect motion and celebrate a successful gift read", async ({page}) => {
+  await page.setViewportSize({ width:390,height:844 });
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  const state = await setup(page);
+  const toggle = page.getByRole("button",{name:"Fireworks"});
+  await expect(toggle).toHaveAttribute("aria-pressed","true");
+  const sky = page.locator('[data-fireworks="opening"]');
+  await expect(sky).toBeVisible();
+  await expect(page.getByText("Maligayang Pasko!", {exact:true})).toHaveCount(1);
+  await page.waitForTimeout(850);
+  await page.screenshot({path:test.info().outputPath("christmas.png")});
+  expect(state.reads).toEqual([]);
+  await page.getByRole("button", { name: "Open Gift 1", exact: true }).tap();
+  await expect(page.getByRole("dialog").locator('[data-fireworks="gift"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await toggle.click();
+  await expect(sky).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("button",{name}).click();
+  await expect(toggle).toHaveAttribute("aria-pressed","false");
+  await toggle.click();
+  await expect(sky).toBeVisible();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await expect(sky).toHaveCount(0);
+});

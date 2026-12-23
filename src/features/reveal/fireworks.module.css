@@ -1,0 +1,40 @@
+.sky,
+.gift {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.burst {
+  position: absolute;
+  width: min(33%, 10rem);
+  opacity: 0;
+  animation: bloom 1.5s ease-out;
+}
+.gift .burst {
+  width: 3.5rem;
+  --height: 50%;
+}
+@keyframes bloom {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 15%) scale(0.04);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.15);
+  }
+  43% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.79);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -27%) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    animation: none;
+  }
+}
