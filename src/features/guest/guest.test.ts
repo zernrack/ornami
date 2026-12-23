@@ -264,7 +264,7 @@ it("fills every slot, then stores independent sealed gifts and enforces the fina
   const browser = secret();
   const first = {
     ...gift(),
-    finish: { color: "ube", trim: "mint", pattern: "diamonds" } as const,
+    finish: { color: "pink", trim: "pink", pattern: "diamonds" } as const,
   };
   const finish = { color: "lagoon", trim: "gold" } as const;
   await db.insert(placements).values(

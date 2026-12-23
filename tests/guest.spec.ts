@@ -280,6 +280,15 @@ test("a mobile guest keeps their selected keepsake, name and greeting when the l
     .locator("summary")
     .filter({ hasText: "Personalize wrapping" })
     .tap();
+  for (const label of ["Wrapping color", "Ribbon color"]) {
+    const pink = page.getByRole("group", { name: label }).getByRole("button", { name: "pink" });
+    await pink.tap();
+    await expect(pink).toHaveAttribute("aria-pressed", "true");
+  }
+  await expect(page.locator('summary svg:has([fill="#f65b9c"]):has([stroke="#ffb6d5"])')).toBeVisible();
+  await page.locator("details[open]").filter({ hasText: "Personalize wrapping" }).screenshot({
+    path: test.info().outputPath("pink.png"),
+  });
   await page.getByRole("button", { name: "ube", exact: true }).tap();
   await page.getByRole("button", { name: "mint", exact: true }).tap();
   await expect(page.locator('summary svg:has([fill="#9951ba"])')).toBeVisible();
