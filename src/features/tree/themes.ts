@@ -104,6 +104,7 @@ export type Companion = keyof typeof companions;
 export type Glow = keyof typeof lightStyles;
 export type Appearance = {
   companion?: Companion;
+  petNames?: Partial<Record<"aspin" | "puspin", string>>;
   topper?: keyof typeof toppers;
   base?: keyof typeof bases;
   environment?: keyof typeof environments;

@@ -1,4 +1,5 @@
 import "server-only";
+import { namedAppearance } from "../tree/pet-names";
 import { NeonHttpDatabase } from "drizzle-orm/neon-http";
 import { limits } from "../tree/ornaments/gifts";
 import { desc, eq, inArray, sql } from "drizzle-orm";
@@ -71,7 +72,12 @@ export async function visit(
     themeId: rows[0].themeId,
     revealAt: rows[0].revealAt.toISOString(),
     glow: config.glow ?? "gold",
-    ...(config.appearance ? { appearance: config.appearance } : {}),
+    ...(config.appearance
+      ? {
+          appearance:
+            config.appearance && namedAppearance(config.appearance, id),
+        }
+      : {}),
     slotIds: config.slotIds,
     available: designs
       .filter((d) => d.id === d.model && ornamentId.safeParse(d.id).success)

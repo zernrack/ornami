@@ -1,4 +1,6 @@
 import { paints, trims, patterns } from "../ornaments/finish";
+import { nameLimit } from "../pet-names";
+import { petKinds } from "../pet-motion";
 import { z } from "zod";
 import { slots, slotMap } from "../ornaments/anchors";
 import { catalog, ornament, type OrnamentId } from "../ornaments/catalog";
@@ -23,12 +25,29 @@ export function readFinish(value: unknown) {
   return finish.safeParse(value).data;
 }
 export const glow = option(lightStyles);
-export const appearance = z.strictObject({
-  companion: option(companions).optional(),
-  topper: option(toppers).optional(),
-  base: option(bases).optional(),
-  environment: option(environments).optional(),
-});
+const petName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(nameLimit)
+  .regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'-]*$/u);
+export const appearance = z
+  .strictObject({
+    petNames: z
+      .strictObject({ aspin: petName.optional(), puspin: petName.optional() })
+      .optional(),
+    companion: option(companions).optional(),
+    topper: option(toppers).optional(),
+    base: option(bases).optional(),
+    environment: option(environments).optional(),
+  })
+  .refine((value) =>
+    petKinds("both").every(
+      (kind) =>
+        !value.petNames?.[kind] ||
+        petKinds(value.companion ?? "none").includes(kind),
+    ),
+  );
 export const profile = "pasko-v1";
 const slotId = z.string().refine((id) => slotMap.has(id));
 export const configuration = z.strictObject({

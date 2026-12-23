@@ -1,4 +1,5 @@
 import "server-only";
+import { namedAppearance } from "../tree/pet-names";
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { greetingOperation } from "../reveal/service";
 import { removablePlacement } from "../tree/persistence/commands";
@@ -284,7 +285,9 @@ export async function manage(
           name: tree.name,
           themeId: tree.themeId,
           glow: tree.config.glow ?? "gold",
-          appearance: tree.config.appearance,
+          appearance:
+            tree.config.appearance &&
+            namedAppearance(tree.config.appearance, tree.id),
           inviteCode: tree.inviteCode,
           capacity: tree.config.slotIds.length,
           serverNow: owner.serverNow,

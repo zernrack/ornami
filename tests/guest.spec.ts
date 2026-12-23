@@ -345,7 +345,7 @@ test("existing trees show default and matching gifts with pet controls", async (
           tree: {
             ...tree,
             id,
-            appearance: { companion: "aspin" },
+            appearance: { companion: "aspin", petNames: { aspin: "Kidlat" } },
             capacity: 2,
             placements: [
               { id: "original", slotId: slotIds[0], ornamentId: "bell" },
@@ -376,7 +376,7 @@ test("existing trees show default and matching gifts with pet controls", async (
   }
   await expect(gifts.locator('rect[fill="#9951ba"][width="42"]')).toHaveCount(2);
   await page.locator("#invites ul").screenshot({ path: info.outputPath("gift-list.png") });
-  await expect(page.getByText("Aspin", { exact: true })).toBeVisible();
+  await expect(page.getByText("Kidlat", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Resume pet movement" }).click();
   await page.getByRole("button", { name: "Pause pet movement" }).click();
   await page.getByText("Tree settings").click();
