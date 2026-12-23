@@ -396,7 +396,7 @@ test("pets release their buffers and settle without a background render loop", a
   await click("Play with pet");
   await expect.poll(() => count("frames")).toBeGreaterThan(paused + 4);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.getByRole("button", { name: "Play with pet" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Play with pet" })).toBeHidden();
   await page.waitForTimeout(250);
   const settled = await count("frames");
   await page.waitForTimeout(300);
