@@ -74,6 +74,7 @@ export function OwnerPage() {
   const [revision, bump] = useState(0);
   const [mode, setMode] = useState<Mode>("list");
   const capture = useRef<(() => ImageData) | null>(null);
+  const [officialLink, setOfficialLink] = useState("");
   const [attempt, retry] = useState(0);
   const [home, setHome] = useState<Reply>();
   const [tree, setTree] = useState<ManagedTree>();
@@ -94,6 +95,8 @@ export function OwnerPage() {
 
   useEffect(() => {
     let active = true;
+    const query = new URLSearchParams(location.search);
+    const creating = query.has("new");
     fragment.current ??= location.hash.slice(1);
     const params = new URLSearchParams(fragment.current);
     if (location.hash) history.replaceState(null, "", location.pathname);
@@ -105,11 +108,7 @@ export function OwnerPage() {
     call({ action: "home" })
       .then((data) => {
         if (!active) return;
-        if (
-          location.search === "?new" &&
-          !incoming &&
-          !Array.isArray(data.themes)
-        )
+        if (creating && !incoming && !Array.isArray(data.themes))
           throw new RequestError(503);
         setHome(data);
         setThemeId(data.themes?.[0]?.id ?? pasko.id);
@@ -117,16 +116,31 @@ export function OwnerPage() {
           fragment.current = null;
           setToken(incoming);
           setMode(params.has("verify") ? "verify" : "recover");
-        } else if (location.search === "?new") setMode("create");
-        else if (location.search === "?restore") setMode("code");
+        } else if (creating) setMode("create");
+        else if (query.has("restore")) setMode("code");
       })
-      .catch(() => {
-        if (active)
-          setError(
-            location.search === "?new"
-              ? "We couldn’t load the tree themes. Check your connection and try again."
-              : "We couldn’t load your trees. Check your connection and try again.",
-          );
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof RequestError && err.status === 403) {
+          const origin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
+          if (origin?.startsWith("https://") && origin !== location.origin) {
+            // Never forward fragments, recovery credentials or tracking parameters.
+            setOfficialLink(origin + (creating && !incoming ? "/trees?new" : "/trees"));
+            setError("This address can’t load trees. Open Ornami on its official site.");
+          } else {
+            setError("Open this page in your regular browser and try again.");
+          }
+          return;
+        }
+        if (err instanceof RequestError && err.status === 429) {
+          setError(err.message);
+          return;
+        }
+        setError(
+          creating && !incoming
+            ? "We couldn’t load the tree themes. Please try again shortly."
+            : "We couldn’t load your trees. Please try again shortly.",
+        );
       });
     return () => {
       active = false;
@@ -373,9 +387,15 @@ export function OwnerPage() {
                   )}
                 </p>
               )}
+              {officialLink && (
+                <a className={link} href={officialLink} referrerPolicy="no-referrer">
+                  {officialLink}
+                </a>
+              )}
               <Button
                 size="hero"
                 onClick={() => {
+                  setOfficialLink("");
                   setError("");
                   setHome(undefined);
                   retry((n) => n + 1);
