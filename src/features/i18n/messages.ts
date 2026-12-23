@@ -353,6 +353,7 @@ export const filipino: Readonly<Record<string, string>> = {
   stripes: "Guhit",
   diamonds: "Diyamante",
   ruby: "Rubi",
+  pink: "Kulay rosas",
   lagoon: "Turkesa",
   ube: "Ube",
   mango: "Mangga",
