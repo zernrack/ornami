@@ -2,12 +2,18 @@ import { expect, it } from "vitest";
 import { duration, trail } from "./pet-motion";
 import { giftPose, limits } from "./ornaments/gifts";
 
-it("crosses behind the skirt and keeps clear of the entire gift ring", () => {
+it("walks through the front and back of a full circle outside the gifts", () => {
   const gifts = Array.from({ length: limits.visibleGifts }, (_, i) => giftPose(i));
   for (const side of [-1, 1]) {
+    const middle = trail(side, 3.29, 0.5);
+    expect(middle.z).toBeCloseTo(side * 3.29);
+    expect(Math.sin(middle.yaw)).toBeCloseTo(-side);
     for (let i = 0; i <= 100; i++) {
-      const { x, z } = trail(side, 3.29, i / 100);
-      expect(z).toBeLessThanOrEqual(0);
+      const { x, z, yaw } = trail(side, 3.29, i / 100);
+      expect(z * side).toBeGreaterThanOrEqual(0);
+      expect(Math.hypot(x, z)).toBeCloseTo(3.29);
+      if (i >= 10 && i <= 90)
+        expect(z * Math.sin(yaw) - x * Math.cos(yaw)).toBeCloseTo(-3.29);
       for (const { position: [gx, , gz] } of gifts)
         expect(Math.hypot(x - gx, z - gz)).toBeGreaterThan(1);
     }

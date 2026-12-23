@@ -15,16 +15,18 @@ function ease(x: number) {
   return t * t * (3 - 2 * t);
 }
 
-// Travel behind the tree in camera space. End each crossing facing the gifts.
+// Right to left across the front, then left to right behind the tree.
+// Turn in place at each rest stop, then face the tangent while walking.
 export function trail(side: number, radius: number, progress: number) {
   const t = clamp((progress - 0.1) / 0.8);
   const angle = Math.PI * t;
   const turn = ease(progress * 10) * ease((1 - progress) * 10);
-  const facing = -0.52 * (1 - 2 * t);
+  const facing = -side * 0.52 * (1 - 2 * t);
+  const tangent = (side < 0 ? Math.PI : 0) - angle;
   return {
     x: side * radius * Math.cos(angle),
-    z: -radius * Math.sin(angle),
-    yaw: side * (facing + turn * (angle - Math.PI - facing)),
+    z: side * radius * Math.sin(angle),
+    yaw: facing + turn * (tangent - facing),
     stride: Math.min(1, t * 24, (1 - t) * 24),
     distance: radius * angle,
   };
