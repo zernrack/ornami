@@ -384,7 +384,16 @@ test("pets release their buffers and settle without a background render loop", a
   const start = await count("frames");
   await click("Puspin");
   await expect.poll(() => count("frames")).toBeGreaterThan(start + 4);
+  await click("Pause pet movement");
+  await page.waitForTimeout(250);
+  const paused = await count("frames");
+  await page.waitForTimeout(300);
+  expect(await count("frames")).toBe(paused);
+  await click("Resume pet movement");
+  await click("Play with pet");
+  await expect.poll(() => count("frames")).toBeGreaterThan(paused + 4);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.getByRole("button", { name: "Play with pet" })).toHaveCount(0);
   await page.waitForTimeout(250);
   const settled = await count("frames");
   await page.waitForTimeout(300);

@@ -8,6 +8,9 @@ export const filipino: Readonly<Record<string, string>> = {
   "We couldn’t load your trees. Please try again shortly.":
     "Hindi maipakita ang iyong mga puno. Subukan ulit mamaya.",
   "Made with ❤️": "Ginawa nang may ❤️",
+  "Play with pet": "Makipaglaro sa alaga",
+  "Pause pet movement": "Ihinto ang galaw ng alaga",
+  "Resume pet movement": "Ituloy ang galaw ng alaga",
   Pet: "Alaga",
   "No pet": "Wala",
   Aspin: "Aspin",

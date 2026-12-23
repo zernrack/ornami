@@ -16,6 +16,7 @@ import { Canvas } from "@react-three/fiber";
 import {
   Minus,
   Pause,
+  PawPrint,
   Play,
   Plus,
   RotateCcw,
@@ -77,6 +78,9 @@ export default function Scene({
   const [reduced, setReduced] = useState(
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  const [petPaused, setPetPaused] = useState(false);
+  const portrait = useRef<(() => () => void) | null>(null);
+  const playPet = useRef<(() => void) | null>(null);
   const orbit = useRef<Orbit>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pause = useCallback(() => setSpinning(false), []);
@@ -250,7 +254,9 @@ export default function Scene({
                 key={pet}
                 kind={pet}
                 gifts={giftCount > 0}
-                reduced={reduced}
+                reduced={reduced || petPaused}
+                portrait={portrait}
+                play={playPet}
               />
             )}
             <Decorations
@@ -259,7 +265,9 @@ export default function Scene({
               giftFinishes={giftFinishes}
               placements={previewOnly && saved ? saved : state.placements}
             />
-            {capture && !inspect && <CaptureFrame capture={capture} />}
+            {capture && !inspect && (
+              <CaptureFrame portrait={portrait} capture={capture} />
+            )}
             <ProjectSlots layer={layer} />
             <CameraControls
               hasPet={hasPet}
@@ -270,6 +278,35 @@ export default function Scene({
               pause={pause}
             />
           </Canvas>
+          {hasPet && !reduced && (
+            <div className="absolute top-1 right-1 flex rounded-full bg-background/95 shadow-sm">
+              <Button
+                size="icon-lg"
+                className="size-11 rounded-full"
+                variant="ghost"
+                disabled={petPaused}
+                aria-label={tr("Play with pet")}
+                title={tr("Play with pet")}
+                onClick={() => playPet.current?.()}
+              >
+                <PawPrint aria-hidden />
+              </Button>
+              <Button
+                size="icon-lg"
+                className="size-11 rounded-full"
+                variant="ghost"
+                aria-label={tr(
+                  petPaused ? "Resume pet movement" : "Pause pet movement",
+                )}
+                title={tr(
+                  petPaused ? "Resume pet movement" : "Pause pet movement",
+                )}
+                onClick={() => setPetPaused((value) => !value)}
+              >
+                {petPaused ? <Play aria-hidden /> : <Pause aria-hidden />}
+              </Button>
+            </div>
+          )}
           {reveal && (
             <RevealButtons layer={layer} reveal={reveal} pause={pause} />
           )}
