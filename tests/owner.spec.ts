@@ -19,7 +19,7 @@ test("phone creation, private handoff, settings and deliberate deletion", async 
     expect(route.request().headers()["x-ornami"]).toBe("1");
     if (
       command.action === "open" &&
-      actions.filter((a) => a === "open").length === 1
+      actions.filter((a) => a === "open").length <= 2
     )
       return route.fulfill({ status: 503, json: {} });
     if (command.action === "add")
@@ -457,4 +457,27 @@ test("private code replacement is deliberate, copyable and scoped to the chosen 
     page.getByRole("button", { name: "Palitan ang pribadong code" }),
   ).toBeVisible();
   expect(replacements).toBe(1);
+});
+
+test("creation survives a temporary outage and extra link parameters", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/owner", (route) => {
+    if (++attempts === 1) return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({ json: { trees: [], themes } });
+  });
+  await page.goto("/trees?new&fbclid=example");
+  await expect(page.getByRole("button", { name: "Continue to details" })).toBeVisible();
+  expect(attempts).toBe(2);
+});
+
+test("owner loading respects security and rate-limit errors", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/owner", (route) =>
+    route.fulfill({ status: ++attempts === 1 ? 403 : 429, json: {} }),
+  );
+  await page.goto("/trees?new");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(/regular browser|official site/);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("15 minutes");
+  expect(attempts).toBe(2);
 });

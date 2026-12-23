@@ -22,7 +22,37 @@ export async function call(
   command: Command,
   challenge?: string,
 ): Promise<Reply> {
+  if (command.action !== "home" && command.action !== "open")
+    return send(command, challenge);
+
+  // Only retry read-only commands. Never replay a mutation or Turnstile proof.
+  const read = async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      return await send(command, undefined, controller.signal);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  try {
+    return await read();
+  } catch (error) {
+    if (error instanceof RequestError && ![502, 503, 504].includes(error.status))
+      throw error;
+    if (globalThis.navigator?.onLine === false) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return read();
+  }
+}
+
+async function send(
+  command: Command,
+  challenge?: string,
+  signal?: AbortSignal,
+): Promise<Reply> {
   const response = await fetch("/api/owner", {
+    signal,
     method: "POST",
     cache: "no-store",
     credentials: "same-origin",

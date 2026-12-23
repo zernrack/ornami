@@ -1,4 +1,12 @@
 export const filipino: Readonly<Record<string, string>> = {
+  "This address can’t load trees. Open Ornami on its official site.":
+    "Hindi maipakita ang mga puno sa address na ito. Buksan ang opisyal na site ng Ornami.",
+  "Open this page in your regular browser and try again.":
+    "Buksan ang pahinang ito sa karaniwan mong browser at subukan ulit.",
+  "We couldn’t load the tree themes. Please try again shortly.":
+    "Hindi maipakita ang mga tema ng puno. Subukan ulit mamaya.",
+  "We couldn’t load your trees. Please try again shortly.":
+    "Hindi maipakita ang iyong mga puno. Subukan ulit mamaya.",
   "Made with ❤️": "Ginawa nang may ❤️",
   Pet: "Alaga",
   "No pet": "Wala",
@@ -202,8 +210,6 @@ export const filipino: Readonly<Record<string, string>> = {
   Restore: "Bawiin",
   "Keep it": "Itago",
   Tree: "Mga setting",
-  "We couldn’t load your trees. Check your connection and try again.":
-    "Hindi ma-load ang mga puno. Suriin ang koneksiyon at subukan ulit.",
   "Connection lost. Check My trees before trying again.":
     "Naputol ang koneksiyon. Tingnan muna ang Mga puno ko bago sumubok ulit.",
   "If that email is verified, a private link will arrive shortly. Check your inbox and spam folder.":
@@ -225,8 +231,6 @@ export const filipino: Readonly<Record<string, string>> = {
   "Tree name": "Pangalan ng puno",
   "Our family Christmas…": "Pasko ng pamilya…",
   Theme: "Tema",
-  "We couldn’t load the tree themes. Check your connection and try again.":
-    "Hindi namin ma-load ang mga tema. Suriin ang koneksyon at subukang muli.",
   "No themes are available for new trees right now. Please check again later.":
     "Wala pang magagamit na tema para sa mga bagong puno. Balikan ito mamaya.",
   "Contact support": "Humingi ng tulong",
