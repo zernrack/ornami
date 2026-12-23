@@ -1,6 +1,6 @@
 import type { Finish } from "./finish";
 import { facesViewer, nextAnchor, slotMap } from "./anchors";
-import { ornament, type OrnamentId } from "./catalog";
+import { paintable, ornament, type OrnamentId } from "./catalog";
 
 export interface Placement {
   finish?: Finish;
@@ -26,6 +26,7 @@ export const initialEditor: Editor = {
 
 export type Action =
   | { type: "add"; ornamentId: OrnamentId; azimuth: number }
+  | { type: "paint"; color: Finish["color"] }
   | { type: "select"; id: string }
   | { type: "attach"; slotId: string }
   | { type: "move" | "remove" | "cancel" | "undo" | "reset" };
@@ -75,6 +76,27 @@ export function editor(state: Editor, action: Action): Editor {
         selection: { kind: "edit", id: action.id },
         message: "",
       };
+    case "paint": {
+      if (
+        !selected ||
+        selection?.kind !== "edit" ||
+        !paintable.includes(selected.ornamentId) ||
+        selected.finish?.color === action.color
+      )
+        return state;
+      return {
+        ...state,
+        previous: placements,
+        placements: placements.map((p) =>
+          p.id === selected.id
+            ? {
+                ...p,
+                finish: action.color ? { color: action.color } : undefined,
+              }
+            : p,
+        ),
+      };
+    }
     case "move": {
       if (
         !selected ||

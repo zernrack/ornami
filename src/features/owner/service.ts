@@ -1,4 +1,5 @@
 import "server-only";
+import { paintable } from "../tree/ornaments/catalog";
 import { namedAppearance } from "../tree/pet-names";
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { greetingOperation } from "../reveal/service";
@@ -322,6 +323,24 @@ export async function manage(
   }
   const scope = (id: string) =>
     and(eq(placements.treeId, treeId), eq(placements.id, id), authorized);
+  if (input.action === "paint") {
+    const [row] = await db
+      .update(placements)
+      .set({ finish: input.color ? { color: input.color } : null })
+      .where(
+        and(
+          scope(input.placementId),
+          eq(placements.kind, "hanging"),
+          inArray(placements.ornamentId, paintable),
+          isNull(placements.guestKey),
+          isNull(placements.submissionKey),
+          sql`not exists (select 1 from sealed_greetings where placement_id = ${placements.id})`,
+        ),
+      )
+      .returning({ id: placements.id });
+    if (!row) throw new Denied(409);
+    return { body: {} };
+  }
   if (input.action === "remove") {
     const target = tree.placements.find((p) => p.id === input.placementId);
     if (
