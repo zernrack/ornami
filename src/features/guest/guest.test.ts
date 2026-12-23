@@ -541,6 +541,16 @@ it("restyles a legacy tree without changing sealed gifts, hanging contributions 
   const open = async () =>
     (await manage(db, { action: "open", treeId }, auth, send)).body.tree!;
   const original = await open();
+  for (const item of original.received ?? []) {
+    await expect(
+      manage(
+        db,
+        { action: "paint", treeId, placementId: item.id, color: "pink" },
+        auth,
+        send,
+      ),
+    ).rejects.toMatchObject({ status: 409 });
+  }
   expect(original.received).toHaveLength(2);
   const appearance = {
     companion: "puspin",

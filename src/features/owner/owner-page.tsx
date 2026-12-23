@@ -125,8 +125,12 @@ export function OwnerPage() {
           const origin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
           if (origin?.startsWith("https://") && origin !== location.origin) {
             // Never forward fragments, recovery credentials or tracking parameters.
-            setOfficialLink(origin + (creating && !incoming ? "/trees?new" : "/trees"));
-            setError("This address can’t load trees. Open Ornami on its official site.");
+            setOfficialLink(
+              origin + (creating && !incoming ? "/trees?new" : "/trees"),
+            );
+            setError(
+              "This address can’t load trees. Open Ornami on its official site.",
+            );
           } else {
             setError("Open this page in your regular browser and try again.");
           }
@@ -388,7 +392,11 @@ export function OwnerPage() {
                 </p>
               )}
               {officialLink && (
-                <a className={link} href={officialLink} referrerPolicy="no-referrer">
+                <a
+                  className={link}
+                  href={officialLink}
+                  referrerPolicy="no-referrer"
+                >
                   {officialLink}
                 </a>
               )}
@@ -533,13 +541,7 @@ export function OwnerPage() {
               available={mode === "manage" ? home.available : undefined}
               capture={mode === "manage" ? capture : undefined}
               key={mode + tree?.id + revision}
-              receivedGiftIds={tree?.placements
-                .filter(
-                  (p) =>
-                    p.ornamentId === "gift" &&
-                    tree.received?.some((r) => r.id === p.id),
-                )
-                .map((p) => p.id)}
+              receivedIds={tree?.received?.map((r) => r.id)}
               giftFinishes={tree?.received
                 ?.filter((r) => r.kind === "gift")
                 .reverse()

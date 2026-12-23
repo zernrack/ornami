@@ -69,7 +69,7 @@ export default function Scene({
   reveal,
   giftCount = 0,
   giftFinishes,
-  receivedGiftIds,
+  receivedIds,
 }: ViewerProps & { fallback: ReactNode }) {
   const { tr } = useLanguage();
 
@@ -382,11 +382,7 @@ export default function Scene({
           </details>
         )}
         {!previewOnly && (
-          <Instructions
-            state={state}
-            act={act}
-            receivedGiftIds={receivedGiftIds}
-          />
+          <Instructions state={state} act={act} receivedIds={receivedIds} />
         )}
         {process.env.NODE_ENV === "development" && !previewOnly && (
           <label className="mx-auto flex min-h-11 w-fit items-center gap-2 text-sm">

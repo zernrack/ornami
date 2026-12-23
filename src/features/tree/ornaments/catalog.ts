@@ -95,6 +95,14 @@ export const catalog = [
 export type Ornament = (typeof catalog)[number];
 export type OrnamentId = Ornament["id"];
 
+export const paintable: OrnamentId[] = [
+  "bauble",
+  "bell",
+  "parol",
+  "envelope",
+  "capiz-star",
+];
+
 export function ornament(id: OrnamentId) {
   return catalog.find((item) => item.id === id)!;
 }

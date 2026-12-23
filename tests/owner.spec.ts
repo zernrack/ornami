@@ -22,6 +22,10 @@ test("phone creation, private handoff, settings and deliberate deletion", async 
       actions.filter((a) => a === "open").length <= 2
     )
       return route.fulfill({ status: 503, json: {} });
+    if (command.action === "paint") {
+      expect(command).toEqual({ action: "paint", treeId, placementId: "owner-1", color: "pink" });
+      return route.fulfill({ json: {} });
+    }
     if (command.action === "add")
       return route.fulfill({
         json: {
@@ -80,6 +84,14 @@ test("phone creation, private handoff, settings and deliberate deletion", async 
     .click();
   await expect(page.getByText("1 / 50 placed")).toBeVisible();
   expect(actions).toContain("add");
+  await page.getByRole("button", { name: /Edit Mini parol/ }).press("Enter");
+  const pink = page.getByRole("button", { name: "pink", exact: true });
+  await pink.click();
+  await expect(pink).toHaveAttribute("aria-pressed", "true");
+  expect(actions).toContain("paint");
+  await page.getByRole("region", { name: "Interactive tree" }).screenshot({
+    path: test.info().outputPath("pink-parol.png"),
+  });
   await page
     .getByLabel("Ornament picker")
     .screenshot({ path: test.info().outputPath("picker.png") });

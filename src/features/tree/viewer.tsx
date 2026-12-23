@@ -60,7 +60,7 @@ export interface ViewerProps {
   previewOnly?: boolean;
   giftCount?: number;
   giftFinishes?: readonly (Placement["finish"] | null)[];
-  receivedGiftIds?: readonly string[];
+  receivedIds?: readonly string[];
   publicTree?: boolean;
   saved?: readonly Placement[];
   persist?: (
