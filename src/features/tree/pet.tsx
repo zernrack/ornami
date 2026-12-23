@@ -259,12 +259,12 @@ export const Pet = memo(function Pet({
   useLayoutEffect(() => {
     const radius = gifts ? 3.29 : 2.61;
     let side = 1;
-    let activity: Activity = "look";
+    let activity: Activity = "walk";
     let progress = 0;
     let timer: number;
     let visible = true;
     let last = performance.now();
-    let nextWalk = true;
+    let crossings = 0;
     let waiting = false;
     let queued = false;
     const paint = () => model.pose(side, radius, activity, progress);
@@ -287,7 +287,11 @@ export const Pet = memo(function Pet({
         timer = window.setTimeout(tick, 1000 / 24);
         return;
       }
-      if (activity === "walk") side *= -1;
+      const arrived = activity === "walk";
+      if (arrived) {
+        side *= -1;
+        crossings++;
+      }
       if (queued) {
         queued = false;
         start("play");
@@ -296,13 +300,11 @@ export const Pet = memo(function Pet({
       activity = "look";
       progress = 0;
       waiting = true;
-      // Sleep between short bursts. No animation loop while the scene is idle.
+      // Keep the first round trip predictable. Occasionally nap on later laps.
+      const nap = crossings > 1 && Math.random() < 0.3;
       timer = window.setTimeout(
-        () => {
-          start(nextWalk ? "walk" : Math.random() < 0.5 ? "look" : "sleep");
-          nextWalk = !nextWalk;
-        },
-        nextWalk ? 3500 + Math.random() * 3500 : 7000 + Math.random() * 8000,
+        () => start(arrived ? (nap ? "sleep" : "look") : "walk"),
+        1000 + Math.random() * 500,
       );
     }
     function start(next: Activity) {
