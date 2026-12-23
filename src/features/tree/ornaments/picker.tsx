@@ -13,7 +13,9 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Artwork } from "./artwork";
-import { catalog, ornament } from "./catalog";
+import { Swatches } from "./swatches";
+import { paints } from "./finish";
+import { catalog, ornament, paintable } from "./catalog";
 import { capacity, slots } from "./anchors";
 import { selectedPlacement, type Action, type Editor } from "./editor";
 
@@ -149,8 +151,8 @@ export function Picker({
 export function Instructions({
   state,
   act,
-  receivedGiftIds,
-}: Props & Pick<ViewerProps, "receivedGiftIds">) {
+  receivedIds,
+}: Props & Pick<ViewerProps, "receivedIds">) {
   const { tr } = useLanguage();
 
   const selected = selectedPlacement(state);
@@ -167,7 +169,9 @@ export function Instructions({
           >
             {tr("Move")}
           </Button>
-          {!receivedGiftIds?.includes(selected.id) && (
+          {!(
+            selected.ornamentId === "gift" && receivedIds?.includes(selected.id)
+          ) && (
             <Button
               className="min-h-11"
               variant="ghost"
@@ -200,6 +204,19 @@ export function Instructions({
           <X aria-hidden />
         </Button>
       )}
+      {selected &&
+        state.selection?.kind === "edit" &&
+        paintable.includes(selected.ornamentId) &&
+        !receivedIds?.includes(selected.id) && (
+          <div className="flex w-full justify-center">
+            <Swatches
+              label="Ornament color"
+              colors={paints}
+              selected={selected.finish?.color}
+              choose={(color) => act({ type: "paint", color })}
+            />
+          </div>
+        )}
     </div>
   );
 }

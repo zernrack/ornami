@@ -119,6 +119,28 @@ it("scopes edits, decorations, deletion, multiple sessions and guest reads", asy
   expect(added.status).toBe(200);
   const placement = added.body.placement;
   expect(placement).toMatchObject({ ornamentId: "bell", slotId: add.slotId });
+  const paint = {
+    action: "paint",
+    treeId,
+    placementId: placement.id,
+    color: "pink",
+  } as const;
+  expect((await run(paint, b.cookie)).status).toBe(401);
+  expect((await run({ ...paint, treeId: b.body.treeId }, both)).status).toBe(
+    409,
+  );
+  expect(
+    (await run({ ...paint, color: "#abc" } as unknown as Command, both)).status,
+  ).toBe(400);
+  expect((await run(paint, both)).status).toBe(200);
+  expect(
+    (await run({ action: "open", treeId }, both)).body.tree.placements,
+  ).toMatchObject([{ ...placement, finish: { color: "pink" } }]);
+  expect((await run({ ...paint, color: null }, both)).status).toBe(200);
+  expect(
+    (await run({ action: "open", treeId }, both)).body.tree.placements[0]
+      .finish,
+  ).toBeUndefined();
   expect((await run(add, both)).status).toBe(409);
   expect(
     (

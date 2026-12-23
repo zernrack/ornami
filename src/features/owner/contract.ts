@@ -1,3 +1,4 @@
+import { paints } from "../tree/ornaments/finish";
 import { z } from "zod";
 import type { Appearance } from "../tree/themes";
 import { ornamentId, appearance, glow } from "../tree/persistence/validation";
@@ -60,6 +61,12 @@ export const requests = z.discriminatedUnion("action", [
   }),
   z.strictObject({ action: z.literal("logout"), treeId }),
   z.strictObject({ action: z.literal("add"), treeId, ornamentId, slotId }),
+  z.strictObject({
+    action: z.literal("paint"),
+    treeId,
+    placementId: z.uuid(),
+    color: z.enum(Object.keys(paints) as (keyof typeof paints)[]).nullable(),
+  }),
   z.strictObject({
     action: z.literal("move"),
     treeId,

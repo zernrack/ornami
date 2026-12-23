@@ -38,7 +38,10 @@ export async function call(
   try {
     return await read();
   } catch (error) {
-    if (error instanceof RequestError && ![502, 503, 504].includes(error.status))
+    if (
+      error instanceof RequestError &&
+      ![502, 503, 504].includes(error.status)
+    )
       throw error;
     if (globalThis.navigator?.onLine === false) throw error;
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -87,7 +90,21 @@ export async function decorate(
     const moved = next.find((p) =>
       before.some((old) => old.id === p.id && old.slotId !== p.slotId),
     );
-    if (!moved) throw new RequestError(400);
+    if (!moved) {
+      const painted = next.find((p) =>
+        before.some(
+          (old) => old.id === p.id && old.finish?.color !== p.finish?.color,
+        ),
+      );
+      if (!painted) throw new RequestError(400);
+      await call({
+        action: "paint",
+        treeId,
+        placementId: painted.id,
+        color: painted.finish?.color ?? null,
+      });
+      return next;
+    }
     await call({
       action: "move",
       treeId,
