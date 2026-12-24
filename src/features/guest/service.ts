@@ -139,8 +139,8 @@ export async function contribute(
    where design.available and design.model=design.id
    on conflict do nothing returning id
  )
- insert into sealed_greetings(placement_id,sender,message,reveal_at)
- select added.id,${sender || null},${message},target.reveal_at
+ insert into sealed_greetings(placement_id,sender,message,reveal_at,allow_sharing)
+ select added.id,${sender || null},${message},target.reveal_at,${input.allowSharing === true}
  from added cross join target returning placement_id`;
   // Neon HTTP batches execute as one transaction. Local PostgreSQL tests use
   // the interactive transaction API to run the same statements in order.

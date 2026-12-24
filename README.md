@@ -221,9 +221,11 @@ With Google Chrome already installed, skip the browser download and use `PLAYWRI
 
 ## Production rollout
 
+Apply migration `0007_wish_consent` before deploying the wish editor. It adds `sealed_greetings.allow_sharing` with a default of false. Previously sent greetings remain private. A guest can opt in when sending a new gift. After opening it, the owner can preview and export a single wish locally. Ordinary tree exports never include wishes.
+
 Release approval, production database changes and production secret changes are separate steps. No build, startup or deployment command applies migrations.
 
-Follow the [Christmas 2026 launch checks and rollback procedure](docs/launch-2026/README.md). Review migrations 0000–0006. Apply the additive `0006_guest_finishes` migration before deploying the personalized guest editor. It adds nullable `tree_ornaments.finish` JSONB. Existing rows need no backfill and keep their catalog colors or theme wrapping. Only after explicit production approval use the direct `DATABASE_URL_PRODUCTION` in a separate administrative shell and run `ORNAMI_DB_TARGET=production bun run db:migrate:production`. Production runtime uses only `DATABASE_URL_POOLED`. Provision both enabled themes and all nine matching ornaments separately. Never use development seed scripts on production.
+Follow the [Christmas 2026 launch checks and rollback procedure](docs/launch-2026/README.md). Review migrations 0000–0007. Apply the additive `0006_guest_finishes` migration before deploying the personalized guest editor. It adds nullable `tree_ornaments.finish` JSONB. Existing rows need no backfill and keep their catalog colors or theme wrapping. Only after explicit production approval use the direct `DATABASE_URL_PRODUCTION` in a separate administrative shell and run `ORNAMI_DB_TARGET=production bun run db:migrate:production`. Production runtime uses only `DATABASE_URL_POOLED`. Provision both enabled themes and all nine matching ornaments separately. Never use development seed scripts on production.
 
 ### Check and initialize the production catalog
 

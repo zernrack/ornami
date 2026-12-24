@@ -150,6 +150,7 @@ export const greetings = pgTable(
       .references(() => placements.id, { onDelete: "cascade" }),
     sender: text("sender"),
     message: text("message").notNull(),
+    allowSharing: boolean("allow_sharing").notNull().default(false),
     revealAt: timestamp("reveal_at", { withTimezone: true }).notNull(),
     openedAt: timestamp("opened_at", { withTimezone: true }),
     contributedAt: timestamp("contributed_at", { withTimezone: true })

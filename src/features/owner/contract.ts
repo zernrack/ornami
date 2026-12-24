@@ -107,6 +107,7 @@ export interface ManagedTree extends Summary {
   pending: boolean;
 }
 export interface GreetingCardData {
+  allowSharing: boolean;
   sender: string | null;
   message: string;
   openedAt: string | null;

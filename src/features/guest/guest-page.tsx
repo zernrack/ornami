@@ -127,6 +127,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
   const [model, setModel] = useState<OrnamentId>();
   const [draft, setDraft] = useState<Finish>({});
   const [sender, setSender] = useState("");
+  const [allowSharing, setAllowSharing] = useState(false);
   const [message, setMessage] = useState("");
   const [proof, setProof] = useState("");
   const [round, setRound] = useState(0);
@@ -166,6 +167,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
           kind: "gift",
           sender,
           message,
+          allowSharing,
           challenge: proof,
         });
       } catch (e) {
@@ -274,7 +276,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
               {tree.ownGift
                 ? tr("Your gift is under the tree.")
                 : tr("Your ornament is on the tree.")}{" "}
-              {tr("Your greeting is private to the tree owner.")}
+              {tr("Only the owner can open your greeting.")}
             </p>
             <InviteActions guest code={code} />
             <Link
@@ -375,6 +377,21 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
                 "/500 · The owner sees your name now and can read your greeting from Christmas Day.",
               )}
             </p>
+            <label className="flex min-h-11 items-start gap-3 rounded-xl border border-gold/40 p-3 text-left text-sm">
+              <input
+                type="checkbox"
+                name="allowSharing"
+                className="mt-0.5 size-5 shrink-0 accent-primary"
+                checked={allowSharing}
+                onChange={(e) => setAllowSharing(e.target.checked)}
+              />
+              <span>
+                {tr(
+                  "Allow the owner to share my greeting and display name publicly after opening.",
+                )}{" "}
+                <strong>{tr("Optional")}</strong>
+              </span>
+            </label>
             <Button type="submit" size="hero" disabled={!message.trim()}>
               {tr("Review gift")}
             </Button>
@@ -397,6 +414,13 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
               {tr("Your")} {tr("gift")}{" "}
               {tr(
                 "will be public. Once sealed, your greeting can’t be edited.",
+              )}
+            </p>
+            <p className="font-medium">
+              {tr(
+                allowSharing
+                  ? "Sharing allowed after opening"
+                  : "Private greeting · sharing off",
               )}
             </p>
             <Challenge key={round} siteKey={tree.siteKey} onToken={setProof} />

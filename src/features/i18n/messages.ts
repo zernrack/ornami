@@ -1,4 +1,24 @@
 export const filipino: Readonly<Record<string, string>> = {
+  "Allow the owner to share my greeting and display name publicly after opening.":
+    "Payagan ang may-ari na ibahagi sa publiko ang pagbati at pangalan ko matapos itong buksan.",
+  "Only the owner can open your greeting.":
+    "Ang may-ari lang ang makapagbubukas ng pagbati mo.",
+  "Sharing allowed after opening": "Puwedeng ibahagi matapos buksan",
+  "Private greeting · sharing off":
+    "Pribadong pagbati · hindi puwedeng ibahagi",
+  "Share a Christmas wish": "Magbahagi ng pamasko",
+  "A Christmas wish": "Isang pagbati sa Pasko",
+  "Check the message for personal details before sharing.":
+    "Tingnan kung may personal na detalye ang mensahe bago ibahagi.",
+  "Lantern night": "Gabi ng mga parol",
+  "Show tree & pet names": "Ipakita ang puno at pangalan ng mga alaga",
+  "With": "Kasama",
+  "Show tree": "Ipakita ang puno",
+  "Sender name": "Nagpadala",
+  "Couldn’t make this card. Try Story or turn off Show tree.":
+    "Hindi magawa ang card. Subukan ang Story o alisin ang puno.",
+  "Christmas wish preview": "Preview ng pagbati sa Pasko",
+  "Preparing your wish…": "Inihahanda ang pagbati…",
   "This address can’t load trees. Open Ornami on its official site.":
     "Hindi maipakita ang mga puno sa address na ito. Buksan ang opisyal na site ng Ornami.",
   "Open this page in your regular browser and try again.":

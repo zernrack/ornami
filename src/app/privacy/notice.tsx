@@ -13,8 +13,8 @@ const copy = {
     "Makikita agad ng may-ari ang pangalan mo kung naglagay ka nito, pati ang oras ng pagpapadala. Nakaimbak ang pagbati kasama ng palamuti. Mababasa ito ng may-ari pagsapit ng hatinggabi ng Disyembre 25 sa Maynila para sa Paskong iyon. Agad mababasa ang mga susunod na pagbati. May kontrol sa access sa mga mensahe pero walang end-to-end encryption.",
   ],
   cards: [
-    "Story and square images are made on your device. They include public tree details and the invite link or code. Disabling an invite stops new visits through that link. We can’t recall copies or screenshots.",
-    "Ginagawa sa device mo ang mga larawan para sa Story at parisukat na post. Kasama ang pampublikong detalye ng puno at link o code ng imbitasyon. Kapag pinatay ang imbitasyon, hindi na magagamit ang link sa pagbisita. Hindi na mababawi ang mga kopya o screenshot.",
+    "We store your sharing choice with your greeting. Only if you opt in can the owner make a shareable image of your opened greeting, including your optional display name. Sharing is off by default. Downloaded copies may remain after deletion. Cards are made on your device. Ordinary tree cards exclude messages. They include public tree details and the invite link or code. Disabling an invite stops new visits through that link. We can’t recall copies or screenshots.",
+    "Itinatago ang pahintulot mo kasama ng pagbati. Kung papayag ka lang makagagawa ang may-ari ng larawang maibabahagi na may binuksang pagbati at pangalan mo kung inilagay mo ito. Walang pahintulot bilang default. Maaaring manatili ang mga na-download na kopya kahit matapos ang pagbura. Sa device mo ginagawa ang mga card. Walang mensahe sa karaniwang larawan ng puno. Kasama ang pampublikong detalye ng puno at link o code ng imbitasyon. Kapag pinatay ang imbitasyon, hindi na magagamit ang link sa pagbisita. Hindi na mababawi ang mga kopya o screenshot.",
   ],
   storage: ["What we store and why", "Ano ang iniimbak at bakit"],
   cookies: [

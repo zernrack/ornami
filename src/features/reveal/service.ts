@@ -23,6 +23,7 @@ export async function greetingOperation(
       .select({
         sender: greetings.sender,
         message: greetings.message,
+        allowSharing: greetings.allowSharing,
         openedAt: greetings.openedAt,
       })
       .from(greetings)
@@ -32,6 +33,7 @@ export async function greetingOperation(
           card: {
             sender: card.sender,
             message: card.message,
+            allowSharing: card.allowSharing,
             openedAt: card.openedAt?.toISOString() ?? null,
           },
         }

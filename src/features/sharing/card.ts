@@ -23,14 +23,14 @@ interface Card {
   celebrating: boolean;
 }
 
-const heading = 'Georgia, "Times New Roman", serif';
-const sans = '"Avenir Next", "Segoe UI", Arial, sans-serif';
+export const heading = 'Georgia, "Times New Roman", serif';
+export const sans = '"Avenir Next", "Segoe UI", Arial, sans-serif';
 const pine = "#123e32",
   red = "#aa2826",
   gold = "#b77b23",
   ivory = "#fffaef";
 
-async function assets() {
+export async function assets() {
   const mark = new Image();
   mark.src = "/parol.svg";
   await Promise.all([
@@ -44,7 +44,7 @@ async function assets() {
   return mark;
 }
 
-function canvas(width: number, height: number) {
+export function canvas(width: number, height: number) {
   const surface = document.createElement("canvas");
   surface.width = width;
   surface.height = height;

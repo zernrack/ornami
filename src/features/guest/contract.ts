@@ -34,6 +34,7 @@ const fields = {
     .regex(/^[^\p{Cc}]*$/u)
     .optional(),
   message,
+  allowSharing: z.boolean().optional(),
   challenge: z.string().min(1).max(2048).optional(),
 };
 export const contribution = z.strictObject({

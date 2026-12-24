@@ -207,6 +207,7 @@ it("reads one greeting, keeps unacknowledged reads available, persists first rec
           submissionId: crypto.randomUUID(),
           sender: "Tita",
           message: "Private gift " + i,
+          allowSharing: true,
         },
         secret(),
       ),
@@ -214,6 +215,7 @@ it("reads one greeting, keeps unacknowledged reads available, persists first rec
   const first = await request(read, cookie);
   expect(first.body.card).toEqual({
     message: payload.message,
+    allowSharing: false,
     sender: null,
     openedAt: null,
   });
@@ -237,6 +239,7 @@ it("reads one greeting, keeps unacknowledged reads available, persists first rec
     (r: { kind: string }) => r.kind === "gift",
   );
   const card = await request({ ...read, placementId: gift.id }, replacement);
+  expect(card.body.card.allowSharing).toBe(true);
   expect(card.body.card.sender).toBe("Tita");
   expect(card.body.card.message).toMatch(/^Private gift/);
   expect(
@@ -251,7 +254,7 @@ it("reads one greeting, keeps unacknowledged reads available, persists first rec
   expect(JSON.stringify([refreshed, publicTree])).not.toContain("Private ");
   expect(publicTree?.revealAt).toBe(refreshed.revealAt);
   expect(JSON.stringify(publicTree)).not.toMatch(
-    /openedAt|Tita|received|sender|message/,
+    /allowSharing|openedAt|Tita|received|sender|message/,
   );
   expect(JSON.stringify(publicTree?.placements)).not.toContain("revealAt");
 });
