@@ -591,3 +591,116 @@ it("replaces only the active owner's private code without needing email or signi
   expect((await run({ action: "code", token: code })).status).toBe(401);
   expect((await run({ action: "code", token: b.body.code })).status).toBe(200);
 });
+
+it("assists one reviewed tree without granting access before verification and normal recovery", async () => {
+  const { assist, locate } = await import("../../../scripts/assisted-recovery");
+  await client.exec("set neon.branch_id = 'br-isolated'");
+  const [{ database }] = (
+    await client.query<{ database: string }>(
+      "select current_database() as database",
+    )
+  ).rows;
+  const a = await run({ ...create, name: "Synthetic review" });
+  const treeId = a.body.treeId;
+  const review = {
+    branch: "br-isolated",
+    database,
+    treeId,
+    caseId: "CASE-123",
+    evidence: "prior-owner-record",
+    email: "assisted@example.org",
+  } as const;
+  expect(await locate(db, review, "Synthetic review")).toMatchObject([
+    { id: treeId },
+  ]);
+  const audit = vi.fn();
+  const delivery = vi.fn().mockResolvedValue(true);
+  await expect(
+    assist(db, { ...review, caseId: "" }, delivery, audit),
+  ).rejects.toThrow();
+  await expect(
+    assist(db, review, delivery, () => {
+      throw Error();
+    }),
+  ).rejects.toThrow();
+  for (const patch of [
+    { branch: "br-other" },
+    { database: "other" },
+    { treeId: crypto.randomUUID() },
+  ]) {
+    expect(await assist(db, { ...review, ...patch }, delivery, audit)).toBe(
+      "ineligible",
+    );
+  }
+  expect(delivery).not.toHaveBeenCalled();
+  const outcomes = await Promise.all([
+    assist(db, review, delivery, audit),
+    assist(db, review, delivery, audit),
+  ]);
+  expect(outcomes.sort()).toEqual(["accepted", "ineligible"]);
+  expect(delivery).toHaveBeenCalledTimes(1);
+  const [to, kind, token] = delivery.mock.calls[0];
+  expect([to, kind]).toEqual([review.email, "verify"]);
+  for (const sensitive of [token, to])
+    expect(JSON.stringify(audit.mock.calls)).not.toContain(sensitive);
+  expect(audit).toHaveBeenCalledWith(
+    expect.objectContaining({ caseId: review.caseId, outcome: "accepted" }),
+  );
+  const open = { action: "open", treeId } as const;
+  expect((await run(open, a.cookie)).status).toBe(200);
+  const request = { action: "request", email: review.email } as const;
+  send.mockClear();
+  await run(request);
+  for (const task of pending.splice(0)) await task();
+  expect(send).not.toHaveBeenCalled();
+  expect((await run({ action: "recover", token })).status).toBe(401);
+  expect((await run({ action: "verify", token })).status).toBe(200);
+  expect((await run({ action: "verify", token })).status).toBe(401);
+  expect((await run(open, a.cookie)).status).toBe(200);
+  expect(
+    await assist(
+      db,
+      { ...review, email: "another@example.org" },
+      delivery,
+      audit,
+    ),
+  ).toBe("ineligible");
+  await run(request);
+  await pending.shift()!();
+  expect(send).toHaveBeenCalledTimes(1);
+  const recover = { action: "recover", token: send.mock.calls[0][2] } as const;
+  const restored = await run(recover);
+  expect((await run(open, restored.cookie)).status).toBe(200);
+  expect((await run(open, a.cookie)).status).toBe(401);
+  expect((await run(recover)).status).toBe(401);
+});
+
+it("preserves pending owner enrollment and invalidates a failed assisted email", async () => {
+  const { assist } = await import("../../../scripts/assisted-recovery");
+  await client.exec("set neon.branch_id = 'br-isolated'");
+  const [{ database }] = (
+    await client.query<{ database: string }>(
+      "select current_database() as database",
+    )
+  ).rows;
+  const a = await run(create);
+  const treeId = a.body.treeId;
+  const review = {
+    branch: "br-isolated",
+    database,
+    treeId,
+    caseId: "CASE-456",
+    evidence: "witnessed-creation",
+    email: "failed@example.org",
+  } as const;
+  const failed = vi.fn().mockRejectedValue(Error("provider"));
+  expect(await assist(db, review, failed, vi.fn())).toBe("delivery-failed");
+  expect(
+    (await run({ action: "verify", token: failed.mock.calls[0][2] })).status,
+  ).toBe(401);
+  expect((await run({ action: "email", treeId, email }, a.cookie)).status).toBe(
+    200,
+  );
+  expect(await assist(db, review, failed, vi.fn())).toBe("ineligible");
+  expect(failed).toHaveBeenCalledTimes(1);
+});
