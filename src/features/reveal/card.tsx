@@ -16,8 +16,13 @@ import { Button } from "@/components/ui/button";
 import { call, RequestError } from "../owner/client";
 import type { GreetingCardData } from "../owner/contract";
 import type { Received } from "./status";
+import { WishEditor } from "../sharing/wish-editor";
+import type { Capture } from "../tree/capture";
 
 interface Props {
+  capture: Capture;
+  treeName: string;
+  petNames: string;
   design: ReturnType<typeof ornament>;
   themeId: string;
   treeId: string;
@@ -28,6 +33,9 @@ interface Props {
 }
 
 export function GreetingCard({
+  capture,
+  treeName,
+  petNames,
   design,
   themeId,
   treeId,
@@ -67,6 +75,7 @@ export function GreetingCard({
           card.openedAt ??
           (await call({ ...target, action: "acknowledgeGreeting" })).openedAt;
         if (!at) throw Error();
+        if (current()) setCard({ ...card, openedAt: at });
         onOpened.current(at);
       } catch (e) {
         if (!current()) return;
@@ -104,8 +113,7 @@ export function GreetingCard({
           aria-hidden
           className="relative flex items-center justify-center gap-4 text-gold motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:duration-500 [&>svg]:size-14"
         >
-          {card && row.kind === "gift" && <Fireworks gift />}
-          ✦
+          {card && row.kind === "gift" && <Fireworks gift />}✦
           {row.kind === "gift" || row.finish ? (
             <Artwork item={design} finish={row.finish} />
           ) : themeId === capiz.id ? (
@@ -145,6 +153,14 @@ export function GreetingCard({
               {tr("Try again")}
             </Button>
           </>
+        )}
+        {card?.allowSharing === true && card.openedAt && !error && (
+          <WishEditor
+            card={card}
+            capture={capture}
+            treeName={treeName}
+            petNames={petNames}
+          />
         )}
         <DialogClose render={<Button size="hero" />}>
           {tr("Back to my tree")}

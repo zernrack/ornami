@@ -53,6 +53,7 @@ test("join on mobile, wrap a gift, recover from a race and confirm once", async 
     expect(body.challenge).toBe("mock");
     expect(body.kind).toBe("gift");
     expect(body).not.toHaveProperty("slotId");
+    expect(body.allowSharing).toBe(true);
     ids.push(body.submissionId);
 
     return route.fulfill({ status: ids.length === 1 ? 409 : 201, json: {} });
@@ -65,7 +66,11 @@ test("join on mobile, wrap a gift, recover from a race and confirm once", async 
   await page.getByRole("button", { name: "Leave a Gift" }).tap();
   await page.getByRole("button", { name: "Mini parol" }).tap();
   await page.getByLabel("Christmas greeting").fill("synthetic draft");
+  const consent = page.getByRole("checkbox", { name: /Allow the owner/ });
+  await expect(consent).not.toBeChecked();
+  await consent.check();
   await page.getByRole("button", { name: "Review gift" }).tap();
+  await expect(page.getByText("Sharing allowed after opening")).toBeVisible();
   await expect(page.getByLabel("Available spot")).toHaveCount(0);
   const submit = page.getByRole("button", { name: "Confirm and seal" });
   await submit.tap();

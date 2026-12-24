@@ -19,7 +19,7 @@ async function setup(page: Page, delta = 0) {
       trim: "mint",
       ...(i ? { pattern: "diamonds" } : {}),
     },
-    sender: i ? "Tita " + i : null,
+    sender: i === 2 ? "Maya" : i ? "Tita " + i : null,
     kind: i ? "gift" : "hanging",
     revealAt,
     at: revealAt,
@@ -44,7 +44,7 @@ async function setup(page: Page, delta = 0) {
             id,
             name,
             glow: "gold",
-            appearance: { companion: "aspin" },
+            appearance: { companion: "both", petNames: { aspin: "Bantay", puspin: "Muning" } },
             capacity: 50,
             serverNow: instant + state.delta,
             revealAt,
@@ -65,7 +65,11 @@ async function setup(page: Page, delta = 0) {
           card: {
             sender: row.sender,
             openedAt: row.openedAt,
-            message: "<b>Private fixture " + row.id + "</b>",
+            allowSharing: row.id === "2",
+            message:
+              row.id === "2"
+                ? "Thank you for saving me a seat at every Noche Buena. Wherever we are next year, you’ll always feel like home."
+                : "<b>Private fixture " + row.id + "</b>",
           },
         },
       });
@@ -118,6 +122,7 @@ test("open a 3D ornament, a visible present and a grouped gift individually on m
   const card = page.getByRole("dialog");
   await expect(card).toContainText("From Anonymous");
   await expect(card).toContainText("<b>Private fixture 0</b>");
+  await expect(page.getByText("Share a Christmas wish")).toHaveCount(0);
   await expect(card.locator("b")).toHaveCount(0);
   await expect.poll(() => state.acks).toEqual(["0"]);
   await page.keyboard.press("Escape");
@@ -232,4 +237,45 @@ test("Christmas fireworks default on, respect motion and celebrate a successful 
   await expect(sky).toBeVisible();
   await page.emulateMedia({reducedMotion:"reduce"});
   await expect(sky).toHaveCount(0);
+});
+
+test("an opted-in gift previews a local PNG with optional names and tree", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  await page.getByRole("button", { name: "Gifts (15)" }).click();
+  await page.getByRole("button", { name: /Maya Gift 14 Available/ }).click();
+  await page.getByRole("button", { name: "Share a Christmas wish" }).click();
+  const img = page.getByAltText("Christmas wish preview");
+  const verify = async (h: number) => {
+    await expect(img).toBeVisible();
+    await expect
+      .poll(() =>
+        img.evaluate((i: HTMLImageElement) => [
+          i.naturalWidth,
+          i.naturalHeight,
+        ]),
+      )
+      .toEqual([1080, h]);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("link", { name: "Download PNG" }).click(),
+    ]);
+    await download.saveAs(info.outputPath("wish-" + h + ".png"));
+  };
+  await expect(page.getByLabel("Sender name")).not.toBeChecked();
+  await expect(
+    page.getByRole("checkbox", { name: "Tree name" }),
+  ).not.toBeChecked();
+  await page.getByLabel("Show tree & pet names").check();
+  await verify(1920);
+  await page.screenshot({ path: info.outputPath("wish-mobile.png") });
+  await page.getByLabel("Show tree & pet names").uncheck();
+  await page.getByLabel("Lantern night").uncheck();
+  await page.getByLabel("Sender name").check();
+  await page.getByRole("button", { name: /Square/ }).click();
+  await verify(1080);
+  await page.keyboard.press("Escape");
+  await expect(img).toHaveCount(0);
 });

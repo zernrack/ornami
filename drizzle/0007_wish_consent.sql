@@ -1,0 +1,1 @@
+ALTER TABLE "sealed_greetings" ADD COLUMN "allow_sharing" boolean DEFAULT false NOT NULL;

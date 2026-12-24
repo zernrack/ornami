@@ -155,6 +155,9 @@ export function Collection({ capture, tree, opened, expired }: Props) {
       </section>
       {current && (
         <GreetingCard
+          capture={capture}
+          treeName={tree.name}
+          petNames={Object.values(tree.appearance?.petNames ?? {}).join(" & ")}
           design={ornament(placements.get(current.id)?.ornamentId ?? "gift")}
           key={current.id}
           themeId={tree.themeId}
