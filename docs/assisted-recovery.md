@@ -36,9 +36,9 @@ Enter the exact tree name at the prompt. The lookup returns only tree UUID, seas
 ORNAMI_DB_TARGET=production bun run admin:recovery send br-example neondb
 ```
 
-1. Check the displayed environment, branch and database. Enter the reviewed case ID and evidence category.
+1. Check the displayed environment, branch and database. Enter the reviewed case number (for example, `123` or `CASE-123`). Both are recorded as `CASE-123`. Choose the applicable evidence category described above.
 2. Enter the reviewed tree UUID and the approved recipient email twice.
-3. Check the details. Type the exact approval phrase shown to proceed. Any other answer stops before enrollment.
+3. Check the details. Type the exact approval phrase shown to proceed. Any other answer stops before enrollment. Type `cancel` at any send prompt to stop. Invalid fields prompt for correction immediately. If the two addresses differ, the tool asks for both again.
 
 The command stages a pending address and sends a single-use, 15-minute verification link. It never prints the link or a private code. An accepted response means Resend accepted the request. It does not guarantee inbox delivery.
 
