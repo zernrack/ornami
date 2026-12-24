@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "analytics": "bun scripts/analytics.ts",
+    "admin:recovery": "bun --conditions=react-server scripts/recovery.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:migrate:production": "drizzle-kit migrate --config=drizzle.production.config.ts",

@@ -280,3 +280,7 @@ The first row covers all retained data, followed by 30 Manila calendar days incl
 ## Verification and recovery link checks
 
 Production Workers Builds and the production Worker's public URL binding must both use `NEXT_PUBLIC_APP_URL=https://ornami.xyz` when serving that domain. The email sender address is independent. Requests must originate on the configured site. Local trees use their local URL and database. Preview uses the isolated preview origin. Production mail rejects localhost. Never substitute domains in an existing private link. Request a fresh link from the site where the tree was created.
+
+## Assisted recovery
+
+See the [operator guide](docs/assisted-recovery.md) for owners who never enrolled an email. Require independent evidence of ownership before starting verification. Public tree information alone is insufficient.
