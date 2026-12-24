@@ -5,13 +5,9 @@ import { createInterface } from "node:readline/promises";
 import { drizzle } from "drizzle-orm/neon-http";
 import { resend } from "../src/features/owner/mail";
 import { adminUrl, productionUrl } from "./admin";
-import {
-  assist,
-  locate,
-  reviewSchema,
-  targetSchema,
-  type Audit,
-} from "./assisted-recovery";
+import { assist, locate, targetSchema, type Audit } from "./assisted-recovery";
+
+import { promptReview } from "./recovery-prompts";
 
 const audit: Audit = (event) => {
   const dir = join(homedir(), ".ornami");
@@ -41,7 +37,14 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  const target = targetSchema.parse({ branch, database });
+  const target = targetSchema.safeParse({ branch, database }).data;
+  if (!target) {
+    console.error(
+      "Enter a Neon branch ID beginning with br- and a database name.",
+    );
+    process.exitCode = 1;
+    return;
+  }
   const production = process.env.ORNAMI_DB_TARGET === "production";
   if (action === "send" && !production) {
     console.error("Sending requires an explicitly approved production target.");
@@ -82,30 +85,16 @@ async function main() {
     console.log(
       "Stop unless an independent, pre-existing record or firsthand knowledge of creation ties this claimant to this exact tree. A name, link or screenshot is insufficient.",
     );
-    const review = reviewSchema.parse({
-      ...target,
-      caseId: await terminal.question("Reviewed support case (CASE-number): "),
-      evidence: await terminal.question(
-        "Evidence (prior-owner-record or witnessed-creation): ",
-      ),
-      treeId: await terminal.question("Reviewed tree UUID: "),
-      email: (await terminal.question("Approved recipient email: ")).trim(),
-    });
-    if (
-      (await terminal.question("Re-enter recipient email: "))
-        .trim()
-        .toLowerCase() !== review.email
-    )
-      throw Error();
-    const confirmation = "APPROVE " + review.caseId + " " + review.treeId;
-    if (
-      (await terminal.question(
-        "Confirm ownership review and send verification. Type " +
-          confirmation +
-          " to proceed: ",
-      )) !== confirmation
-    )
-      throw Error();
+    console.log("Type cancel at any prompt to stop.");
+    const review = await promptReview(
+      (prompt) => terminal.question(prompt),
+      console.log,
+    );
+    if (!review) {
+      console.log("Canceled. No database changes made or email sent.");
+      process.exitCode = 1;
+      return;
+    }
     const deliver = resend(
       {
         ORNAMI_DATABASE_MODE: "production",
@@ -115,7 +104,7 @@ async function main() {
       },
       origin,
     );
-    const result = await assist(db, review, deliver, audit);
+    const result = await assist(db, { ...target, ...review }, deliver, audit);
     if (result !== "accepted") process.exitCode = 1;
     console.log(
       result === "accepted"
