@@ -522,13 +522,13 @@ export function OwnerPage() {
               capture={capture}
               tree={tree}
               expired={report}
-              opened={(id, at) =>
+              opened={(id, at, shareable) =>
                 setTree((t) =>
                   t && t.id === tree.id
                     ? {
                         ...t,
                         received: t.received.map((row) =>
-                          row.id === id ? { ...row, openedAt: at } : row,
+                          row.id === id ? { ...row, openedAt: at, shareable } : row,
                         ),
                       }
                     : t,

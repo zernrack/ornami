@@ -37,9 +37,26 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number) {
   return [...lines, line];
 }
 
-export async function wishImage(
+export async function wishImage(wish: Wish, signal: AbortSignal) {
+  const ctx = await drawWish(wish, signal);
+  try {
+    const blob = await encode(ctx.canvas, signal);
+    return new File(
+      [blob],
+      "ornami-wish-" + wish.format.toLowerCase() + ".png",
+      {
+        type: "image/png",
+      },
+    );
+  } finally {
+    ctx.canvas.width = 0;
+  }
+}
+
+export async function drawWish(
   { card, locale, format, night, sender, treeName, petNames, capture }: Wish,
   signal: AbortSignal,
+  background?: (surface: HTMLCanvasElement) => void,
 ) {
   if (card.allowSharing !== true || !card.openedAt) throw Error();
   const mark = await assets();
@@ -116,6 +133,10 @@ export async function wishImage(
       night ? gold : "#a62826",
       620,
     );
+    const footer = story ? 1610 : 979;
+    label("✦   Ornami   ✦", footer, "bold 41px " + heading);
+    label("ornami.xyz", footer + 46, "29px " + sans, night ? gold : pine);
+    background?.(ctx.canvas);
     const top = story ? 450 : 213,
       bottom = story ? 1440 : 826;
     const caption = capture && petNames ? (story ? 64 : 46) : 0;
@@ -175,15 +196,10 @@ export async function wishImage(
         790,
       );
     if (treeName) label(treeName, bottom + 86, "bold 34px " + sans, ink, 790);
-    const footer = story ? 1610 : 979;
-    label("✦   Ornami   ✦", footer, "bold 41px " + heading);
-    label("ornami.xyz", footer + 46, "29px " + sans, night ? gold : pine);
-    const blob = await encode(ctx.canvas, signal);
-    return new File([blob], "ornami-wish-" + format.toLowerCase() + ".png", {
-      type: "image/png",
-    });
-  } finally {
+    return ctx;
+  } catch (error) {
     ctx.canvas.width = 0;
+    throw error;
   }
 }
 

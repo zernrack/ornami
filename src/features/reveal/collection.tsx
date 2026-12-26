@@ -8,6 +8,8 @@ import { ornament } from "../tree/ornaments/catalog";
 import { giftLayout } from "../tree/ornaments/gifts";
 import type { ManagedTree } from "../owner/contract";
 import type { RequestError } from "../owner/client";
+import { themeFor } from "../tree/themes";
+import { GiftCompilation } from "../sharing/gift-compilation";
 import { GreetingCard } from "./card";
 import { greetingState, type Received } from "./status";
 
@@ -15,7 +17,7 @@ interface Props {
   capture: import("../tree/capture").Capture;
   tree: ManagedTree;
   expired: (e: RequestError) => void;
-  opened: (id: string, at: string) => void;
+  opened: (id: string, at: string, shareable: boolean) => void;
 }
 export function Collection({ capture, tree, opened, expired }: Props) {
   const { tr } = useLanguage();
@@ -27,6 +29,7 @@ export function Collection({ capture, tree, opened, expired }: Props) {
   const gifts = rows.filter((r) => r.kind === "gift");
   const { visible, hidden } = giftLayout(gifts.length, tree.placements);
   const placements = new Map(tree.placements.map((p) => [p.id, p]));
+  const wraps = themeFor(tree.themeId).wraps;
   const numbers = new Map(gifts.map((r, i) => [r.id, gifts.length - i]));
   const targets: RevealTarget[] = [];
   function title(row: Received) {
@@ -93,6 +96,21 @@ export function Collection({ capture, tree, opened, expired }: Props) {
             </Button>
           ))}
         </div>
+        <GiftCompilation
+          key={tree.id}
+          treeId={tree.id}
+          gifts={gifts.flatMap((row, i) =>
+            row.shareable && greetingState(row, tree.serverNow) === "Opened"
+              ? [
+                  {
+                    ...row,
+                    number: gifts.length - i,
+                    wrap: wraps[(gifts.length - i - 1) % wraps.length],
+                  },
+                ]
+              : [],
+          )}
+        />
         {hidden > 0 && (
           <p className="flex items-center justify-center gap-1 rounded-xl bg-background/80 px-2 py-2 text-sm font-medium">
             <Gift className="mr-1 inline" size={16} aria-hidden />
@@ -165,7 +183,7 @@ export function Collection({ capture, tree, opened, expired }: Props) {
           row={current}
           close={() => select(undefined)}
           expired={expired}
-          opened={(at) => opened(current.id, at)}
+          opened={(at, shareable) => opened(current.id, at, shareable)}
         />
       )}
     </>

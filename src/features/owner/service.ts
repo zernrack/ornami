@@ -182,6 +182,42 @@ export async function manage(
       if (!updated) throw new Denied();
       return { body: { treeId, code } };
     }
+    case "exportGifts": {
+      // Check the complete selection in one statement, without acknowledging reads.
+      const rows = await db
+        .select({
+          id: placements.id,
+          message: greetings.message,
+          openedAt: greetings.openedAt,
+        })
+        .from(placements)
+        .innerJoin(greetings, eq(greetings.placementId, placements.id))
+        .innerJoin(trees, eq(placements.treeId, trees.id))
+        .where(
+          and(
+            ownTree,
+            eq(placements.kind, "gift"),
+            inArray(placements.id, input.ids),
+            eq(greetings.allowSharing, true),
+            sql`${greetings.openedAt} is not null and ${greetings.revealAt} <= now() and ${trees.revealAt} <= now()`,
+          ),
+        );
+      if (rows.length !== input.ids.length) throw new Denied(404);
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      return {
+        body: {
+          wishes: input.ids.map((id) => {
+            const row = byId.get(id);
+            if (!row?.openedAt) throw new Denied(404);
+            return {
+              message: row.message,
+              openedAt: row.openedAt.toISOString(),
+              allowSharing: true,
+            };
+          }),
+        },
+      };
+    }
     case "readGreeting":
     case "acknowledgeGreeting": {
       const result = await greetingOperation(db, input, authorized);
@@ -274,6 +310,7 @@ export async function manage(
         at: greetings.contributedAt,
         revealAt: greetings.revealAt,
         openedAt: greetings.openedAt,
+        shareable: sql<boolean>`${greetings.allowSharing} and ${greetings.openedAt} is not null`,
       })
       .from(placements)
       .innerJoin(greetings, eq(greetings.placementId, placements.id))

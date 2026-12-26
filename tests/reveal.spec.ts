@@ -11,19 +11,20 @@ const instant = Date.UTC(2033, 11, 24, 16);
 const revealAt = new Date(instant).toISOString();
 const name = "Pasko ng Pamilya";
 const id = "00000000-0000-4000-8000-000000000001";
-async function setup(page: Page, delta = 0) {
+async function setup(page: Page, delta = 0, compilation = false) {
   const received = Array.from({ length: 16 }, (_, i) => ({
     id: String(i),
     finish: {
-      color: "ube",
-      trim: "mint",
+      color: compilation && i===15 ? "ruby" : "ube",
+      trim: compilation && i===15 ? "gold" : "mint",
       ...(i ? { pattern: "diamonds" } : {}),
     },
     sender: i === 2 ? "Maya" : i ? "Tita " + i : null,
     kind: i ? "gift" : "hanging",
     revealAt,
     at: revealAt,
-    openedAt: null as string | null,
+    shareable: compilation && (i === 2 || i === 15),
+    openedAt: compilation && i ? revealAt : (null as string | null),
   }));
   const state = {
     delta,
@@ -44,7 +45,10 @@ async function setup(page: Page, delta = 0) {
             id,
             name,
             glow: "gold",
-            appearance: { companion: "both", petNames: { aspin: "Bantay", puspin: "Muning" } },
+            appearance: {
+              companion: "both",
+              petNames: { aspin: "Bantay", puspin: "Muning" },
+            },
             capacity: 50,
             serverNow: instant + state.delta,
             revealAt,
@@ -53,6 +57,21 @@ async function setup(page: Page, delta = 0) {
               { id: "0", slotId: "pasko-v1-0-0", ornamentId: "parol" },
             ],
           },
+        },
+      });
+    }
+    if (command.action === "exportGifts") {
+      expect(command.ids).toEqual(["2", "15"]);
+      return r.fulfill({
+        json: {
+          wishes: [
+            "Thank you for saving a seat for me at Noche Buena.",
+            "Maligayang Pasko! Kita tayo sa susunod na taon.",
+          ].map((message) => ({
+            allowSharing: true,
+            openedAt: revealAt,
+            message,
+          })),
         },
       });
     }
@@ -278,4 +297,64 @@ test("an opted-in gift previews a local PNG with optional names and tree", async
   await verify(1080);
   await page.keyboard.press("Escape");
   await expect(img).toHaveCount(0);
+});
+
+test("pick grouped and visible gifts for a local GIF without opening anything", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const state = await setup(page, 0, true);
+  await page.getByRole("button", { name: "Make a gift GIF" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(/Tita 3/)).toHaveCount(0);
+  await dialog.getByRole("button", { name: /Maya/ }).click();
+  await dialog.getByRole("button", { name: /Tita 15/ }).click();
+  await dialog.getByRole("button", { name: /Preview GIF/ }).click();
+  const link = dialog.getByRole("link", { name: "Download GIF" });
+  await expect(link).toBeVisible({ timeout: 15000 });
+  await expect(dialog.locator("img")).toHaveCount(0);
+  await dialog.getByText("Play preview").click();
+  const image = dialog.getByAltText("Gift GIF preview");
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() =>
+      image.evaluate((i: HTMLImageElement) => [
+        i.naturalWidth,
+        i.naturalHeight,
+      ]),
+    )
+    .toEqual([540, 960]);
+  await page.screenshot({ path: info.outputPath("gif-editor.png") });
+  const frames = await image.evaluate(async (img: HTMLImageElement) => {
+    if (!("ImageDecoder" in window)) return null;
+    const data = await (await fetch(img.src)).arrayBuffer();
+    const decoder = new ImageDecoder({ data, type: "image/gif" });
+    try {
+      await decoder.tracks.ready;
+      const track = decoder.tracks.selectedTrack!;
+      const durations = [];
+      for (let i = 0; i < track.frameCount; i++) {
+        const { image } = await decoder.decode({ frameIndex: i });
+        durations.push(image.duration);
+        image.close();
+      }
+      return durations;
+    } finally {
+      decoder.close();
+    }
+  });
+  if (frames)
+    expect(frames).toEqual([850000, 350000, 5000000, 850000, 350000, 5000000]);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    link.click(),
+  ]);
+  await download.saveAs(info.outputPath("gifts.gif"));
+  await dialog.getByText("Stop preview").click();
+  await dialog.getByText("Review messages").click();
+  await expect(dialog).toContainText("Noche Buena");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect(state.acks).toEqual([]);
+  expect(state.reads).toEqual([]);
 });

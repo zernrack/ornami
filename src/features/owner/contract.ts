@@ -18,6 +18,7 @@ const treeId = z.uuid();
 const token = z.string().regex(/^[\w-]{43}$/);
 const slotId = z.string().max(64);
 
+export const giftGifLimit = 12;
 export const requests = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("home") }),
   z.strictObject({
@@ -35,6 +36,15 @@ export const requests = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("email"), treeId, email }),
   z.strictObject({ action: z.literal("replaceCode"), treeId }),
   z.strictObject({ action: z.literal("open"), treeId }),
+  z.strictObject({
+    action: z.literal("exportGifts"),
+    treeId,
+    ids: z
+      .array(z.uuid())
+      .min(1)
+      .max(giftGifLimit)
+      .refine((ids) => new Set(ids).size === ids.length),
+  }),
   z.strictObject({
     action: z.literal("readGreeting"),
     treeId,
@@ -95,6 +105,7 @@ export interface ManagedTree extends Summary {
   serverNow: number;
   revealAt: string;
   received: {
+    shareable?: boolean;
     finish?: Placement["finish"];
     kind: "gift" | "hanging";
     id: string;
@@ -113,6 +124,7 @@ export interface GreetingCardData {
   openedAt: string | null;
 }
 export interface Reply {
+  wishes?: Omit<GreetingCardData, "sender">[];
   card?: GreetingCardData;
   openedAt?: string;
   themes?: Summary[];

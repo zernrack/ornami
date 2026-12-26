@@ -219,6 +219,10 @@ bunx playwright test
 
 With Google Chrome already installed, skip the browser download and use `PLAYWRIGHT_CHANNEL=chrome bunx playwright test`. Set PLAYWRIGHT_BASE_URL to test a different preview URL. The Chrome suite covers four viewport widths, navigation, focus, motion, mouse and touch gestures, WebGL fallback context loss, one-tap additions, moving, removing, undo and reset. The 3D tests allow software WebGL in headless Chrome.
 
+## Opened gift GIFs
+
+Under **Read greetings**, choose **Make a gift GIF**. This option appears when at least one opened gift has sender consent. Select up to 12 gifts in playback order, preview the animation or review the text, then download the looping 540 × 960 GIF. The file includes the complete messages, which can contain identifying details even without sender labels. It stays on the device until the owner shares it. Each batch rechecks the session, tree, reveal times, consent and opening records. Requires the existing migration 0007.
+
 ## Production rollout
 
 Apply migration `0007_wish_consent` before deploying the wish editor. It adds `sealed_greetings.allow_sharing` with a default of false. Previously sent greetings remain private. A guest can opt in when sending a new gift. After opening it, the owner can preview and export a single wish locally. Ordinary tree exports never include wishes.

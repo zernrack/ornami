@@ -597,7 +597,7 @@ it("restyles a legacy tree without changing sealed gifts, hanging contributions 
   );
 });
 
-it("protects handoff during schema drift and restores the existing session after 0006", async () => {
+it("protects handoff during schema drift and restores the existing session after 0006 and 0007", async () => {
   const legacy = new PGlite("memory://");
   try {
     const migrations = readMigrationFiles({ migrationsFolder: "./drizzle" });
@@ -634,6 +634,7 @@ it("protects handoff during schema drift and restores the existing session after
       );
     await expect(open()).rejects.toMatchObject({ cause: { code: "42703" } });
     await legacy.exec(migrations[6].sql.join(";"));
+    await legacy.exec(migrations[7].sql.join(";"));
     expect((await open()).body.tree?.id).toBe(treeId);
     const created = await manage(
       store,
