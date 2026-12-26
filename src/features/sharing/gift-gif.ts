@@ -15,7 +15,6 @@ export async function giftGif(
   locale: Locale,
   signal: AbortSignal,
   progress: (n: number) => void,
-  privateCopy: boolean,
 ) {
   if (!wishes.length || wishes.length !== finishes.length) throw Error();
   const gif = GIFEncoder();
@@ -49,7 +48,7 @@ export async function giftGif(
         i === 0
           ? (surface) => cover.drawImage(surface, 0, 0, width, height)
           : undefined,
-        privateCopy,
+        "gift-gif",
       );
       try {
         const { finish, wrap } = finishes[i];

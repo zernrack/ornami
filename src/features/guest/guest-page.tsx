@@ -377,6 +377,9 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
                 "/500 · The owner sees your name now and can read your greeting from Christmas Day.",
               )}
             </p>
+            <p className={small}>
+              {tr("After opening your gift, the owner can share your message in a GIF without your display name. Leave personal details out of the message.")}
+            </p>
             <label className="flex min-h-11 items-start gap-3 rounded-xl border border-gold/40 p-3 text-left text-sm">
               <input
                 type="checkbox"
@@ -387,7 +390,7 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
               />
               <span>
                 {tr(
-                  "Allow the owner to share my greeting and display name publicly after opening.",
+                  "Allow the owner to also share a greeting card with my display name.",
                 )}{" "}
                 <strong>{tr("Optional")}</strong>
               </span>
@@ -419,8 +422,8 @@ function Decorate({ initial, code }: { initial: PublicTree; code: string }) {
             <p className="font-medium">
               {tr(
                 allowSharing
-                  ? "Sharing allowed after opening"
-                  : "Private greeting · sharing off",
+                  ? "GIF without display name · individual card allowed"
+                  : "GIF without display name · individual card off",
               )}
             </p>
             <Challenge key={round} siteKey={tree.siteKey} onToken={setProof} />

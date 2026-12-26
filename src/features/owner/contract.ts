@@ -38,7 +38,6 @@ export const requests = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("open"), treeId }),
   z.strictObject({
     action: z.literal("exportGifts"),
-    privateCopy: z.literal(true).optional(),
     treeId,
     ids: z
       .array(z.uuid())

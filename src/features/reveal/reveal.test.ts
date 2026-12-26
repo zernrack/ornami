@@ -316,7 +316,7 @@ it("enforces midnight in Manila for Christmas 2026 using the database clock", as
   });
 });
 
-it("exports opened gifts in order without names or private text", async () => {
+it("exports all selected opened gifts in order without sender names", async () => {
   const a = await setup(),
     b = await setup();
   for (const [i, allowSharing] of [true, true, false].entries()) {
@@ -344,10 +344,6 @@ it("exports opened gifts in order without names or private text", async () => {
   expect((await request(command)).status).toBe(401);
   expect((await request(command, b.cookie)).status).toBe(401);
   expect((await request(command, a.cookie)).status).toBe(404);
-  const personal = { ...command, privateCopy: true, ids };
-  expect((await request(personal)).status).toBe(401);
-  expect((await request(personal, b.cookie)).status).toBe(401);
-  expect((await request(personal, a.cookie)).status).toBe(404);
   for (const placementId of ids)
     expect((await request({ ...a.ack, placementId }, a.cookie)).status).toBe(
       200,
@@ -358,15 +354,10 @@ it("exports opened gifts in order without names or private text", async () => {
   expect(
     (await request({ ...command, ids: [...batch, ids[0]] }, a.cookie)).status,
   ).toBe(400);
-  const copy = await request(personal, a.cookie);
-  expect(copy.status).toBe(200);
-  expect(copy.body.wishes[0]).toMatchObject({ message: "wish 2", allowSharing: false });
-  expect(JSON.stringify(copy.body)).not.toMatch(/Hidden|sender/);
-  expect((await request({ ...personal, ids: [...batch, ids[0]] }, a.cookie)).status).toBe(400);
-  expect((await request({ ...personal, treeId: b.treeId }, b.cookie)).status).toBe(404);
   const mixed = await request({ ...command, ids }, a.cookie);
-  expect(mixed.status).toBe(404);
-  expect(JSON.stringify(mixed.body)).not.toMatch(/Hidden|sender|wish [012]/);
+  expect(mixed.status).toBe(200);
+  expect(mixed.body.wishes[0]).toMatchObject({ message: "wish 2", allowSharing: false });
+  expect(JSON.stringify(mixed.body)).not.toMatch(/Hidden|sender/);
   expect(
     (await request({ ...command, ids: [a.read.placementId] }, a.cookie)).status,
   ).toBe(404);
@@ -387,5 +378,4 @@ it("exports opened gifts in order without names or private text", async () => {
     .set({ revealAt: new Date("2098-12-25") })
     .where(eq(greetings.placementId, ids[1]));
   expect((await request(command, a.cookie)).status).toBe(404);
-  expect((await request(personal, a.cookie)).status).toBe(404);
 });

@@ -76,10 +76,12 @@ export async function drawWish(
   }: Wish,
   signal: AbortSignal,
   background?: (surface: HTMLCanvasElement) => void,
-  privateCopy = false,
+  output: "wish" | "gift-gif" = "wish",
 ) {
-  if (!card.openedAt || (privateCopy ? sender || card.sender !== null : card.allowSharing !== true))
-    throw Error();
+  if (!card.openedAt) throw Error();
+  if (output === "gift-gif") {
+    if (sender || card.sender !== null) throw Error();
+  } else if (card.allowSharing !== true) throw Error();
   const mark = await assets();
   signal.throwIfAborted();
   const { tr } = labels(locale);
@@ -156,7 +158,7 @@ export async function drawWish(
     );
     const footer = story ? 1610 : 979;
     label("✦   Ornami   ✦", footer, "bold 41px " + heading);
-    label(privateCopy ? tr("Private · Do not share") : "ornami.xyz", footer + 46, "29px " + sans, night ? gold : pine);
+    label("ornami.xyz", footer + 46, "29px " + sans, night ? gold : pine);
     background?.(ctx.canvas);
     const top = story ? 450 : 213,
       bottom = story ? 1440 : 826;

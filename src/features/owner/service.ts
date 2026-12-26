@@ -199,7 +199,6 @@ export async function manage(
             ownTree,
             eq(placements.kind, "gift"),
             inArray(placements.id, input.ids),
-            input.privateCopy ? undefined : eq(greetings.allowSharing, true),
             sql`${greetings.openedAt} is not null and ${greetings.revealAt} <= now() and ${trees.revealAt} <= now()`,
           ),
         );

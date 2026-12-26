@@ -221,11 +221,11 @@ With Google Chrome already installed, skip the browser download and use `PLAYWRI
 
 ## Opened gift GIFs
 
-Under **Read greetings**, choose **Make a gift GIF**. The picker lists only opened gifts with sender approval. If none qualify, it explains why. Select up to 20 gifts in playback order, preview the animation or review the text, then download the looping 540 × 960 GIF. For a personal copy including older or private gifts, select **Private GIF**. Changing modes clears the selection. Private copies are marked on each frame and must not be shared. Downloads are not encrypted. Approved greetings appear in full and can contain identifying details even without sender labels. It stays on the device until the owner shares it. Each batch rechecks the session, tree, reveal times, consent and opening records. Requires the existing migration 0007.
+Under **Read greetings**, choose **Make a gift GIF**. Select up to 20 opened gifts in playback order, review their messages, then download the looping 540 × 960 GIF. All selected gifts include their real text, including earlier gifts. Sender display names are omitted. Ask before posting messages that were sent as private. Messages can identify people even without sender labels. It stays on the device until the owner shares it. Each batch rechecks the session, tree, reveal times and opening records. Requires the existing migration 0007.
 
 ## Production rollout
 
-Apply migration `0007_wish_consent` before deploying the wish editor. It adds `sealed_greetings.allow_sharing` with a default of false. Previously sent greetings remain private. A guest can opt in when sending a new gift. After opening it, the owner can preview and export a single wish locally. Ordinary tree exports never include wishes.
+Apply migration `0007_wish_consent` before deploying the wish editor. It adds `sealed_greetings.allow_sharing` with a default of false. Earlier greetings remain unavailable for individual card exports. A guest can opt in when sending a new gift. After opening it, the owner can preview and export a single wish locally. Ordinary tree exports never include wishes.
 
 Release approval, production database changes and production secret changes are separate steps. No build, startup or deployment command applies migrations.
 

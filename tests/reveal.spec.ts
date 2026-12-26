@@ -62,7 +62,8 @@ async function setup(page: Page, delta = 0, compilation: boolean | "full" = fals
       });
     }
     if (command.action === "exportGifts") {
-      if (command.privateCopy) {
+      expect(command).not.toHaveProperty("privateCopy");
+      if (!compilation) {
         expect(command.ids).toEqual(["1"]);
         return r.fulfill({
           json: { wishes: [{ allowSharing: false, openedAt: revealAt, message: "Private fixture 1" }] },
@@ -325,7 +326,7 @@ test("pick grouped and visible gifts for a local GIF without opening anything", 
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/Tita 3/)).toHaveCount(0);
   await expect(dialog.getByText("Includes greeting")).toHaveCount(2);
-  await expect(dialog.getByText(/Tita 1\b/)).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: /Tita 1 Ask before sharing/ })).toBeVisible();
   await dialog.getByRole("button", { name: /Maya/ }).click();
   await dialog.getByRole("button", { name: /Tita 15/ }).click();
   await dialog.getByRole("button", { name: /Preview GIF/ }).click();
@@ -394,25 +395,22 @@ test("private gifts stay readable but cannot produce placeholder GIFs", async ({
   await page.keyboard.press("Escape");
   await make.click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("No opened gifts are approved");
+  await expect(dialog.getByRole("checkbox")).toHaveCount(0);
   const preview = dialog.getByRole("button", { name: /Preview GIF/ });
   await expect(preview).toBeDisabled();
-  const toggle = dialog.getByRole("checkbox", { name: /Private GIF/ });
-  await toggle.check();
-  await dialog.getByRole("button", { name: /Tita 1/ }).click();
-  await toggle.uncheck();
-  await expect(preview).toBeDisabled();
-  await toggle.check();
   await dialog.getByRole("button", { name: /Tita 1/ }).click();
   await dialog.screenshot({ path: info.outputPath("private-picker.png") });
   await preview.click();
   await dialog.getByText("Review messages").click();
   await expect(dialog).toContainText("Private fixture 1");
-  await expect(dialog).toContainText("Private · Do not share");
+  await expect(dialog).not.toContainText("Private · Do not share");
+  await expect(dialog).toContainText("Ask before sharing greetings");
   await expect(dialog).not.toContainText("Tita 1");
   const download = page.waitForEvent("download");
   await dialog.getByRole("link", { name: "Download GIF" }).click();
-  await (await download).saveAs(info.outputPath("private.gif"));
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("ornami-gifts.gif");
+  await file.saveAs(info.outputPath("private.gif"));
   expect(state.reads).toEqual(["1"]);
 });
 
