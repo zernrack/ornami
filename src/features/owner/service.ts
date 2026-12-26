@@ -187,10 +187,8 @@ export async function manage(
       const rows = await db
         .select({
           id: placements.id,
-          // Private text never leaves Postgres on the compilation path.
-          message: sql<
-            string | null
-          >`case when ${greetings.allowSharing} then ${greetings.message} end`,
+          message: greetings.message,
+          allowSharing: greetings.allowSharing,
           openedAt: greetings.openedAt,
         })
         .from(placements)
@@ -211,15 +209,10 @@ export async function manage(
           wishes: input.ids.map((id) => {
             const row = byId.get(id);
             if (!row?.openedAt) throw new Denied(404);
-            if (row.message === null)
-              return {
-                allowSharing: false as const,
-                openedAt: row.openedAt.toISOString(),
-              };
             return {
               message: row.message,
               openedAt: row.openedAt.toISOString(),
-              allowSharing: true as const,
+              allowSharing: row.allowSharing,
             };
           }),
         },

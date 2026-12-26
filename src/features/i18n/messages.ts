@@ -1,10 +1,11 @@
 export const filipino: Readonly<Record<string, string>> = {
   "Make a gift GIF":"Gumawa ng GIF ng mga regalo",
   "Choose up to":"Pumili ng hanggang",
-  "opened gifts in playback order. Private gifts show a thank-you instead of the message. Sender names stay hidden.":"binuksang regalo ayon sa pagkakasunod na gusto mo. Pasasalamat lang ang ipapakita para sa mga pribadong regalo. Nakatago ang pangalan ng nagpadala.",
-  "Thank-you only":"Pasasalamat lang",
+  "opened gifts in playback order. The GIF includes each message without the sender’s display name.":"binuksang regalo ayon sa pagkakasunod na gusto mo. Kasama sa GIF ang bawat mensahe pero hindi ang pangalan ng nagpadala.",
+  "Ask before sharing greetings sent without permission. Check the text for names and personal details.":"Humingi muna ng pahintulot bago magbahagi. Tingnan kung may pangalan o personal na detalye sa mensahe.",
+  "Ask before sharing":"Humingi muna ng pahintulot",
+  "After opening your gift, the owner can share your message in a GIF without your display name. Leave personal details out of the message.":"Pagkabukas ng regalo, puwedeng ibahagi ng may-ari ang mensahe mo sa GIF nang walang pangalan mo. Huwag magsama ng personal na detalye sa mensahe.",
   "Includes greeting":"Kasama ang pagbati",
-  "Someone made my Christmas extra special. Thank you!":"May nagpasaya sa Pasko ko. Maraming salamat!",
   "Preview GIF":"Tingnan ang GIF",
   "Change selection":"Baguhin ang napili",
   "Couldn’t make the GIF. Refresh your tree and try again.":"Hindi magawa ang GIF. I-refresh ang puno at subukan muli.",
@@ -14,13 +15,12 @@ export const filipino: Readonly<Record<string, string>> = {
   "Stop preview":"Ihinto ang preview",
   "Check each message for personal details before sharing.":"Tingnan kung may personal na detalye ang bawat mensahe bago ibahagi.",
   "Review messages":"Suriin ang mga mensahe",
-  "Allow the owner to share my greeting and display name publicly after opening.":
-    "Payagan ang may-ari na ibahagi sa publiko ang pagbati at pangalan ko matapos itong buksan.",
+  "Allow the owner to also share a greeting card with my display name.":
+    "Payagan din ang may-ari na magbahagi ng kard na may pagbati at pangalan ko.",
   "Only the owner can open your greeting.":
     "Ang may-ari lang ang makapagbubukas ng pagbati mo.",
-  "Sharing allowed after opening": "Puwedeng ibahagi matapos buksan",
-  "Private greeting · sharing off":
-    "Pribadong pagbati · hindi puwedeng ibahagi",
+  "GIF without display name · individual card allowed":"GIF na walang pangalan · puwede ang hiwalay na kard",
+  "GIF without display name · individual card off":"GIF na walang pangalan · walang hiwalay na kard",
   "Share a Christmas wish": "Magbahagi ng pamasko",
   "Someone special ❤️": "Isang espesyal na tao ❤️",
   "A Christmas wish": "Isang pagbati sa Pasko",

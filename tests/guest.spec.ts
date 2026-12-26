@@ -70,7 +70,7 @@ test("join on mobile, wrap a gift, recover from a race and confirm once", async 
   await expect(consent).not.toBeChecked();
   await consent.check();
   await page.getByRole("button", { name: "Review gift" }).tap();
-  await expect(page.getByText("Sharing allowed after opening")).toBeVisible();
+  await expect(page.getByText("GIF without display name · individual card allowed")).toBeVisible();
   await expect(page.getByLabel("Available spot")).toHaveCount(0);
   const submit = page.getByRole("button", { name: "Confirm and seal" });
   await submit.tap();

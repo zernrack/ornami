@@ -45,7 +45,7 @@ export function GiftCompilation({ treeId, gifts }: Props) {
         <DialogDescription>
           {tr("Choose up to")} {giftGifLimit}{" "}
           {tr(
-            "opened gifts in playback order. Private gifts show a thank-you instead of the message. Sender names stay hidden.",
+            "opened gifts in playback order. The GIF includes each message without the sender’s display name.",
           )}
         </DialogDescription>
         {open && <Picker key={locale} treeId={treeId} gifts={gifts} />}
@@ -98,7 +98,7 @@ function Picker({ treeId, gifts }: Props) {
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {tr("Gift")} {g.number} · {g.sender || tr("Anonymous")}
                 <span className="block text-sm text-muted-foreground">
-                  {tr(g.shareable ? "Includes greeting" : "Thank-you only")}
+                  {tr(g.shareable ? "Includes greeting" : "Ask before sharing")}
                 </span>
               </span>
               {index >= 0 && (
@@ -123,6 +123,7 @@ function Picker({ treeId, gifts }: Props) {
 function Result({ treeId, gifts }: Props) {
   const { tr, locale } = useLanguage();
   const [messages, setMessages] = useState<string[]>([]);
+  const [askFirst, setAskFirst] = useState(false);
   const [url, setUrl] = useState("");
   const [failed, fail] = useState(false);
   const [playing, play] = useState(false);
@@ -131,11 +132,15 @@ function Result({ treeId, gifts }: Props) {
     const abort = new AbortController();
     let objectUrl = "";
     async function generate() {
-      const [{ giftGif, giftText }, { wishes }] = await Promise.all([
+      const [{ giftGif }, { wishes }] = await Promise.all([
         import("./gift-gif"),
-        call({ action: "exportGifts", treeId, ids: gifts.map((g) => g.id) }),
+        call({
+          action: "exportGifts",
+          treeId,
+          ids: gifts.map((g) => g.id),
+        }),
       ]);
-      if (!wishes) throw Error();
+      if (!wishes || wishes.length !== gifts.length) throw Error();
       const file = await giftGif(
         wishes,
         gifts.map(({ finish, wrap }) => ({ finish, wrap })),
@@ -145,7 +150,8 @@ function Result({ treeId, gifts }: Props) {
       );
       if (abort.signal.aborted) return;
       objectUrl = URL.createObjectURL(file);
-      setMessages(wishes.map((w) => giftText(w, locale)));
+      setAskFirst(wishes.some((wish) => !wish.allowSharing));
+      setMessages(wishes.map((w) => w.message));
       setUrl(objectUrl);
       play(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     }
@@ -203,7 +209,7 @@ function Result({ treeId, gifts }: Props) {
         </ol>
       </details>
       <p className="text-sm">
-        {tr("Check each message for personal details before sharing.")}
+        {tr(askFirst ? "Ask before sharing greetings sent without permission. Check the text for names and personal details." : "Check each message for personal details before sharing.")}
       </p>
       <a
         className={buttonVariants({ className: "min-h-11 rounded-full" })}

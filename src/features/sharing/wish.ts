@@ -63,7 +63,6 @@ export async function wishImage(wish: Wish, signal: AbortSignal) {
   }
 }
 
-export const thankYou = "Someone made my Christmas extra special. Thank you!";
 export async function drawWish(
   {
     card,
@@ -74,12 +73,15 @@ export async function drawWish(
     treeName,
     petNames,
     capture,
-  }: Omit<Wish, "card"> & { card: GreetingCardData | null },
+  }: Wish,
   signal: AbortSignal,
   background?: (surface: HTMLCanvasElement) => void,
+  output: "wish" | "gift-gif" = "wish",
 ) {
-  if (card !== null && (card.allowSharing !== true || !card.openedAt))
-    throw Error();
+  if (!card.openedAt) throw Error();
+  if (output === "gift-gif") {
+    if (sender || card.sender !== null) throw Error();
+  } else if (card.allowSharing !== true) throw Error();
   const mark = await assets();
   signal.throwIfAborted();
   const { tr } = labels(locale);
@@ -167,7 +169,7 @@ export async function drawWish(
     const min = story ? 26 : 21;
     for (; size >= min; size--) {
       ctx.font = size + "px " + heading;
-      lines = wrap(ctx, card === null ? tr(thankYou) : card.message, 820);
+      lines = wrap(ctx, card.message, 820);
       if (
         lines.length * size * 1.28 <=
         available - (capture ? (story ? 370 : 170) : 0)
@@ -209,7 +211,7 @@ export async function drawWish(
       ),
     );
     label(
-      "— " + wishCredit(locale, sender, card?.sender ?? null),
+      "— " + wishCredit(locale, sender, card.sender),
       bottom + 32,
       "italic 42px " + heading,
       night ? gold : "#a62826",

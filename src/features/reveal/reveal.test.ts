@@ -316,7 +316,7 @@ it("enforces midnight in Manila for Christmas 2026 using the database clock", as
   });
 });
 
-it("exports opened gifts in order without names or private text", async () => {
+it("exports all selected opened gifts in order without sender names", async () => {
   const a = await setup(),
     b = await setup();
   for (const [i, allowSharing] of [true, true, false].entries()) {
@@ -356,12 +356,8 @@ it("exports opened gifts in order without names or private text", async () => {
   ).toBe(400);
   const mixed = await request({ ...command, ids }, a.cookie);
   expect(mixed.status).toBe(200);
-  expect(mixed.body.wishes[0]).toEqual({
-    allowSharing: false,
-    openedAt: expect.any(String),
-  });
-  expect(mixed.body.wishes[1].message).toBe("wish 1");
-  expect(JSON.stringify(mixed.body)).not.toMatch(/Hidden|sender|wish 2/);
+  expect(mixed.body.wishes[0]).toMatchObject({ message: "wish 2", allowSharing: false });
+  expect(JSON.stringify(mixed.body)).not.toMatch(/Hidden|sender/);
   expect(
     (await request({ ...command, ids: [a.read.placementId] }, a.cookie)).status,
   ).toBe(404);
