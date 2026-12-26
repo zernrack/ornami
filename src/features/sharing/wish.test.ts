@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { wishImage } from "./wish";
+import { wishCredit, wishImage } from "./wish";
 import { contribution } from "../guest/contract";
 
 it("requires explicit boolean guest consent", () => {
@@ -29,4 +29,11 @@ it("rejects private and unopened cards before loading any artwork", async () => 
       ),
     ).rejects.toThrow(/^$/);
   }
+});
+
+it("uses a localized credit unless a real sender name is explicitly selected", () => {
+  expect(wishCredit("en", false, "Maya")).toBe("Someone special ❤️");
+  expect(wishCredit("fil", false, null)).toBe("Isang espesyal na tao ❤️");
+  expect(wishCredit("en", true, null)).toBe("Someone special ❤️");
+  expect(wishCredit("fil", true, "Maya")).toBe("Maya");
 });

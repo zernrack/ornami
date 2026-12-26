@@ -1,5 +1,5 @@
 import { assets, canvas, formats, heading, sans, type Format } from "./card";
-import { labels, type Locale } from "../i18n/locale";
+import { labels, translate, type Locale } from "../i18n/locale";
 import type { GreetingCardData } from "../owner/contract";
 
 export interface Wish {
@@ -11,6 +11,16 @@ export interface Wish {
   treeName?: string;
   petNames?: string;
   capture?: () => ImageData;
+}
+
+export function wishCredit(
+  locale: Locale,
+  showName: boolean,
+  name: string | null,
+) {
+  return showName && name?.trim()
+    ? name
+    : translate(locale, "Someone special ❤️");
 }
 
 // Fit the entire wish. Never truncate a word or split a combined emoji.
@@ -187,14 +197,13 @@ export async function drawWish(
         size + "px " + heading,
       ),
     );
-    if (sender && card.sender)
-      label(
-        "— " + card.sender,
-        bottom + 32,
-        "italic 42px " + heading,
-        night ? gold : "#a62826",
-        790,
-      );
+    label(
+      "— " + wishCredit(locale, sender, card.sender),
+      bottom + 32,
+      "italic 42px " + heading,
+      night ? gold : "#a62826",
+      790,
+    );
     if (treeName) label(treeName, bottom + 86, "bold 34px " + sans, ink, 790);
     return ctx;
   } catch (error) {

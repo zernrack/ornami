@@ -19,6 +19,7 @@ export const filipino: Readonly<Record<string, string>> = {
   "Private greeting · sharing off":
     "Pribadong pagbati · hindi puwedeng ibahagi",
   "Share a Christmas wish": "Magbahagi ng pamasko",
+  "Someone special ❤️": "Isang espesyal na tao ❤️",
   "A Christmas wish": "Isang pagbati sa Pasko",
   "Check the message for personal details before sharing.":
     "Tingnan kung may personal na detalye ang mensahe bago ibahagi.",
