@@ -187,7 +187,10 @@ export async function manage(
       const rows = await db
         .select({
           id: placements.id,
-          message: greetings.message,
+          // Private text never leaves Postgres on the compilation path.
+          message: sql<
+            string | null
+          >`case when ${greetings.allowSharing} then ${greetings.message} end`,
           openedAt: greetings.openedAt,
         })
         .from(placements)
@@ -198,7 +201,6 @@ export async function manage(
             ownTree,
             eq(placements.kind, "gift"),
             inArray(placements.id, input.ids),
-            eq(greetings.allowSharing, true),
             sql`${greetings.openedAt} is not null and ${greetings.revealAt} <= now() and ${trees.revealAt} <= now()`,
           ),
         );
@@ -209,10 +211,15 @@ export async function manage(
           wishes: input.ids.map((id) => {
             const row = byId.get(id);
             if (!row?.openedAt) throw new Denied(404);
+            if (row.message === null)
+              return {
+                allowSharing: false as const,
+                openedAt: row.openedAt.toISOString(),
+              };
             return {
               message: row.message,
               openedAt: row.openedAt.toISOString(),
-              allowSharing: true,
+              allowSharing: true as const,
             };
           }),
         },

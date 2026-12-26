@@ -124,7 +124,10 @@ export interface GreetingCardData {
   openedAt: string | null;
 }
 export interface Reply {
-  wishes?: Omit<GreetingCardData, "sender">[];
+  wishes?: (
+    | { allowSharing: true; openedAt: string; message: string }
+    | { allowSharing: false; openedAt: string }
+  )[];
   card?: GreetingCardData;
   openedAt?: string;
   themes?: Summary[];

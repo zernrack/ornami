@@ -45,7 +45,7 @@ export function GiftCompilation({ treeId, gifts }: Props) {
         <DialogDescription>
           {tr("Choose up to")} {giftGifLimit}{" "}
           {tr(
-            "opened gifts in playback order. Only greetings approved for sharing appear. Sender names are hidden.",
+            "opened gifts in playback order. Private gifts show a thank-you instead of the message. Sender names stay hidden.",
           )}
         </DialogDescription>
         {open && <Picker key={locale} treeId={treeId} gifts={gifts} />}
@@ -97,6 +97,9 @@ function Picker({ treeId, gifts }: Props) {
               />
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {tr("Gift")} {g.number} · {g.sender || tr("Anonymous")}
+                <span className="block text-sm text-muted-foreground">
+                  {tr(g.shareable ? "Includes greeting" : "Thank-you only")}
+                </span>
               </span>
               {index >= 0 && (
                 <span className="rounded-full bg-primary px-3 py-1 text-primary-foreground">
@@ -128,7 +131,7 @@ function Result({ treeId, gifts }: Props) {
     const abort = new AbortController();
     let objectUrl = "";
     async function generate() {
-      const [{ giftGif }, { wishes }] = await Promise.all([
+      const [{ giftGif, giftText }, { wishes }] = await Promise.all([
         import("./gift-gif"),
         call({ action: "exportGifts", treeId, ids: gifts.map((g) => g.id) }),
       ]);
@@ -142,7 +145,7 @@ function Result({ treeId, gifts }: Props) {
       );
       if (abort.signal.aborted) return;
       objectUrl = URL.createObjectURL(file);
-      setMessages(wishes.map((w) => w.message));
+      setMessages(wishes.map((w) => giftText(w, locale)));
       setUrl(objectUrl);
       play(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     }
