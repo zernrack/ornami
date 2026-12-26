@@ -348,6 +348,12 @@ it("exports opened gifts in order without names or private text", async () => {
     expect((await request({ ...a.ack, placementId }, a.cookie)).status).toBe(
       200,
     );
+  const batch = Array.from({ length: 20 }, () => crypto.randomUUID());
+  // A valid batch reaches the membership check, but an oversized one fails validation.
+  expect((await request({ ...command, ids: batch }, a.cookie)).status).toBe(404);
+  expect(
+    (await request({ ...command, ids: [...batch, ids[0]] }, a.cookie)).status,
+  ).toBe(400);
   const mixed = await request({ ...command, ids }, a.cookie);
   expect(mixed.status).toBe(200);
   expect(mixed.body.wishes[0]).toEqual({

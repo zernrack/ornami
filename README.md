@@ -221,7 +221,7 @@ With Google Chrome already installed, skip the browser download and use `PLAYWRI
 
 ## Opened gift GIFs
 
-Under **Read greetings**, choose **Make a gift GIF**. This option appears after the owner opens any gift, including gifts sent before sharing was introduced. Select up to 12 gifts in playback order, preview the animation or review the text, then download the looping 540 × 960 GIF. Private gifts show their wrapping and a generic thank-you. Approved greetings appear in full and can contain identifying details even without sender labels. It stays on the device until the owner shares it. Each batch rechecks the session, tree, reveal times, consent and opening records. Requires the existing migration 0007.
+Under **Read greetings**, choose **Make a gift GIF**. This option appears after the owner opens any gift, including gifts sent before sharing was introduced. Select up to 20 gifts in playback order, preview the animation or review the text, then download the looping 540 × 960 GIF. Private gifts show their wrapping and a generic thank-you. Approved greetings appear in full and can contain identifying details even without sender labels. It stays on the device until the owner shares it. Each batch rechecks the session, tree, reveal times, consent and opening records. Requires the existing migration 0007.
 
 ## Production rollout
 

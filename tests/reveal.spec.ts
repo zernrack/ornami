@@ -11,8 +11,8 @@ const instant = Date.UTC(2033, 11, 24, 16);
 const revealAt = new Date(instant).toISOString();
 const name = "Pasko ng Pamilya";
 const id = "00000000-0000-4000-8000-000000000001";
-async function setup(page: Page, delta = 0, compilation = false) {
-  const received = Array.from({ length: 16 }, (_, i) => ({
+async function setup(page: Page, delta = 0, compilation: boolean | "full" = false) {
+  const received = Array.from({ length: compilation === "full" ? 22 : 16 }, (_, i) => ({
     id: String(i),
     finish: {
       color: compilation && i === 15 ? "ruby" : "ube",
@@ -25,7 +25,7 @@ async function setup(page: Page, delta = 0, compilation = false) {
     at: revealAt,
     shareable: compilation && i === 2,
     openedAt:
-      compilation && (i === 2 || i === 15) ? revealAt : (null as string | null),
+      compilation && (compilation === "full" || i === 2 || i === 15) ? revealAt : (null as string | null),
   }));
   const state = {
     delta,
@@ -62,6 +62,18 @@ async function setup(page: Page, delta = 0, compilation = false) {
       });
     }
     if (command.action === "exportGifts") {
+      if (compilation === "full") {
+        expect(command.ids).toEqual(received.slice(1, 21).map((g) => g.id));
+        return r.fulfill({
+          json: {
+            wishes: received.slice(1, 21).map((g) =>
+              g.shareable
+                ? { allowSharing: true, openedAt: revealAt, message: "Maligayang Pasko!" }
+                : { allowSharing: false, openedAt: revealAt },
+            ),
+          },
+        });
+      }
       if (!compilation) {
         expect(command.ids).toEqual(["1"]);
         return r.fulfill({
@@ -398,4 +410,22 @@ test("the first opened private gift enables a thank-you GIF without exposing its
   await expect(dialog).not.toContainText("Private fixture");
   await expect(dialog).not.toContainText("Tita 1");
   expect(state.reads).toEqual(["1"]);
+});
+
+test("a mobile GIF accepts 20 opened gifts and disables the 21st", async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page, 0, "full");
+  await page.getByRole("button", { name: "Make a gift GIF" }).click();
+  const dialog = page.getByRole("dialog");
+  const gifts = dialog.locator("button[aria-pressed]");
+  await expect(gifts).toHaveCount(21);
+  for (let i = 0; i < 20; i++) await gifts.nth(i).click();
+  await expect(gifts.last()).toBeDisabled();
+  await expect(gifts.first()).toBeEnabled();
+  await dialog.getByRole("button", { name: /Preview GIF · 20\/20/ }).click();
+  const link = dialog.getByRole("link", { name: "Download GIF" });
+  await expect(link).toBeVisible({ timeout: 20000 });
+  const download = page.waitForEvent("download");
+  await link.click();
+  await (await download).saveAs(info.outputPath("twenty.gif"));
 });

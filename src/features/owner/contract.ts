@@ -18,7 +18,7 @@ const treeId = z.uuid();
 const token = z.string().regex(/^[\w-]{43}$/);
 const slotId = z.string().max(64);
 
-export const giftGifLimit = 12;
+export const giftGifLimit = 20;
 export const requests = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("home") }),
   z.strictObject({
