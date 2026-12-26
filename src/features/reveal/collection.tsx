@@ -100,7 +100,7 @@ export function Collection({ capture, tree, opened, expired }: Props) {
           key={tree.id}
           treeId={tree.id}
           gifts={gifts.flatMap((row, i) =>
-            row.shareable && greetingState(row, tree.serverNow) === "Opened"
+            greetingState(row, tree.serverNow) === "Opened"
               ? [
                   {
                     ...row,

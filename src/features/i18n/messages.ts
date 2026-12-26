@@ -1,7 +1,10 @@
 export const filipino: Readonly<Record<string, string>> = {
   "Make a gift GIF":"Gumawa ng GIF ng mga regalo",
   "Choose up to":"Pumili ng hanggang",
-  "opened gifts in playback order. Only greetings approved for sharing appear. Sender names are hidden.":"binuksang regalo ayon sa pagkakasunod na gusto mo. Mga pagbating may pahintulot lang ang kasama. Nakatago ang pangalan ng nagpadala.",
+  "opened gifts in playback order. Private gifts show a thank-you instead of the message. Sender names stay hidden.":"binuksang regalo ayon sa pagkakasunod na gusto mo. Pasasalamat lang ang ipapakita para sa mga pribadong regalo. Nakatago ang pangalan ng nagpadala.",
+  "Thank-you only":"Pasasalamat lang",
+  "Includes greeting":"Kasama ang pagbati",
+  "Someone made my Christmas extra special. Thank you!":"May nagpasaya sa Pasko ko. Maraming salamat!",
   "Preview GIF":"Tingnan ang GIF",
   "Change selection":"Baguhin ang napili",
   "Couldn’t make the GIF. Refresh your tree and try again.":"Hindi magawa ang GIF. I-refresh ang puno at subukan muli.",
