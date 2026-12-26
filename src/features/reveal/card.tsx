@@ -29,7 +29,7 @@ interface Props {
   row: Received;
   close: () => void;
   expired: (e: RequestError) => void;
-  opened: (at: string) => void;
+  opened: (at: string, shareable: boolean) => void;
 }
 
 export function GreetingCard({
@@ -76,7 +76,7 @@ export function GreetingCard({
           (await call({ ...target, action: "acknowledgeGreeting" })).openedAt;
         if (!at) throw Error();
         if (current()) setCard({ ...card, openedAt: at });
-        onOpened.current(at);
+        onOpened.current(at, card.allowSharing === true);
       } catch (e) {
         if (!current()) return;
         if (e instanceof RequestError && e.status === 401) {

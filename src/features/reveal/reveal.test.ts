@@ -315,3 +315,55 @@ it("enforces midnight in Manila for Christmas 2026 using the database clock", as
     );
   });
 });
+
+it("exports only authorized, opened, consenting gifts, in order and without names", async () => {
+  const a = await setup(),
+    b = await setup();
+  for (const [i, allowSharing] of [true, true, false].entries()) {
+    await contribute(
+      db,
+      {
+        ...a.payload,
+        submissionId: crypto.randomUUID(),
+        sender: "Hidden",
+        message: "wish " + i,
+        allowSharing,
+      },
+      secret(),
+    );
+  }
+  const rows = (await request(a.open, a.cookie)).body.tree.received;
+  const ids: string[] = rows
+    .filter((r: { kind: string }) => r.kind === "gift")
+    .map((r: { id: string }) => r.id);
+  const command = {
+    action: "exportGifts",
+    treeId: a.treeId,
+    ids: ids.slice(1),
+  };
+  expect((await request(command)).status).toBe(401);
+  expect((await request(command, b.cookie)).status).toBe(401);
+  expect((await request(command, a.cookie)).status).toBe(404);
+  for (const placementId of ids)
+    expect((await request({ ...a.ack, placementId }, a.cookie)).status).toBe(
+      200,
+    );
+  expect((await request({ ...command, ids }, a.cookie)).status).toBe(404);
+  expect(
+    (await request({ ...command, ids: [ids[1], ids[1]] }, a.cookie)).status,
+  ).toBe(400);
+  expect(
+    (await request({ ...command, treeId: b.treeId }, b.cookie)).status,
+  ).toBe(404);
+  const result = await request(command, a.cookie);
+  expect(result.status).toBe(200);
+  expect(result.body.wishes.map((w: { message: string }) => w.message)).toEqual(
+    ["wish 1", "wish 0"],
+  );
+  expect(JSON.stringify(result.body)).not.toMatch(/Hidden|sender|wish 2/);
+  await db
+    .update(greetings)
+    .set({ revealAt: new Date("2098-12-25") })
+    .where(eq(greetings.placementId, ids[1]));
+  expect((await request(command, a.cookie)).status).toBe(404);
+});
