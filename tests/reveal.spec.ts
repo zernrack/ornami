@@ -23,9 +23,9 @@ async function setup(page: Page, delta = 0, compilation: boolean | "full" = fals
     kind: i ? "gift" : "hanging",
     revealAt,
     at: revealAt,
-    shareable: compilation && i === 2,
+    shareable: compilation === "full" || (compilation && (i === 2 || i === 15)),
     openedAt:
-      compilation && (compilation === "full" || i === 2 || i === 15) ? revealAt : (null as string | null),
+      compilation && (compilation === "full" || i === 1 || i === 2 || i === 15) ? revealAt : (null as string | null),
   }));
   const state = {
     delta,
@@ -62,22 +62,20 @@ async function setup(page: Page, delta = 0, compilation: boolean | "full" = fals
       });
     }
     if (command.action === "exportGifts") {
+      if (command.privateCopy) {
+        expect(command.ids).toEqual(["1"]);
+        return r.fulfill({
+          json: { wishes: [{ allowSharing: false, openedAt: revealAt, message: "Private fixture 1" }] },
+        });
+      }
       if (compilation === "full") {
         expect(command.ids).toEqual(received.slice(1, 21).map((g) => g.id));
         return r.fulfill({
           json: {
-            wishes: received.slice(1, 21).map((g) =>
-              g.shareable
-                ? { allowSharing: true, openedAt: revealAt, message: "Maligayang Pasko!" }
-                : { allowSharing: false, openedAt: revealAt },
-            ),
+            wishes: received.slice(1, 21).map((g) => ({
+              allowSharing: true, openedAt: revealAt, message: "Maligayang Pasko " + g.id,
+            })),
           },
-        });
-      }
-      if (!compilation) {
-        expect(command.ids).toEqual(["1"]);
-        return r.fulfill({
-          json: { wishes: [{ allowSharing: false, openedAt: revealAt }] },
         });
       }
       expect(command.ids).toEqual(["2", "15"]);
@@ -89,7 +87,7 @@ async function setup(page: Page, delta = 0, compilation: boolean | "full" = fals
               openedAt: revealAt,
               message: "Thank you for saving a seat for me at Noche Buena.",
             },
-            { allowSharing: false, openedAt: revealAt },
+            { allowSharing: true, openedAt: revealAt, message: "Salamat sa lahat!" },
           ],
         },
       });
@@ -326,8 +324,8 @@ test("pick grouped and visible gifts for a local GIF without opening anything", 
   await page.getByRole("button", { name: "Make a gift GIF" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/Tita 3/)).toHaveCount(0);
-  await expect(dialog.getByText("Thank-you only")).toBeVisible();
-  await expect(dialog.getByText("Includes greeting")).toBeVisible();
+  await expect(dialog.getByText("Includes greeting")).toHaveCount(2);
+  await expect(dialog.getByText(/Tita 1\b/)).toHaveCount(0);
   await dialog.getByRole("button", { name: /Maya/ }).click();
   await dialog.getByRole("button", { name: /Tita 15/ }).click();
   await dialog.getByRole("button", { name: /Preview GIF/ }).click();
@@ -374,9 +372,8 @@ test("pick grouped and visible gifts for a local GIF without opening anything", 
   await dialog.getByText("Stop preview").click();
   await dialog.getByText("Review messages").click();
   await expect(dialog).toContainText("Noche Buena");
-  await expect(dialog).toContainText(
-    "Someone made my Christmas extra special. Thank you!",
-  );
+  await expect(dialog).toContainText("Salamat sa lahat!");
+  await expect(dialog).not.toContainText("Someone made my Christmas");
   await expect(dialog).not.toContainText("Tita 15");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -384,7 +381,7 @@ test("pick grouped and visible gifts for a local GIF without opening anything", 
   expect(state.reads).toEqual([]);
 });
 
-test("the first opened private gift enables a thank-you GIF without exposing its text", async ({
+test("private gifts stay readable but cannot produce placeholder GIFs", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -397,18 +394,25 @@ test("the first opened private gift enables a thank-you GIF without exposing its
   await page.keyboard.press("Escape");
   await make.click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: /Thank-you only/ }).click();
+  await expect(dialog).toContainText("No opened gifts are approved");
+  const preview = dialog.getByRole("button", { name: /Preview GIF/ });
+  await expect(preview).toBeDisabled();
+  const toggle = dialog.getByRole("checkbox", { name: /Private GIF/ });
+  await toggle.check();
+  await dialog.getByRole("button", { name: /Tita 1/ }).click();
+  await toggle.uncheck();
+  await expect(preview).toBeDisabled();
+  await toggle.check();
+  await dialog.getByRole("button", { name: /Tita 1/ }).click();
   await dialog.screenshot({ path: info.outputPath("private-picker.png") });
-  await dialog.getByRole("button", { name: /Preview GIF/ }).click();
-  await expect(
-    dialog.getByRole("link", { name: "Download GIF" }),
-  ).toBeVisible();
+  await preview.click();
   await dialog.getByText("Review messages").click();
-  await expect(dialog).toContainText(
-    "Someone made my Christmas extra special. Thank you!",
-  );
-  await expect(dialog).not.toContainText("Private fixture");
+  await expect(dialog).toContainText("Private fixture 1");
+  await expect(dialog).toContainText("Private · Do not share");
   await expect(dialog).not.toContainText("Tita 1");
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("link", { name: "Download GIF" }).click();
+  await (await download).saveAs(info.outputPath("private.gif"));
   expect(state.reads).toEqual(["1"]);
 });
 
@@ -428,4 +432,23 @@ test("a mobile GIF accepts 20 opened gifts and disables the 21st", async ({ page
   const download = page.waitForEvent("download");
   await link.click();
   await (await download).saveAs(info.outputPath("twenty.gif"));
+});
+
+test("the default GIF exports the approved message without a thank-you slide", async ({ page }) => {
+  await setup(page, 0, true);
+  await page.route("**/api/owner", (route) => {
+    const { command } = route.request().postDataJSON();
+    if (command.action !== "exportGifts") return route.fallback();
+    expect(command.ids).toEqual(["2"]);
+    return route.fulfill({
+      json: { wishes: [{ allowSharing: true, openedAt: revealAt, message: "Salamat, kaibigan!" }] },
+    });
+  });
+  await page.getByRole("button", { name: "Make a gift GIF" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /Maya/ }).click();
+  await dialog.getByRole("button", { name: /Preview GIF/ }).click();
+  await dialog.getByText("Review messages").click();
+  await expect(dialog).toContainText("Salamat, kaibigan!");
+  await expect(dialog).not.toContainText("Someone made my Christmas");
 });

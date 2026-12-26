@@ -63,7 +63,6 @@ export async function wishImage(wish: Wish, signal: AbortSignal) {
   }
 }
 
-export const thankYou = "Someone made my Christmas extra special. Thank you!";
 export async function drawWish(
   {
     card,
@@ -74,11 +73,12 @@ export async function drawWish(
     treeName,
     petNames,
     capture,
-  }: Omit<Wish, "card"> & { card: GreetingCardData | null },
+  }: Wish,
   signal: AbortSignal,
   background?: (surface: HTMLCanvasElement) => void,
+  privateCopy = false,
 ) {
-  if (card !== null && (card.allowSharing !== true || !card.openedAt))
+  if (!card.openedAt || (privateCopy ? sender || card.sender !== null : card.allowSharing !== true))
     throw Error();
   const mark = await assets();
   signal.throwIfAborted();
@@ -156,7 +156,7 @@ export async function drawWish(
     );
     const footer = story ? 1610 : 979;
     label("✦   Ornami   ✦", footer, "bold 41px " + heading);
-    label("ornami.xyz", footer + 46, "29px " + sans, night ? gold : pine);
+    label(privateCopy ? tr("Private · Do not share") : "ornami.xyz", footer + 46, "29px " + sans, night ? gold : pine);
     background?.(ctx.canvas);
     const top = story ? 450 : 213,
       bottom = story ? 1440 : 826;
@@ -167,7 +167,7 @@ export async function drawWish(
     const min = story ? 26 : 21;
     for (; size >= min; size--) {
       ctx.font = size + "px " + heading;
-      lines = wrap(ctx, card === null ? tr(thankYou) : card.message, 820);
+      lines = wrap(ctx, card.message, 820);
       if (
         lines.length * size * 1.28 <=
         available - (capture ? (story ? 370 : 170) : 0)
@@ -209,7 +209,7 @@ export async function drawWish(
       ),
     );
     label(
-      "— " + wishCredit(locale, sender, card?.sender ?? null),
+      "— " + wishCredit(locale, sender, card.sender),
       bottom + 32,
       "italic 42px " + heading,
       night ? gold : "#a62826",

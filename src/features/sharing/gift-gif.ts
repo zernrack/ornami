@@ -1,19 +1,10 @@
 import { GIFEncoder, applyPalette, quantize } from "gifenc";
 import type { Locale } from "../i18n/locale";
-import { labels, translate } from "../i18n/locale";
+import { labels } from "../i18n/locale";
 import type { Reply } from "../owner/contract";
 import { palette, type Finish, type Palette } from "../tree/ornaments/finish";
 import { canvas, heading } from "./card";
-import { drawWish, thankYou } from "./wish";
-
-export function giftText(
-  wish: NonNullable<Reply["wishes"]>[number],
-  locale: Locale,
-) {
-  return wish.allowSharing === true
-    ? wish.message
-    : translate(locale, thankYou);
-}
+import { drawWish } from "./wish";
 
 // One small working canvas. Only the compressed frames accumulate.
 const width = 540,
@@ -24,6 +15,7 @@ export async function giftGif(
   locale: Locale,
   signal: AbortSignal,
   progress: (n: number) => void,
+  privateCopy: boolean,
 ) {
   if (!wishes.length || wishes.length !== finishes.length) throw Error();
   const gif = GIFEncoder();
@@ -44,10 +36,10 @@ export async function giftGif(
   try {
     for (const [i, wish] of wishes.entries()) {
       signal.throwIfAborted();
-      if (!wish.openedAt) throw Error();
+      if (!wish.openedAt || !wish.message?.trim()) throw Error();
       const card = await drawWish(
         {
-          card: wish.allowSharing === true ? { ...wish, sender: null } : null,
+          card: { ...wish, sender: null },
           format: "Story",
           night: true,
           locale,
@@ -57,6 +49,7 @@ export async function giftGif(
         i === 0
           ? (surface) => cover.drawImage(surface, 0, 0, width, height)
           : undefined,
+        privateCopy,
       );
       try {
         const { finish, wrap } = finishes[i];
@@ -96,7 +89,7 @@ export async function giftGif(
           await frame(lift ? 350 : 850);
         }
         ctx.drawImage(card.canvas, 0, 0, width, height);
-        await frame(Math.max(5000, giftText(wish, locale).length * 70));
+        await frame(Math.max(5000, wish.message.length * 70));
         progress(i + 1);
       } finally {
         card.canvas.width = 0;

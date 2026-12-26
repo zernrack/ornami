@@ -45,7 +45,7 @@ export function GiftCompilation({ treeId, gifts }: Props) {
         <DialogDescription>
           {tr("Choose up to")} {giftGifLimit}{" "}
           {tr(
-            "opened gifts in playback order. Private gifts show a thank-you instead of the message. Sender names stay hidden.",
+            "opened gifts in playback order. Shareable GIFs include approved messages only. Sender names stay hidden.",
           )}
         </DialogDescription>
         {open && <Picker key={locale} treeId={treeId} gifts={gifts} />}
@@ -56,11 +56,13 @@ export function GiftCompilation({ treeId, gifts }: Props) {
 function Picker({ treeId, gifts }: Props) {
   const { tr } = useLanguage();
   const [selection, set] = useState<Gift[]>([]);
+  const [privateCopy, setPrivateCopy] = useState(false);
+  const eligible = privateCopy ? gifts : gifts.filter((gift) => gift.shareable);
   const [preview, show] = useState(false);
   if (preview)
     return (
       <>
-        <Result treeId={treeId} gifts={selection} />
+        <Result treeId={treeId} gifts={selection} privateCopy={privateCopy} />
         <Button
           variant="outline"
           className="min-h-11"
@@ -72,8 +74,32 @@ function Picker({ treeId, gifts }: Props) {
     );
   return (
     <>
-      <div className="grid max-h-[46dvh] gap-1 overflow-y-auto p-1">
-        {gifts.map((g) => {
+      {gifts.some((gift) => !gift.shareable) && (
+        <label className="flex min-h-11 items-center gap-3 text-start font-semibold">
+          <input
+            type="checkbox"
+            className="size-5 shrink-0 accent-primary"
+            checked={privateCopy}
+            onChange={(event) => {
+              set([]);
+              setPrivateCopy(event.target.checked);
+            }}
+          />
+          {tr("Private GIF · include all opened gifts")}
+        </label>
+      )}
+      {privateCopy && (
+        <p className="text-start text-sm font-medium">
+          {tr("For your eyes only. This download contains private messages. Keep it on a trusted device and do not share it.")}
+        </p>
+      )}
+      {!eligible.length && (
+        <p role="status" className="text-sm">
+          {tr("No opened gifts are approved for sharing. Choose Private GIF to save your messages for yourself.")}
+        </p>
+      )}
+      <div className="grid max-h-[39dvh] gap-1 overflow-y-auto p-1">
+        {eligible.map((g) => {
           const index = selection.findIndex((r) => r.id === g.id);
           return (
             <button
@@ -98,7 +124,7 @@ function Picker({ treeId, gifts }: Props) {
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {tr("Gift")} {g.number} · {g.sender || tr("Anonymous")}
                 <span className="block text-sm text-muted-foreground">
-                  {tr(g.shareable ? "Includes greeting" : "Thank-you only")}
+                  {tr(g.shareable ? "Includes greeting" : "Private message")}
                 </span>
               </span>
               {index >= 0 && (
@@ -120,7 +146,7 @@ function Picker({ treeId, gifts }: Props) {
     </>
   );
 }
-function Result({ treeId, gifts }: Props) {
+function Result({ treeId, gifts, privateCopy }: Props & { privateCopy: boolean }) {
   const { tr, locale } = useLanguage();
   const [messages, setMessages] = useState<string[]>([]);
   const [url, setUrl] = useState("");
@@ -131,21 +157,30 @@ function Result({ treeId, gifts }: Props) {
     const abort = new AbortController();
     let objectUrl = "";
     async function generate() {
-      const [{ giftGif, giftText }, { wishes }] = await Promise.all([
+      const [{ giftGif }, { wishes }] = await Promise.all([
         import("./gift-gif"),
-        call({ action: "exportGifts", treeId, ids: gifts.map((g) => g.id) }),
+        call({
+          action: "exportGifts", treeId, ids: gifts.map((g) => g.id),
+          privateCopy: privateCopy || undefined,
+        }),
       ]);
-      if (!wishes) throw Error();
+      // A stale selection must never silently replace an expected message.
+      if (
+        !wishes ||
+        wishes.length !== gifts.length ||
+        (!privateCopy && wishes.some((wish) => wish.allowSharing !== true))
+      ) throw Error();
       const file = await giftGif(
         wishes,
         gifts.map(({ finish, wrap }) => ({ finish, wrap })),
         locale,
         abort.signal,
         setDone,
+        privateCopy,
       );
       if (abort.signal.aborted) return;
       objectUrl = URL.createObjectURL(file);
-      setMessages(wishes.map((w) => giftText(w, locale)));
+      setMessages(wishes.map((w) => w.message));
       setUrl(objectUrl);
       play(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     }
@@ -156,7 +191,7 @@ function Result({ treeId, gifts }: Props) {
       abort.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [treeId, gifts, locale]);
+  }, [treeId, gifts, locale, privateCopy]);
   if (failed)
     return (
       <p role="alert">
@@ -203,12 +238,12 @@ function Result({ treeId, gifts }: Props) {
         </ol>
       </details>
       <p className="text-sm">
-        {tr("Check each message for personal details before sharing.")}
+        {tr(privateCopy ? "Private · Do not share" : "Check each message for personal details before sharing.")}
       </p>
       <a
         className={buttonVariants({ className: "min-h-11 rounded-full" })}
         href={url}
-        download="ornami-gifts.gif"
+        download={privateCopy ? "ornami-private.gif" : "ornami-gifts.gif"}
       >
         {tr("Download")} GIF
       </a>
